@@ -7,8 +7,8 @@ phosphor-components holds the LGPL QML that the Phosphor apps share, as three mo
 tokens and the components of the design language. `Phosphor.Style` is its Qt Quick Controls style.
 `Phosphor.Components` has layout cards, zone previews, badges, popup frames and the shader parameter editor, for the
 overlays, the settings and the editor of an app. The
-[design-language](https://github.com/phosphor-works/design-language) repository is the storybook that shows them.
-The modules use [phosphor-libs](https://github.com/phosphor-works/phosphor-libs).
+[design-language](https://github.com/phosphorworks/design-language) repository is the storybook that shows them.
+The modules use [phosphor-libs](https://github.com/phosphorworks/phosphor-libs).
 
 ## Libraries
 
@@ -47,7 +47,7 @@ this tree downloads nothing of its own:
 
 ```cmake
 CPMAddPackage(NAME phosphor-components
-              URL "https://github.com/phosphor-works/phosphor-components/archive/<commit>.tar.gz"
+              URL "https://github.com/phosphorworks/phosphor-components/archive/<commit>.tar.gz"
               URL_HASH SHA256=<sha256>)
 ```
 
@@ -56,7 +56,7 @@ To build the app against a local checkout, configure the app with
 
 The app embeds this tree's libraries as it embeds phosphor-libs': with `PHOSPHOR_EMBED_APP` set, the install holds only
 what the app runs, in the app's own directories. See "Use from an app" in the [phosphor-libs
-README](https://github.com/phosphor-works/phosphor-libs#use-from-an-app). Every install rule here goes through the
+README](https://github.com/phosphorworks/phosphor-libs#use-from-an-app). Every install rule here goes through the
 functions of phosphor-libs' `cmake/PhosphorSuite.cmake`. The translation catalogs install to
 `share/phosphor-works/translations` either way.
 

@@ -46,11 +46,11 @@ include_guard(GLOBAL)
 # ─── Pins ────────────────────────────────────────────────────────────────────
 set(PHOSPHOR_COMPONENTS_DEPS phosphor-libs)
 
-# The phosphor-libs commit (LGPL-2.1-or-later, phosphor-works/phosphor-libs)
+# The phosphor-libs commit (LGPL-2.1-or-later, phosphorworks/phosphor-libs)
 # phosphor-components builds against. A commit, not a release, so VERSION is
 # the commit hash.
 set(PHOSPHOR_COMPONENTS_DEP_phosphor-libs_VERSION "554beed7d44f2ca8defbdc6db3b48a6ab64a6705")
-set(PHOSPHOR_COMPONENTS_DEP_phosphor-libs_URL "https://github.com/phosphor-works/phosphor-libs/archive/554beed7d44f2ca8defbdc6db3b48a6ab64a6705.tar.gz")
+set(PHOSPHOR_COMPONENTS_DEP_phosphor-libs_URL "https://github.com/phosphorworks/phosphor-libs/archive/554beed7d44f2ca8defbdc6db3b48a6ab64a6705.tar.gz")
 set(PHOSPHOR_COMPONENTS_DEP_phosphor-libs_FILE "phosphor-libs-554beed7d44f2ca8defbdc6db3b48a6ab64a6705.tar.gz")
 set(PHOSPHOR_COMPONENTS_DEP_phosphor-libs_SHA256 "34f257c2c54bc017ebc3faf31152a58a023ae03f79598a7ede84e14630d24362")
 
@@ -204,7 +204,7 @@ macro(phosphor_components_add_phosphor_libs)
         endif()
         if(PHOSPHOR_LIBS_GIT_REF)
             CPMAddPackage(NAME phosphor-libs
-                          GIT_REPOSITORY "https://github.com/phosphor-works/phosphor-libs.git"
+                          GIT_REPOSITORY "https://github.com/phosphorworks/phosphor-libs.git"
                           GIT_TAG "${PHOSPHOR_LIBS_GIT_REF}"
                           GIT_SHALLOW NO
                           ${_pc_download_only})

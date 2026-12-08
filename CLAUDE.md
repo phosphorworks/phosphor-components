@@ -210,7 +210,7 @@ from an app is a relicense (see the conventions).
   this repository and loads the two modules from the `qml/` directories of that tree. With a checkout of this
   repository beside it, its `local` preset loads the files of the checkout, and a saved file shows at once.
 - After a change to the two modules merges here, move the pin there and change the stories in the same pull request.
-- branding: the canonical palette is `palette/phosphor.toml` in phosphor-works/branding. `Theme.qml` holds a copy of
+- branding: the canonical palette is `palette/phosphor.toml` in phosphorworks/branding. `Theme.qml` holds a copy of
   its values in `palettes`. Whether a pinned branding release must generate them is not decided. Ask before you
   change how the tokens relate to that palette.
 - phosphor-shell-libs makes the real shell surfaces and has its own tokens in phosphor-theme. The Paper preset and

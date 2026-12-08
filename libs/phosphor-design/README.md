@@ -5,7 +5,7 @@
 
 The `Phosphor.Design` QML module holds the design language of the Phosphor suite. It has the tokens, the motion
 types and the components that Qt Quick Controls does not have. It uses only Qt. The storybook in the
-[design-language](https://github.com/phosphor-works/design-language) repository shows each type in each state.
+[design-language](https://github.com/phosphorworks/design-language) repository shows each type in each state.
 
 ## Responsibility
 

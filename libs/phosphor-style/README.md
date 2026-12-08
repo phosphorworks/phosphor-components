@@ -5,7 +5,7 @@
 
 The `Phosphor.Style` QML module is a Qt Quick Controls style. It draws the controls of Qt with the tokens of
 `Phosphor.Design`. Thus an app that uses plain Qt Quick Controls has the appearance of the Phosphor suite. The
-storybook in the [design-language](https://github.com/phosphor-works/design-language) repository shows each control
+storybook in the [design-language](https://github.com/phosphorworks/design-language) repository shows each control
 in each state.
 
 ## Responsibility
