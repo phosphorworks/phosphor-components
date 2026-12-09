@@ -10,6 +10,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-09
+
 ### Added
 
 - The library `phosphor-design`: the `Phosphor.Design` QML module, with the tokens (`Theme`, `Metrics`, `Motion`,
@@ -96,5 +98,6 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
 
 The first release. It has 1 library: `phosphor-components`. The tag `v0.1.0` is commit `0f3e7291`, which PlasmaZones pins.
 
-[Unreleased]: https://git.phosphor-works.org/phosphor-works-archive/phosphor-components/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/phosphorworks/phosphor-components/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/phosphorworks/phosphor-components/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/phosphorworks/phosphor-components/releases/tag/v0.1.0

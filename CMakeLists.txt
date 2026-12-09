@@ -13,7 +13,7 @@
 # FILE_SET). The presets (CMakePresets.json) need 3.25.
 cmake_minimum_required(VERSION 3.23)
 
-project(PhosphorComponents VERSION 0.1.0 LANGUAGES C CXX)
+project(PhosphorComponents VERSION 0.2.0 LANGUAGES C CXX)
 
 if(CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
     set(PHOSPHOR_COMPONENTS_TOP_LEVEL ON)
