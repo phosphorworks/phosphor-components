@@ -10,7 +10,7 @@ set(PHOSPHORDESIGN_VERSION "0.1.0")
 if(DEFINED QT_MIN_VERSION)
     set(PHOSPHORDESIGN_QT_MIN ${QT_MIN_VERSION})
 else()
-    set(PHOSPHORDESIGN_QT_MIN "6.10.0")
+    set(PHOSPHORDESIGN_QT_MIN "6.11.0")
 endif()
 
 # Configured on its own (no project() yet): become a project. In the
