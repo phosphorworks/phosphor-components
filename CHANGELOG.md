@@ -15,6 +15,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
 - The libraries need Qt 6.11 or newer. The configure stops with an error on Qt 6.10. `QT_MIN_VERSION` is 6.11.0, and
   each installed CMake package config asks for Qt 6.11.
 
+### Fixed
+
+- `ParameterEditor`: a row in a group has the same layout as a row outside one. Each group gives its rows' width to the
+  host's layout, also when the group is collapsed, so a column beside the editor no longer takes that width and clips
+  the rows. The lock and randomize buttons of the toolbar, the group headers and the rows are in one column.
+
 ## [0.2.0] - 2026-12-09
 
 ### Added
