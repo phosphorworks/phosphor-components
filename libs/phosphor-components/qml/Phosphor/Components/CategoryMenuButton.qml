@@ -73,7 +73,7 @@ import org.kde.kirigami as Kirigami
  *     grayed with a warning icon + `dimReason` tooltip (still selectable —
  *     the host surfaces the consequence). `categoryOrder` (int) sorts
  *     both top-level categories and sub-categories, each by the smallest
- *     order any of its items carries; uncategorised items sort by name.
+ *     order any of its items carries; uncategorized items sort by name.
  *     `categoryGroup` (string) is used for group separators between
  *     top-level categories.
  *
@@ -136,7 +136,7 @@ ComboBox {
     /// convention is interpreted: `_categoryTree` builds the menu from it and
     /// `_selectedCategoryPath` locates the current item with it, so a change to
     /// the convention cannot leave the two disagreeing. An empty `top` means
-    /// uncategorised (the flat tail).
+    /// uncategorized (the flat tail).
     function _splitCategory(category) {
         var cat = (category || "").trim();
         if (cat === "")
@@ -162,7 +162,7 @@ ComboBox {
         return null;
     }
     // The category path ({ top, sub }) of the currently-selected item, or null
-    // when nothing is selected or the selection is uncategorised (those items
+    // when nothing is selected or the selection is uncategorized (those items
     // live in the flat tail and carry their own checkmark). Drives the
     // "your selection is in here" checkmark icon on the category submenu that
     // contains it, so the user can tell which submenu holds the current value
@@ -174,7 +174,7 @@ ComboBox {
 
         // Same splitter _categoryTree uses, so the two can never disagree about
         // where an item lives. A leading-slash / empty-top category counts as
-        // uncategorised (flat tail) and has no submenu to mark.
+        // uncategorized (flat tail) and has no submenu to mark.
         var path = root._splitCategory(current.category);
         return path.top === "" ? null : path;
     }

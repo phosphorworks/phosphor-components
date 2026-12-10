@@ -237,7 +237,7 @@ ColumnLayout {
 
     /// Coerce @p v to a finite number, falling back to @p fallback for
     /// undefined / non-numeric / NaN / Infinity. Mirrors ParameterRow's
-    /// `_numberOr` boundary defence: raw JSON metadata bounds can be strings
+    /// `_numberOr` boundary defense: raw JSON metadata bounds can be strings
     /// or NaN and must not leak into computed values.
     function _finiteOr(v, fallback) {
         var n = Number(v);
