@@ -15,6 +15,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
 - The libraries need Qt 6.11 or newer. The configure stops with an error on Qt 6.10. `QT_MIN_VERSION` is 6.11.0, and
   each installed CMake package config asks for Qt 6.11.
 
+## [0.2.1] - 2026-12-10
+
+### Changed
+
+- The components build against phosphor-libs 0.3.1.
+
 ### Fixed
 
 - `ParameterEditor`: a row in a group has the same layout as a row outside one. Each group gives its rows' width to the
@@ -112,6 +118,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
 
 The first release. It has 1 library: `phosphor-components`. The tag `v0.1.0` is commit `0f3e7291`, which PlasmaZones pins.
 
-[Unreleased]: https://github.com/phosphorworks/phosphor-components/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/phosphorworks/phosphor-components/compare/v0.2.1...HEAD
+[0.2.1]: https://github.com/phosphorworks/phosphor-components/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/phosphorworks/phosphor-components/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/phosphorworks/phosphor-components/releases/tag/v0.1.0
