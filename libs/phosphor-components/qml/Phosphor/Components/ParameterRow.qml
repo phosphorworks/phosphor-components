@@ -73,9 +73,20 @@ Item {
     /// available row width — the editor dialog's wide-slider layout.
     property bool compact: false
     property int sliderValueLabelWidth: compact ? Kirigami.Units.gridUnit * 3 : Kirigami.Units.gridUnit * 4
-    /// Fixed width for the slider control in compact mode. Ignored when
-    /// `compact` is false — non-compact rows let the slider fill width.
+    /// The width of the slider or the combo box in compact mode, when the row
+    /// has room for it. Ignored when `compact` is false: non-compact rows let
+    /// the slider fill the width.
     property int sliderControlWidth: Kirigami.Units.gridUnit * 16
+    /// The narrowest that the slider or the combo box gets in compact mode,
+    /// when the row has less room than `sliderControlWidth` needs. Ignored when
+    /// `compact` is false.
+    property int sliderControlMinimumWidth: Kirigami.Units.gridUnit * 6
+    /// The narrowest width at which the row shows every control in full: the
+    /// implicit width, less what the slider or the combo box can give up in
+    /// compact mode. A host gives the row a width between this and
+    /// `implicitWidth`, so the row fits a narrow host and its controls are not
+    /// clipped.
+    readonly property real minimumContentWidth: implicitWidth - ((compact && (_isNumber || paramType === "enum")) ? Math.max(0, sliderControlWidth - sliderControlMinimumWidth) : 0)
     property int colorButtonSize: compact ? Kirigami.Units.gridUnit * 2 : Kirigami.Units.gridUnit * 3
     // Sized for the 9-char #AARRGGBB hex the swatch label shows (alpha-first).
     property int colorLabelWidth: compact ? Kirigami.Units.gridUnit * 6 : Kirigami.Units.gridUnit * 8
@@ -139,8 +150,12 @@ Item {
             id: floatSlider
 
             visible: paramDelegate._isNumber
-            Layout.fillWidth: !paramDelegate.compact
+            // Compact mode: the fixed slider column, which gives up width down to
+            // `sliderControlMinimumWidth` when the row is narrower.
+            Layout.fillWidth: true
             Layout.preferredWidth: paramDelegate.compact ? paramDelegate.sliderControlWidth : -1
+            Layout.minimumWidth: paramDelegate.compact ? paramDelegate.sliderControlMinimumWidth : -1
+            Layout.maximumWidth: paramDelegate.compact ? paramDelegate.sliderControlWidth : Number.POSITIVE_INFINITY
             Accessible.name: paramDelegate.paramData ? (paramDelegate.paramData.name || paramDelegate.paramData.id || "") : ""
             Accessible.description: paramDelegate.overrideHint
             // `_numberOr` rejects NaN / Infinity / non-numeric strings so the
@@ -273,8 +288,10 @@ Item {
             visible: paramDelegate.paramType === "enum"
             // Fill the row in wide mode; take the fixed slider-column width in
             // compact mode so it lines up with the numeric rows above/below.
-            Layout.fillWidth: !paramDelegate.compact
+            Layout.fillWidth: true
             Layout.preferredWidth: paramDelegate.compact ? paramDelegate.sliderControlWidth : -1
+            Layout.minimumWidth: paramDelegate.compact ? paramDelegate.sliderControlMinimumWidth : -1
+            Layout.maximumWidth: paramDelegate.compact ? paramDelegate.sliderControlWidth : Number.POSITIVE_INFINITY
             Accessible.name: paramDelegate.paramData ? (paramDelegate.paramData.name || paramDelegate.paramData.id || "") : ""
             Accessible.description: paramDelegate.overrideHint
             model: paramDelegate.paramData ? (paramDelegate.paramData.enumOptions || []) : []

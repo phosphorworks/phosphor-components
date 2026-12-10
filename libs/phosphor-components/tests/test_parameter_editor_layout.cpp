@@ -12,6 +12,9 @@
 // - The width of the editor does not change when every group is collapsed.
 // - A grouped editor gets the same width as a flat one, so a row in a group
 //   starts and ends where a row outside one does.
+// - In a host narrower than the rows' natural width, the rows give up slider
+//   width and fit. The editor and a wrapped text above it in the same column
+//   are no wider than the host, so the host's clip cuts nothing.
 
 #include <QQmlComponent>
 #include <QQmlEngine>
@@ -84,7 +87,7 @@ Window {
             return out;
         if (item.paramData !== undefined && item.currentValues !== undefined && item.lockedParams !== undefined) {
             const right = item.mapToItem(window.contentItem, item.width, 0).x;
-            out.push({ id: item.paramData.id, right: right, width: item.width, implicitWidth: item.implicitWidth });
+            out.push({ id: item.paramData.id, right: right, width: item.width, minimum: item.minimumContentWidth });
         }
         for (const child of item.children)
             parameterRows(child, out);
@@ -124,6 +127,66 @@ Window {
 }
 )";
 
+// The editor under a wrapped text in a column of a fixed width, as a host
+// does that shows a pack's description above its parameters.
+const char* const kNarrowScene = R"(
+import QtQuick
+import QtQuick.Layouts
+import Phosphor.Components
+
+Window {
+    id: window
+
+    property alias host: host
+    property alias editor: editor
+    property alias description: description
+    property real hostWidth: 520
+    readonly property var parameters: [
+        { id: "radius", name: "Corner radius", type: "int", min: 0, max: 64, default: 8,
+          description: "Corner rounding of the pane", group: "Shape" },
+        { id: "soft", name: "Edge softness", type: "float", min: 0, max: 2, default: 0.7,
+          description: "Anti-alias feather of the pane edge, in device pixels. Lower is crisper.", group: "Shape" },
+        { id: "mode", name: "Mode", type: "enum", default: "a", enumOptions: ["a", "b"], group: "Shape" },
+        { id: "tint", name: "Tint", type: "color", default: "#ff2050a0", group: "Colour" }
+    ]
+
+    width: 900
+    height: 900
+    visible: true
+
+    Item {
+        id: host
+
+        width: window.hostWidth
+        height: column.implicitHeight
+        clip: true
+
+        ColumnLayout {
+            id: column
+
+            width: host.width
+
+            Text {
+                id: description
+
+                Layout.fillWidth: true
+                wrapMode: Text.WordWrap
+                text: "Dark navy glass over a real blur that behaves like a phosphor screen. Bright content behind the surface excites a glowing response."
+            }
+
+            ParameterEditor {
+                id: editor
+
+                Layout.fillWidth: true
+                compact: true
+                parameters: window.parameters
+                currentValues: ({})
+            }
+        }
+    }
+}
+)";
+
 } // namespace
 
 class TestParameterEditorLayout : public QObject
@@ -131,6 +194,74 @@ class TestParameterEditorLayout : public QObject
     Q_OBJECT
 
 private Q_SLOTS:
+    void narrowHostFitsRows_data()
+    {
+        QTest::addColumn<qreal>("hostWidth");
+        QTest::newRow("520 px") << qreal(520);
+        QTest::newRow("460 px") << qreal(460);
+    }
+
+    void narrowHostFitsRows()
+    {
+        QFETCH(qreal, hostWidth);
+        QQmlEngine engine;
+        QQmlComponent component(&engine);
+        component.setData(kNarrowScene, QUrl(QStringLiteral("narrow.qml")));
+        QVERIFY2(!component.isError(), qPrintable(component.errorString()));
+        std::unique_ptr<QObject> object(
+            component.createWithInitialProperties({{QStringLiteral("hostWidth"), hostWidth}}));
+        QVERIFY2(object, qPrintable(component.errorString()));
+        auto* window = qobject_cast<QQuickWindow*>(object.get());
+        QVERIFY(window);
+        QVERIFY(QTest::qWaitForWindowExposed(window));
+        QVERIFY(QQuickTest::qWaitForPolish(window));
+
+        auto* editor = object->property("editor").value<QQuickItem*>();
+        auto* description = object->property("description").value<QQuickItem*>();
+        QVERIFY(editor && description);
+        QVERIFY2(
+            editor->width() <= hostWidth + 0.5,
+            qPrintable(QStringLiteral("the editor is %1 px wide in a %2 px host").arg(editor->width()).arg(hostWidth)));
+        QVERIFY2(description->width() <= hostWidth + 0.5,
+                 qPrintable(QStringLiteral("the text above the editor is %1 px wide in a %2 px host")
+                                .arg(description->width())
+                                .arg(hostWidth)));
+
+        // Every row ends inside the host and has the width that its controls
+        // need, so the value, the swatch and the buttons are on screen.
+        QVariant result;
+        QQmlComponent walker(&engine);
+        walker.setData(
+            "import QtQuick\nQtObject {\n"
+            "function rows(item, out) {\n"
+            "  if (item.visible === false) return out;\n"
+            "  if (item.paramData !== undefined && item.minimumContentWidth !== undefined)\n"
+            "    out.push({ id: item.paramData.id, right: item.mapToItem(null, item.width, 0).x,\n"
+            "               width: item.width, minimum: item.minimumContentWidth });\n"
+            "  for (const child of item.children) rows(child, out);\n"
+            "  return out;\n"
+            "}\n}\n",
+            QUrl(QStringLiteral("walker.qml")));
+        std::unique_ptr<QObject> walk(walker.create());
+        QVERIFY2(walk, qPrintable(walker.errorString()));
+        QMetaObject::invokeMethod(walk.get(), "rows", Q_RETURN_ARG(QVariant, result),
+                                  Q_ARG(QVariant, QVariant::fromValue(window->contentItem())),
+                                  Q_ARG(QVariant, QVariantList()));
+        const QVariantList rows = result.toList();
+        QCOMPARE(rows.size(), 4);
+        for (const QVariant& value : rows) {
+            const QVariantMap row = value.toMap();
+            const QString id = row.value(QStringLiteral("id")).toString();
+            QVERIFY2(row.value(QStringLiteral("right")).toReal() <= hostWidth + 0.5,
+                     qPrintable(QStringLiteral("row %1 ends at %2, right of the %3 px host")
+                                    .arg(id)
+                                    .arg(row.value(QStringLiteral("right")).toReal())
+                                    .arg(hostWidth)));
+            QVERIFY2(row.value(QStringLiteral("width")).toReal() >= row.value(QStringLiteral("minimum")).toReal() - 0.5,
+                     qPrintable(QStringLiteral("row %1 is narrower than its controls").arg(id)));
+        }
+    }
+
     void groupedTakesFlatWidth_data()
     {
         QTest::addColumn<int>("width");
@@ -176,8 +307,9 @@ private Q_SLOTS:
         QVERIFY(editor);
         const qreal editorRight = editor->mapToItem(window->contentItem(), QPointF(editor->width(), 0)).x();
 
-        // Every row ends inside the editor and has its full width, so its
-        // control, its value and its buttons are on screen.
+        // Every row ends inside the editor and is no narrower than the width
+        // at which all its controls show, so its control, its value and its
+        // buttons are on screen.
         const QVariantList rows = rowsOf(window);
         QVERIFY(!rows.isEmpty());
         for (const QVariant& value : rows) {
@@ -188,8 +320,7 @@ private Q_SLOTS:
                                     .arg(id)
                                     .arg(row.value(QStringLiteral("right")).toReal())
                                     .arg(editorRight)));
-            QVERIFY2(row.value(QStringLiteral("width")).toReal()
-                         >= row.value(QStringLiteral("implicitWidth")).toReal() - 0.5,
+            QVERIFY2(row.value(QStringLiteral("width")).toReal() >= row.value(QStringLiteral("minimum")).toReal() - 0.5,
                      qPrintable(QStringLiteral("row %1 is narrower than its controls").arg(id)));
         }
 
