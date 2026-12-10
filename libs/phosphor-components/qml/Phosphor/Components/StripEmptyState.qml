@@ -34,7 +34,7 @@ Item {
     /// The message under the arrow. Required in practice — see the class note
     /// above on why this component does not pick it.
     property string caption: ""
-    /// Arrow and caption colour, theme text at reduced opacity below.
+    /// Arrow and caption color, theme text at reduced opacity below.
     property color contentColor: Kirigami.Theme.textColor
 
     /// Arrow length along the strip axis, as a share of the well's extent on

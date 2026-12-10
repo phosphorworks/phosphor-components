@@ -37,7 +37,7 @@ import QtQuick
  * tint families transform what they sample, so a flat card would render them
  * indistinguishable from each other and from no pack at all. The title bar,
  * text rules and accent block give those packs real structure — edges,
- * colour, and contrast — to act on.
+ * color, and contrast — to act on.
  *
  * Deliberately free of i18n: this module is loaded by both a translated
  * application and a headless rendering tool. The host supplies `title`
@@ -87,7 +87,7 @@ PopupFrame {
 
         // Title bar. Gives border and corner packs a strong horizontal edge to
         // sit against, and a saturated band for tint and duotone packs to
-        // remap. Fixed at the active colours — see the focus note above.
+        // remap. Fixed at the active colors — see the focus note above.
         Rectangle {
             id: titleBar
 
@@ -137,8 +137,8 @@ PopupFrame {
                 }
             }
 
-            // Saturated accent block: duotone and tint packs remap colour,
-            // which a grey card cannot show.
+            // Saturated accent block: duotone and tint packs remap color,
+            // which a gray card cannot show.
             Rectangle {
                 width: parent.width * 0.45
                 height: Math.max(2, root.height * 0.16)

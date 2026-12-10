@@ -44,7 +44,7 @@ Row {
         // Render as a mask tinted with `color` so every badge recolors
         // uniformly — some symbolic icons (transform-scale, code-context) are
         // not auto-recolored by the icon theme and would otherwise show a
-        // default grey, reading as "disabled" next to the recolored memory badge.
+        // default gray, reading as "disabled" next to the recolored memory badge.
         isMask: true
         opacity: 0.7
         ToolTip.delay: Kirigami.Units.toolTipDelay
@@ -76,7 +76,7 @@ Row {
     }
 
     // Script-state indicator for scripted algorithms that persist an opaque
-    // per-screen state bag across retiles. Distinct colour from the reflow
+    // per-screen state bag across retiles. Distinct color from the reflow
     // badge so the two are tellable apart when both show.
     CapabilityBadge {
         visible: root._d.supportsScriptState === true

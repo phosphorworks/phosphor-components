@@ -29,7 +29,7 @@ import org.kde.kirigami as Kirigami
  * text is needed.
  *
  * A host whose preview must keep RENDERING while it waits has to set an opaque
- * colour, normally the colour of the slot it sits in. That is not a style
+ * color, normally the color of the slot it sits in. That is not a style
  * preference. A capture chain built on ShaderEffectSource is starved while it
  * is not visible and never reaches its ready state at all, so such a host
  * cannot hide its preview to wait for it — it has to leave it drawing and put
@@ -40,7 +40,7 @@ Control {
 
     /// Fill behind the text. Transparent by default, for a host that hides its
     /// preview while it loads. A host that must leave the preview RENDERING
-    /// underneath sets the colour of its surrounding slot so this reads as an
+    /// underneath sets the color of its surrounding slot so this reads as an
     /// empty one — see the covering-versus-hiding note above.
     property color backgroundColor: "transparent"
     /// Corner rounding, so a cover can match the slot it fills.

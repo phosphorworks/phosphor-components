@@ -8,7 +8,7 @@ import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 
 /**
- * @brief Shader parameter editor bundled with its colour-picker dialog
+ * @brief Shader parameter editor bundled with its color-picker dialog
  *        and lock / randomize working state.
  *
  * Wraps ParameterEditor and hosts the QtQuick.Dialogs.ColorDialog
@@ -16,12 +16,12 @@ import org.kde.kirigami as Kirigami
  * the App-Rules action row, and the decoration chain editor). Owns the
  * session-only lock map internally and rolls randomized values via the
  * inner editor's helper, so a host only ever has to persist values:
- * connect to @c valueChanged (single edit / colour pick),
+ * connect to @c valueChanged (single edit / color pick),
  * @c randomizeRequested (the rolled map), and @c resetRequested (the
  * defaults map).
  *
  * @c effectId is forwarded with every value write and captured into the
- * colour dialog at open time, so a registry refresh mid-pick cannot
+ * color dialog at open time, so a registry refresh mid-pick cannot
  * retarget the write at a different effect's parameter map. For a
  * decoration chain it is the pack id; for an animation leg / rule action
  * it is the shader effect id.
@@ -61,7 +61,7 @@ ColumnLayout {
     /// instead of severing a one-way forwarding binding.
     property alias expandedGroupIndex: editor.expandedGroupIndex
 
-    /// Fired for a single edit AND for a colour pick (paramId resolved).
+    /// Fired for a single edit AND for a color pick (paramId resolved).
     /// @p effectId echoes the effect/pack captured at the time of the edit.
     signal valueChanged(string effectId, string paramId, var value)
     /// Fired after a randomize roll with the full rolled value map. Locked
@@ -110,7 +110,7 @@ ColumnLayout {
             root.lockAllRequested(locked);
         }
         onRandomizeRequested: {
-            // computeRandomized honours the lock map and preserves image
+            // computeRandomized honors the lock map and preserves image
             // params; emit the rolled map for the host to persist.
             root.randomizeRequested(editor.computeRandomized());
         }

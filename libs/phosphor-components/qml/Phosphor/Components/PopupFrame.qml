@@ -93,7 +93,7 @@ Item {
             id: frame
 
             // Inset by captureMargin so the frame is exactly the consumer-set
-            // PopupFrame root size, centred in captureItem.
+            // PopupFrame root size, centered in captureItem.
             anchors.fill: parent
             anchors.margins: root.captureMargin
         }

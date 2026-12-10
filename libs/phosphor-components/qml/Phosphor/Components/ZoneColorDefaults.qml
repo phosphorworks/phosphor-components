@@ -45,9 +45,9 @@ import org.kde.kirigami as Kirigami
 QtObject {
     id: root
 
-    /// Strip a pipeline colour's carried alpha — preview FILLS are opaque
+    /// Strip a pipeline color's carried alpha — preview FILLS are opaque
     /// by contract (consumers bake their configured fill opacity into the
-    /// fill colour's alpha themselves, see ZonePreview's delegate `color`).
+    /// fill color's alpha themselves, see ZonePreview's delegate `color`).
     function _opaque(c) {
         return Qt.rgba(c.r, c.g, c.b, 1);
     }
@@ -61,7 +61,7 @@ QtObject {
     readonly property color zoneBorderColor: Kirigami.ColorUtils.linearInterpolation(Kirigami.Theme.backgroundColor, Kirigami.Theme.textColor, 0.5)
 
     // The preview fallbacks read Kirigami.Theme ON THIS SINGLETON, not through
-    // a child Item pinned to the View colour set. A singleton QtObject is never
+    // a child Item pinned to the View color set. A singleton QtObject is never
     // parented into a scene, and Kirigami's platform theme does not resolve for
     // an Item that belongs to no window: every role on such a child reads
     // black, permanently (measured, not assumed). The attached properties on
@@ -74,7 +74,7 @@ QtObject {
     // lighter pair in Breeze and most schemes), so the preview inactive fill
     // and the preview border now resolve into the Window family rather than
     // View. Accepted as the price of non-black fallbacks; every host with a
-    // settings object injects the pipeline colours over these anyway.
+    // settings object injects the pipeline colors over these anyway.
 
     // Effective zone colors from the SETTINGS PIPELINE. Hosts that have a
     // settings object INJECT it here (a settings app assigns
@@ -101,7 +101,7 @@ QtObject {
     readonly property color previewInactiveZoneColor: root._opaque(root.settingsSource ? root.settingsSource.inactiveColor : Kirigami.Theme.alternateBackgroundColor)
     readonly property color previewZoneBorderColor: root.settingsSource ? root.settingsSource.borderColor : Kirigami.ColorUtils.linearInterpolation(Kirigami.Theme.backgroundColor, Kirigami.Theme.textColor, Kirigami.Theme.frameContrast)
 
-    // Scroll tab-indicator theme fallbacks — what an EMPTY tab colour key
+    // Scroll tab-indicator theme fallbacks — what an EMPTY tab color key
     // resolves to, as the settings page's swatch previews (ScrollingTabsPage)
     // show them. The compositor-drawn pills cannot read this singleton (the
     // KWin effect has no QML engine), so the SAME four fallbacks are

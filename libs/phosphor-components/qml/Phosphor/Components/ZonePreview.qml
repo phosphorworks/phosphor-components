@@ -91,8 +91,8 @@ Item {
     /// too, so every scrolling surface carries it rather than only the empty
     /// one.
     property string stripAxisHint: "none"
-    /// Tick colour. Theme text by default, deliberately NOT the zone palette:
-    /// the ticks describe the strip, not a zone, and a user who has recoloured
+    /// Tick color. Theme text by default, deliberately NOT the zone palette:
+    /// the ticks describe the strip, not a zone, and a user who has recolored
     /// their zones should not lose them into the fill.
     property color stripAxisHintColor: Kirigami.Theme.textColor
     /// Whether to show master indicator dots on master zone(s)
@@ -144,7 +144,7 @@ Item {
 
     /// Where a zone's tile lands, in one place. Three overlays need it — the
     /// zone rect itself, the master dots and the scrolling tab bands — and
-    /// each one drifting off its own copy is how an overlay ends up labelling
+    /// each one drifting off its own copy is how an overlay ends up labeling
     /// a tile it no longer sits on.
     ///
     /// Zones may come from LayoutPreview (flat x/y/w/h) or the legacy
@@ -222,14 +222,14 @@ Item {
             width: geometry.tileWidth
             height: geometry.tileHeight
             // Zone fill color - use highlight color when selected/hovered, inactive color otherwise.
-            // The configured fill opacity is baked into the FILL colour's alpha
-            // (discarding the colour's own carried alpha so the two don't
+            // The configured fill opacity is baked into the FILL color's alpha
+            // (discarding the color's own carried alpha so the two don't
             // multiply), matching the live shader overlay where only FillA
             // carries the opacity (overlay_data.cpp sets FillA = activeOpacity
             // and leaves border alpha untouched). Delegate `opacity` must stay
             // 1 — it would multiply into the border AND the zone-number label,
             // dimming both far below the pipeline values.
-            // The plain border below keeps its colour's carried alpha
+            // The plain border below keeps its color's carried alpha
             // deliberately (pipeline border alpha ≈0.78 matches the live
             // overlay), while the fill strips its own.
             color: {
@@ -247,7 +247,7 @@ Item {
                 text: modelData.zoneNumber !== undefined ? modelData.zoneNumber : (index + 1)
                 // Clamped against the zone box: labelFontSizeScale reaches
                 // 3.0, and unclamped the glyph box would be 1.2x the zone's
-                // shorter side — the numbers spill over neighbouring zones,
+                // shorter side — the numbers spill over neighboring zones,
                 // worst in fixed-size hosts (the OSD's preview does not grow
                 // with the font scale). 0.6 keeps the digit inside the box
                 // with breathing room at every scale.
@@ -370,7 +370,7 @@ Item {
     //     scale draws nothing at all. The payload carries no thickness for
     //     that reason (PhosphorProtocol StripPreviewKey).
     //   * The band is drawn INSIDE the tile's edge whatever placeWithinColumn
-    //     says. Outside the column it would land on the neighbouring tile at
+    //     says. Outside the column it would land on the neighboring tile at
     //     this scale and read as that tile's indicator.
     // Position and length ARE the resolved ones, so which edge it runs along
     // and how far it reaches match the screen, with one caveat: the proportion
@@ -456,7 +456,7 @@ Item {
             // Both pill extents are floored, so a column with more tabs than
             // the band has pixels lays out a row longer than the band. Clip
             // rather than let it run past, since outside the band is the
-            // neighbouring tile at this scale.
+            // neighboring tile at this scale.
             clip: true
             Accessible.ignored: true
 
@@ -485,9 +485,9 @@ Item {
                     Accessible.ignored: true
                     // The indicator's OWN fallbacks, not the zone palette:
                     // ZoneColorDefaults owns these and the compositor's
-                    // resolveTabColor mirrors them, so a user who has recoloured
+                    // resolveTabColor mirrors them, so a user who has recolored
                     // their zones still sees pills that match the bar on screen.
-                    // A configured tab colour is not reachable without new wire
+                    // A configured tab color is not reachable without new wire
                     // keys, so the default configuration is what agrees here.
                     color: index === tabBand.activeTab ? ZoneColorDefaults.tabActiveColor : ZoneColorDefaults.tabInactiveBarColor
                 }
