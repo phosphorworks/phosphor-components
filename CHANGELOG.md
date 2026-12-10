@@ -20,6 +20,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
 - `ParameterEditor`: a row in a group has the same layout as a row outside one. Each group gives its rows' width to the
   host's layout, also when the group is collapsed, so a column beside the editor no longer takes that width and clips
   the rows. The lock and randomize buttons of the toolbar, the group headers and the rows are in one column.
+- `ParameterEditor` and `ParameterRow`: in the compact layout, the slider and the choice list of a row get narrower,
+  down to 6 grid units, when the host is narrow. Before, they kept 16 grid units, so the editor was wider than a
+  narrow host and the host cut off the editor and the text above it.
 
 ## [0.2.0] - 2026-12-09
 
