@@ -423,7 +423,7 @@ Item {
             font.pixelSize: Kirigami.Theme.smallFont.pixelSize + 1
             font.weight: root.isActive ? Font.Bold : Font.Normal
             color: {
-                // Strip the pipeline colour's carried alpha — a 50%-alpha
+                // Strip the pipeline color's carried alpha — a 50%-alpha
                 // highlight must not render a 50%-opacity title.
                 if (root.isActive)
                     return Qt.rgba(root.highlightColor.r, root.highlightColor.g, root.highlightColor.b, 1);

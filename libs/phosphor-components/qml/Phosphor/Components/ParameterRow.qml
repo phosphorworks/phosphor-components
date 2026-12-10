@@ -213,7 +213,7 @@ Item {
             Accessible.description: paramDelegate.overrideHint
             // SpinBox.from/to are integers — `_numberOr` validates as a
             // finite number first, then we round. The schema's optional
-            // `step` is honoured the same way the float slider honours it
+            // `step` is honored the same way the float slider honors it
             // (minimum 1 — a fractional step is meaningless for an int).
             from: paramDelegate.paramData ? Math.round(paramDelegate._numberOr(paramDelegate.paramData.min, 0)) : 0
             to: paramDelegate.paramData ? Math.round(paramDelegate._numberOr(paramDelegate.paramData.max, 100)) : 100
@@ -354,7 +354,7 @@ Item {
 
             // Theme-derived neutral fallback for malformed/missing color
             // values. Avoids hardcoding `"#ffffff"` (CLAUDE.md: never
-            // hardcode color hex codes); the actual displayed colour is
+            // hardcode color hex codes); the actual displayed color is
             // whatever the metadata's `default` field declares.
             readonly property color _missingColorFallback: Kirigami.Theme.backgroundColor
             readonly property color currentColor: {
@@ -553,7 +553,7 @@ Item {
             visible: paramDelegate.enableRandomize && paramDelegate.paramType !== "image"
             Layout.preferredWidth: paramDelegate.actionButtonWidth
             // Locked params are excluded from randomize (matches the lock's
-            // "won't be randomized" contract); grey the button rather than
+            // "won't be randomized" contract); gray the button rather than
             // hide it so the row layout stays stable across lock toggles.
             enabled: !paramDelegate._isLocked()
             icon.name: "roll"

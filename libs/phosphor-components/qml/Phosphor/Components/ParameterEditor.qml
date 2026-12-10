@@ -9,8 +9,8 @@ import org.kde.kirigami as Kirigami
 /**
  * @brief Reusable parameter editor for a schema-described parameter set.
  *
- * Renders a labelled control per parameter (slider / spinbox / switch /
- * combo / colour / image) from a descriptor list, with an optional
+ * Renders a labeled control per parameter (slider / spinbox / switch /
+ * combo / color / image) from a descriptor list, with an optional
  * Lock-all / Randomize toolbar and flat-or-grouped rows. Shader effects,
  * decoration packs, and autotile algorithm params all feed it; each host
  * toggles the affordances it wants via the `enable*` flags below.
@@ -381,7 +381,7 @@ ColumnLayout {
     /// batch-persist path in the `resetRequested` handler, mirroring how
     /// `computeRandomized` feeds the randomize path.
     ///
-    /// Reset honours locks for the same reason randomize does: a lock is the
+    /// Reset honors locks for the same reason randomize does: a lock is the
     /// user saying "leave this one alone", and the toolbar presents the two
     /// actions side by side, so having one respect the lock and the other
     /// silently overwrite it loses work the user explicitly protected.
@@ -626,7 +626,7 @@ ColumnLayout {
                 text: modelData ? (modelData.name || modelData.id || "") : ""
                 horizontalAlignment: Text.AlignRight
                 elide: Text.ElideRight
-                // Marked, not merely coloured: a colour alone says nothing to a
+                // Marked, not merely colored: a color alone says nothing to a
                 // screen reader, and this row's whole job here is to tell the
                 // user which values are theirs rather than the preset's.
                 font.bold: root._isOverridden(modelData)

@@ -8,7 +8,7 @@ import QtQuick
  *
  * Built pointing LEFT and rotated into the other three directions, in a SQUARE
  * box. The square is load-bearing, not tidiness: `rotation` pivots on the
- * item's centre, so a square is the only box whose on-screen extent survives
+ * item's center, so a square is the only box whose on-screen extent survives
  * the 90 and 270 degree legs unchanged. A snug arm*cos45 by arm*2*sin45 box
  * needs its own inset algebra to undo the swap, and that algebra is exactly
  * the kind that goes wrong silently on one axis only.
@@ -33,7 +33,7 @@ Item {
     /// Stroke thickness. Hosts floor this at 1: below a pixel a stroke stops
     /// being drawn at all.
     required property real thickness
-    /// Stroke colour.
+    /// Stroke color.
     required property color strokeColor
 
     width: chevron.arm * Math.SQRT2
@@ -64,11 +64,11 @@ Item {
             height: chevron.thickness
             radius: chevron.thickness / 2
             color: chevron.strokeColor
-            // The tip, centred in the square box: the shape spans arm*cos45
+            // The tip, centered in the square box: the shape spans arm*cos45
             // across, so half the slack sits either side.
             x: (chevron.width - chevron.arm * Math.SQRT1_2) / 2
             y: chevron.height / 2 - chevron.thickness / 2
-            // Pivot on the tip, not the stroke's centre: both strokes must
+            // Pivot on the tip, not the stroke's center: both strokes must
             // share one origin or the chevron opens into a Z.
             transformOrigin: Item.Left
             rotation: modelData

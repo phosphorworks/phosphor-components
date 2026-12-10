@@ -18,7 +18,7 @@ import org.kde.kirigami as Kirigami
  * ## Visual style
  *
  * The picker derives from `ComboBox` so it inherits the desktop style's
- * standard combo chrome (filled background, theme-coloured indicator,
+ * standard combo chrome (filled background, theme-colored indicator,
  * rounded border) and lines up next to other settings-page combos
  * (e.g. the timing-mode picker). We replace the default flat-list popup
  * with our cascading category menu by zero-sizing the built-in `popup`
@@ -52,7 +52,7 @@ import org.kde.kirigami as Kirigami
  * them with a "None" row that wires nothing. Selecting the row emits `selected("")`.
  *
  * Stated as the rule rather than as a host list on purpose: three earlier versions
- * enumerated hosts and all three were wrong. One generalised two
+ * enumerated hosts and all three were wrong. One generalized two
  * `includeNoneEntry: false` line numbers into "the rules action editors", which set
  * it TRUE at two other sites in the same file; the next named add-pickers as the
  * whole of the false half, which is three of the seven hosts that leave it off.
@@ -70,7 +70,7 @@ import org.kde.kirigami as Kirigami
  *     categoryGroup?, order?, dimmed?, dimReason? }` maps. Items sort by
  *     `order` (number) when they carry one and by name otherwise, within
  *     each (sub)category and in the flat tail. A `dimmed` item renders
- *     greyed with a warning icon + `dimReason` tooltip (still selectable —
+ *     grayed with a warning icon + `dimReason` tooltip (still selectable —
  *     the host surfaces the consequence). `categoryOrder` (int) sorts
  *     both top-level categories and sub-categories, each by the smallest
  *     order any of its items carries; uncategorised items sort by name.
@@ -118,7 +118,7 @@ ComboBox {
     // MenuItem sizes its content icon from a fixed style metric (this exact
     // expression) and ignores `icon.width`, so the category-submenu checkmark
     // is that size no matter what. Mirror the expression here so the leaf
-    // ItemDelegates — whose IconLabel DOES honour `icon.width` — render their
+    // ItemDelegates — whose IconLabel DOES honor `icon.width` — render their
     // checkmark at the identical size in both pointer and touch modes.
     readonly property real _menuIconSize: Kirigami.Settings.hasTransientTouchInput ? Kirigami.Units.iconSizes.smallMedium : Kirigami.Units.iconSizes.small
     /// Opacity for an item marked incompatible. Kirigami has no token for a
@@ -329,7 +329,7 @@ ComboBox {
     // `Layout.fillWidth: true`; the rule editor's field/action pickers want a
     // content-sized width. So this component does NOT force fillWidth.
     // We borrow ComboBox visuals but the user-facing semantics — and the
-    // accessibility role — are "button that opens a categorised menu", not
+    // accessibility role — are "button that opens a categorized menu", not
     // "select-from-flat-list combo". Setting role explicitly stops AT-SPI
     // from announcing "combobox 0 of 0" against our zero-sized internal
     // popup; instead screen readers announce the picker as a button whose
