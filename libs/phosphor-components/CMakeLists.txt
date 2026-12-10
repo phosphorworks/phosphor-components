@@ -39,10 +39,8 @@ endif()
 # (phosphor-libs), which the engine that loads them resolves at run time.
 find_package(Qt6 ${PHOSPHORCOMPONENTS_QT_MIN} REQUIRED COMPONENTS Core Qml Quick)
 find_package(Qt6 ${PHOSPHORCOMPONENTS_QT_MIN} QUIET COMPONENTS LinguistTools)
-if(COMMAND qt_policy)
-    qt_policy(SET QTP0001 NEW)
-    qt_policy(SET QTP0004 NEW)
-endif()
+qt_policy(SET QTP0001 NEW)
+qt_policy(SET QTP0004 NEW)
 
 set(CMAKE_POSITION_INDEPENDENT_CODE ON)
 

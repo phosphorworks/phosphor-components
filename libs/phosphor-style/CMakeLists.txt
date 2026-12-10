@@ -23,10 +23,8 @@ if(NOT PROJECT_VERSION)
 endif()
 
 find_package(Qt6 ${PHOSPHORSTYLE_QT_MIN} REQUIRED COMPONENTS Core Qml Quick)
-if(COMMAND qt_policy)
-    qt_policy(SET QTP0001 NEW)
-    qt_policy(SET QTP0004 NEW)
-endif()
+qt_policy(SET QTP0001 NEW)
+qt_policy(SET QTP0004 NEW)
 
 set(CMAKE_POSITION_INDEPENDENT_CODE ON)
 
