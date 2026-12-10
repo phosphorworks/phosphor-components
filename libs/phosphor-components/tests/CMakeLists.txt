@@ -22,6 +22,15 @@ if(TARGET PhosphorAnimationQmlplugin)
     target_compile_definitions(test_components_load PRIVATE PHOSPHOR_COMPONENTS_WITH_ANIMATION)
 endif()
 
+# A parameter row has the same layout inside a group as outside one, beside a
+# preview column. The sections animate with org.phosphor.animation, so the test
+# needs it.
+if(TARGET PhosphorAnimationQmlplugin)
+    find_package(Qt6 REQUIRED COMPONENTS QuickTest)
+    phosphorcomponents_add_test(test_parameter_editor_layout PhosphorComponentsQmlplugin
+        PhosphorAnimationQmlplugin Qt6::QuickTest)
+endif()
+
 # The catalogs resolve, the English plural forms included.
 if(TARGET phosphor_components_translations)
     phosphorcomponents_add_test(test_components_translations)

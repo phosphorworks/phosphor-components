@@ -92,6 +92,13 @@ ColumnLayout {
     property int colorButtonSize: compact ? Kirigami.Units.gridUnit * 2 : Kirigami.Units.gridUnit * 3
     property int colorLabelWidth: compact ? Kirigami.Units.gridUnit * 5 : Kirigami.Units.gridUnit * 7
     property int labelColumnWidth: Kirigami.Units.gridUnit * 8
+    /// Width of every lock and randomize button: the toolbar's, each group
+    /// header's and each row's. One width and one right inset
+    /// (`_trailingInset`) put all of them in one column.
+    property real actionButtonWidth: Kirigami.Units.iconSizes.smallMedium + Kirigami.Units.largeSpacing
+    /// Space right of the last button of a row: the right margin of a compact
+    /// row, zero for a wide row. The toolbar and the group headers use it too.
+    readonly property real _trailingInset: compact ? Kirigami.Units.largeSpacing : 0
     /// The toolbar row (Reset / Lock-all / Randomize) is on by default but
     /// can be hidden when no button is wanted (animation settings).
     readonly property bool _showToolbar: enableLocking || enableRandomize || enableReset || toolbarTrailing !== null
@@ -439,6 +446,7 @@ ColumnLayout {
     // ── Toolbar (Reset / Lock-all / Randomize) ───────────────────────
     RowLayout {
         Layout.fillWidth: true
+        Layout.rightMargin: root._trailingInset
         visible: (root.showParametersHeader || root._showToolbar) && root.parameters && root.parameters.length > 0
         spacing: Kirigami.Units.smallSpacing
 
@@ -451,6 +459,7 @@ ColumnLayout {
 
         ToolButton {
             visible: root.enableReset
+            Layout.preferredWidth: root.actionButtonWidth
             icon.name: "edit-reset"
             display: ToolButton.IconOnly
             ToolTip.text: qsTr("Reset all parameters to their defaults", "@info:tooltip")
@@ -463,6 +472,7 @@ ColumnLayout {
 
         ToolButton {
             visible: root.enableLocking
+            Layout.preferredWidth: root.actionButtonWidth
             icon.name: root._hasAnyLocked ? "object-unlocked" : "object-locked"
             display: ToolButton.IconOnly
             ToolTip.text: root._hasAnyLocked ? qsTr("Unlock all parameters", "@info:tooltip") : qsTr("Lock all parameters", "@info:tooltip")
@@ -475,6 +485,7 @@ ColumnLayout {
 
         ToolButton {
             visible: root.enableRandomize
+            Layout.preferredWidth: root.actionButtonWidth
             icon.name: "roll"
             display: ToolButton.IconOnly
             ToolTip.text: root._hasAnyLocked ? qsTr("Randomize unlocked parameters", "@info:tooltip") : qsTr("Randomize all parameters", "@info:tooltip")
@@ -486,6 +497,9 @@ ColumnLayout {
         }
 
         Loader {
+            // Hidden when empty, so the layout adds no spacing after the
+            // randomize button and the buttons stay in the rows' column.
+            visible: active
             active: root.toolbarTrailing !== null
             sourceComponent: root.toolbarTrailing
         }
@@ -530,6 +544,8 @@ ColumnLayout {
                 lockedParams: root.lockedParams
                 enableLocking: root.enableLocking
                 enableRandomize: root.enableRandomize
+                actionButtonWidth: root.actionButtonWidth
+                trailingInset: root._trailingInset
                 onToggled: {
                     root.expandedGroupIndex = expanded ? -1 : index;
                 }
@@ -570,6 +586,7 @@ ColumnLayout {
 
                 contentComponent: Component {
                     ColumnLayout {
+                        Layout.fillWidth: true
                         Kirigami.Theme.inherit: true
                         spacing: Kirigami.Units.smallSpacing
 
@@ -640,6 +657,7 @@ ColumnLayout {
                 sliderValueLabelWidth: root.sliderValueLabelWidth
                 colorButtonSize: root.colorButtonSize
                 colorLabelWidth: root.colorLabelWidth
+                actionButtonWidth: root.actionButtonWidth
                 onValueChanged: function (id, value) {
                     root.valueChanged(id, value);
                 }
@@ -720,6 +738,7 @@ ColumnLayout {
                 sliderValueLabelWidth: root.sliderValueLabelWidth
                 colorButtonSize: root.colorButtonSize
                 colorLabelWidth: root.colorLabelWidth
+                actionButtonWidth: root.actionButtonWidth
                 onValueChanged: function (id, value) {
                     root.valueChanged(id, value);
                 }
