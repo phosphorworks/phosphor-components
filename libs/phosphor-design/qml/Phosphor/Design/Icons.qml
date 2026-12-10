@@ -140,6 +140,11 @@ QtObject {
             "broadcast": "M3 12h18M10 12c3 0 3-6 6-6h5M10 12c3 0 3 6 6 6h5",
             "plug": "M9 3v5M15 3v5M6 8h12v3a6 6 0 0 1-12 0ZM12 17v4",
             "unplug": "M9 3v5M15 3v5M6 8h12v3a6 6 0 0 1-12 0ZM12 17v4M4 3l17 18",
+            // the views of a list of items
+            "viewDetails": c(4.5, 6, 0.6) + c(4.5, 12, 0.6) + c(4.5, 18, 0.6) + "M9 6h11M9 12h11M9 18h11",
+            "viewList": "M4 6h6M4 12h6M4 18h6M14 6h6M14 12h6M14 18h6",
+            "viewIcons": r(4, 4, 6.5, 6.5, 1.5) + r(13.5, 4, 6.5, 6.5, 1.5) + r(4, 13.5, 6.5, 6.5, 1.5) + r(13.5, 13.5, 6.5, 6.5, 1.5),
+            "viewThumbnails": r(3, 4, 8, 10, 2) + r(13, 4, 8, 10, 2) + "M4.5 19h5M14.5 19h5",
             // text and output
             "selectAll": "M4 6V5a1 1 0 0 1 1-1h1M10 4h4M18 4h1a1 1 0 0 1 1 1v1M20 10v4M20 18v1a1 1 0 0 1-1 1h-1M14 20h-4M6 20H5a1 1 0 0 1-1-1v-1M4 14v-4" + r(8, 8, 8, 8, 1.5),
             "code": "M8 7l-5 5 5 5M16 7l5 5-5 5M13.5 5l-3 14",
