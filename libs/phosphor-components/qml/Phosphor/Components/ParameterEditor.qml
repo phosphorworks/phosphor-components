@@ -690,6 +690,9 @@ ColumnLayout {
             ColumnLayout {
                 Layout.fillWidth: true
                 Layout.minimumWidth: Kirigami.Units.gridUnit * 10
+                // Preferred at its minimum, so the controls beside it get their
+                // full width first and the text takes the rest of the row.
+                Layout.preferredWidth: Kirigami.Units.gridUnit * 10
                 spacing: Math.round(Kirigami.Units.smallSpacing / 2)
 
                 Label {
@@ -722,7 +725,15 @@ ColumnLayout {
             }
 
             ParameterRow {
+                id: compactParameterRow
+
                 Layout.alignment: Qt.AlignVCenter | Qt.AlignRight
+                // Its full width when the row has room, and narrower down to the
+                // width at which every control still shows, so a narrow host
+                // does not push the row past its right edge.
+                Layout.fillWidth: true
+                Layout.minimumWidth: compactParameterRow.minimumContentWidth
+                Layout.maximumWidth: compactParameterRow.implicitWidth
                 Kirigami.Theme.inherit: true
                 compact: true
                 // See the wide delegate's twin: announced on the focusable controls,
