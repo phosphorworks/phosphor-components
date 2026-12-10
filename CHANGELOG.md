@@ -53,6 +53,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
   `resizeH`, `resizeV`, `rotateCw`, `rotateCcw`, `equalize`, `zoomPane`, `tabNew`, `windowNew`, `detach`, `closeOthers`,
   `closeRight`, `broadcast`, `plug`, `unplug`, `selectAll`, `code`, `clear`, `clearHistory`, `save`, `script`, the
   three sizes of the font, `tag`, `commands`, `package`, `flag`, `activity`, `hourglass` and `error`.
+- The icon set has the icons of the views of a list of items: `viewDetails`, `viewList`, `viewIcons` and
+  `viewThumbnails`. The icon of items in columns is `equalize`.
 - `ColorPicker` in `Phosphor.Design` is the color picker of the apps: a field for saturation and brightness, a bar for
   the hue, a bar for the alpha, the value as text and the brand colors. `ColorButton` opens it next to the button and
   sends `edited`. Set `picker` to false for an app that has a picker of its own.
