@@ -55,6 +55,9 @@ Item {
     /// locked; hidden for `image` params (no sensible random image).
     property bool enableRandomize: true
     property bool enableImage: true
+    /// Width of the lock and randomize buttons. ParameterEditor gives the same
+    /// width to its toolbar and its group headers, so all of them line up.
+    property real actionButtonWidth: Kirigami.Units.iconSizes.smallMedium + Kirigami.Units.largeSpacing
     /// Extra hint a screen reader should announce along with this row's value
     /// control, e.g. that the value is the user's own on top of a preset.
     ///
@@ -512,6 +515,7 @@ Item {
             readonly property bool isLocked: paramDelegate._isLocked()
 
             visible: paramDelegate.enableLocking
+            Layout.preferredWidth: paramDelegate.actionButtonWidth
             icon.name: isLocked ? "object-locked" : "object-unlocked"
             icon.width: Kirigami.Units.iconSizes.small
             icon.height: Kirigami.Units.iconSizes.small
@@ -530,6 +534,7 @@ Item {
         // ── RANDOMIZE (per-parameter) ────────────────────────────────
         ToolButton {
             visible: paramDelegate.enableRandomize && paramDelegate.paramType !== "image"
+            Layout.preferredWidth: paramDelegate.actionButtonWidth
             // Locked params are excluded from randomize (matches the lock's
             // "won't be randomized" contract); grey the button rather than
             // hide it so the row layout stays stable across lock toggles.
