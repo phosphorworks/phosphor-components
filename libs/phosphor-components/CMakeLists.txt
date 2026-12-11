@@ -7,8 +7,10 @@
 #     module as a STATIC QML library, for an app that builds this tree with its
 #     own and links it into its executables (Q_IMPORT_QML_PLUGIN with
 #     Phosphor_ComponentsPlugin).
-#   * PhosphorComponentsQmlShared: the same module as a plugin installed into
-#     Qt's QML directory, for everything else (PHOSPHOR_COMPONENTS_QML_INSTALL).
+#   * PhosphorComponentsQmlShared: the same module as a plugin that a program
+#     loads from a QML import directory (PHOSPHOR_COMPONENTS_QML_INSTALL): Qt's
+#     QML directory, or the import directory of an app that embeds the
+#     libraries and names the module (phosphor-libs' phosphor_install_qml_module).
 #
 # The strings go through qsTr(), each component's file name being its context,
 # into this library's own catalog, translations/phosphor-components_<lang>.ts,
@@ -89,14 +91,27 @@ endforeach()
 set_source_files_properties(qml/Phosphor/Components/ZoneColorDefaults.qml
     PROPERTIES QT_QML_SINGLETON_TYPE TRUE)
 
+# The QML imports org.phosphor.animation. From an installed phosphor-libs,
+# its compiler reads the types in the directory of its installed qmldir files.
+# In one build tree, they are in the build's own import directory.
+if(PHOSPHOR_LIBS_INSTALLED AND NOT TARGET PhosphorAnimationQmlplugin)
+    # The installed package exports the static module, gives its plugin this
+    # name, and names the directory of its installed qmldir files.
+    find_package(PhosphorAnimation CONFIG REQUIRED)
+endif()
+set(_phosphor_components_import_paths)
+if(PhosphorAnimation_STATIC_QML_IMPORT_PATH)
+    list(APPEND _phosphor_components_import_paths IMPORT_PATH "${PhosphorAnimation_STATIC_QML_IMPORT_PATH}")
+endif()
 qt_add_qml_module(PhosphorComponentsQml
     URI Phosphor.Components
     VERSION 1.0
     STATIC
+    ${_phosphor_components_import_paths}
     QML_FILES ${_phosphor_components_qml}
     OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/qml/Phosphor/Components
 )
-if(NOT COMMAND phosphor_install_targets)
+if(NOT COMMAND phosphor_install_qml_module)
     # Configured on its own: the install functions come with phosphor-libs.
     find_package(PhosphorPaths REQUIRED)
 endif()
@@ -113,6 +128,7 @@ if(PHOSPHOR_COMPONENTS_QML_INSTALL)
         URI Phosphor.Components
         VERSION 1.0
         SHARED
+        ${_phosphor_components_import_paths}
         QML_FILES ${_phosphor_components_qml}
         OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/qml_install/Phosphor/Components
     )
@@ -125,21 +141,12 @@ if(PHOSPHOR_COMPONENTS_QML_INSTALL)
         VERSION ${PHOSPHORCOMPONENTS_VERSION}
         SOVERSION 0
     )
-    set_target_properties(PhosphorComponentsQmlSharedplugin PROPERTIES
-        INSTALL_RPATH "$ORIGIN"
-        PREFIX "lib"
-    )
-    set(_phosphor_components_install_dir "${KDE_INSTALL_QMLDIR}/Phosphor/Components")
-    phosphor_install_devel(TARGETS PhosphorComponentsQmlShared PhosphorComponentsQmlSharedplugin
-        RUNTIME DESTINATION ${_phosphor_components_install_dir}
-        LIBRARY DESTINATION ${_phosphor_components_install_dir}
-    )
-    phosphor_install_devel(FILES
-            ${CMAKE_BINARY_DIR}/qml_install/Phosphor/Components/qmldir
-            ${CMAKE_BINARY_DIR}/qml_install/Phosphor/Components/PhosphorComponentsQmlShared.qmltypes
-            ${_phosphor_components_qml}
-        DESTINATION ${_phosphor_components_install_dir}
-    )
+    # The module's QML imports org.phosphor.animation: its compiler reads the
+    # type information of the SHARED variant, which must exist first.
+    if(TARGET PhosphorAnimationQmlShared)
+        add_dependencies(PhosphorComponentsQmlShared PhosphorAnimationQmlShared)
+    endif()
+    phosphor_install_qml_module(PhosphorComponentsQmlShared)
 endif()
 
 # ═══════════════════════════════════════════════════════════════════════════════
