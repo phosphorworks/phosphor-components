@@ -35,6 +35,7 @@ The module gives one appearance and one motion to each Phosphor app.
 | `AppButton`, `AppStrip`, `Dock` | The apps that the user pinned and the apps that run: one app, the row of apps for the bar, and the dock |
 | `Palette`, `FindBar`, `TabStrip`, `WindowTab`, `StatusMark` | The parts of an app with tabs and commands: a field with the items that match, the bar that finds text, the tabs of a window and the mark for the state of a task |
 | `DialogCard`, `PushButton` | A question as an item in a pane, with the accent on the safe answer. `PushButton` is the button of the card and of the `Button` of `Phosphor.Style` |
+| `TaskRow`, `PathList` | One task or transfer, as a queue row or a card. A list of paths that the user reads before an answer |
 | `ReleaseNotes` | The changes of each release of an app, with a search and a filter for the kind of change. Each app shows its release notes with it |
 | `Osd`, `LayoutCard`, `ZoneFrame`, `WindowThumb` | The surfaces of window placement: the on-screen display, one layout in a list, a zone on the screen and a window that the user selects |
 | `NavList`, `ListRow`, `SettingGroup`, `SettingRow`, `Segmented`, `SwatchPicker` | The sidebar list with its headings and lists below a parent, a list row, the settings rows and the small choice controls |

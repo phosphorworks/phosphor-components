@@ -17,6 +17,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
 - `PushButton`: the button with text of `Phosphor.Design`. The `Button` of `Phosphor.Style` is this button.
 - `MenuItem` of `Phosphor.Style`: `iconName` shows an icon of the set, and `keys` shows the shortcut as keycaps.
   `iconSpace` keeps the space of the icon in an item with no icon.
+- `TaskRow`: one task or file transfer with its level, amount, rate, pause and stop buttons, and the done and failed
+  states. It is a row of a queue, or a card with `card`.
+- `PathList`: a list of paths with a file or folder icon, a chip, the target of a link and a row for the other paths.
 
 ### Changed
 

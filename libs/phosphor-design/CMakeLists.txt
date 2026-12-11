@@ -90,6 +90,7 @@ set(_phosphor_design_qml
     qml/Phosphor/Design/PanelHeader.qml
     qml/Phosphor/Design/PanelPage.qml
     qml/Phosphor/Design/ParamRow.qml
+    qml/Phosphor/Design/PathList.qml
     qml/Phosphor/Design/PickerStrip.qml
     qml/Phosphor/Design/PreviewFrame.qml
     qml/Phosphor/Design/PushButton.qml
@@ -115,6 +116,7 @@ set(_phosphor_design_qml
     qml/Phosphor/Design/Surface.qml
     qml/Phosphor/Design/SwatchPicker.qml
     qml/Phosphor/Design/TabStrip.qml
+    qml/Phosphor/Design/TaskRow.qml
     qml/Phosphor/Design/Theme.qml
     qml/Phosphor/Design/Tile.qml
     qml/Phosphor/Design/Tint.qml
