@@ -11,3 +11,11 @@ phosphorcomponents_add_test(test_style_load
 string(JOIN "|" _phosphor_style_qml_joined ${_phosphor_style_qml})
 target_compile_definitions(test_style_load PRIVATE
     PHOSPHOR_STYLE_QML_FILES="${_phosphor_style_qml_joined}")
+
+# What a control does, in a window on the offscreen platform. The scene helper
+# is the one of the Phosphor.Design tests.
+foreach(_test test_menu_item)
+    phosphorcomponents_add_test(${_test}
+        PhosphorStyleQml PhosphorStyleQmlplugin PhosphorDesignQmlplugin Qt6::QuickTest)
+    target_include_directories(${_test} PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/../../phosphor-design/tests)
+endforeach()

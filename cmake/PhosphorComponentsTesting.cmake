@@ -9,7 +9,7 @@
 
 # No include guard: the Qt targets that find_package makes belong to the
 # directory that includes this file.
-find_package(Qt6 REQUIRED COMPONENTS Test Quick)
+find_package(Qt6 REQUIRED COMPONENTS Test Quick QuickTest)
 
 # Shared test isolation: a private D-Bus session and a per-target XDG sandbox.
 # The module lives in phosphor-libs, whose top-level CMakeLists names its cmake/
