@@ -20,15 +20,26 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
 - `TaskRow`: one task or file transfer with its level, amount, rate, pause and stop buttons, and the done and failed
   states. It is a row of a queue, or a card with `card`.
 - `PathList`: a list of paths with a file or folder icon, a chip, the target of a link and a row for the other paths.
+- `WindowRow`: the row of a window below the title bar, with one tab strip or two strips split at `split`, the button
+  for a new tab and the controls of the app at the right end.
+- `WindowTab`: `locked` shows a lock, and `dim` mutes a tab of a panel that does not have the keyboard.
+- `TabStrip`: `active`, and the `locked` and `closable` keys of an entry. The user drags a tab to a different place, or
+  to a strip with the same `group` (`received`). A line shows the place (`dropIndex`).
 
 ### Changed
 
+- `TabStrip`: a drag shows a line at the new place, and the tab moves when the user releases it. The tabs do not move
+  during the drag. A tab is at least `Metrics.targetMin` high.
 - The SHARED modules install with phosphor-libs' `phosphor_install_qml_module()`. An app that embeds the libraries
   installs `Phosphor.Components` in its own import directory when it names the module
   (`phosphor_install_embedded(FOR <program> QML_MODULES Phosphor.Components)`), for a program that loads plugins. The developer
   install puts the backing library of each module in the libdir.
 - The libraries need Qt 6.11 or newer. The configure stops with an error on Qt 6.10. `QT_MIN_VERSION` is 6.11.0, and
   each installed CMake package config asks for Qt 6.11.
+
+### Removed
+
+- `WindowFrame`: `tools` is removed. The desktop draws the title bar, so the controls of an app go in a `WindowRow`.
 
 ## [0.2.1] - 2026-12-10
 

@@ -12,6 +12,10 @@ import QtQuick.Templates as T
 // example a host, and `chipTone` is the tone of Chip. The current tab has the plate of a selected
 // item. A tab that is not current has muted text.
 //
+// `locked` shows the lock: a tab that stays on its document, so that a different document opens
+// in a new tab. A tab with `closable` false has no button that closes it. `dim` is a tab of a
+// panel that does not have the keyboard. Its text is muted, also on the current tab.
+//
 //   WindowTab { text: "build"; status: "working"; current: true; onCloseRequested: tabs.close(0) }
 T.AbstractButton {
     id: root
@@ -22,6 +26,8 @@ T.AbstractButton {
     property string chip
     property string chipTone: "neutral"
     property bool closable: true
+    property bool locked: false
+    property bool dim: false
 
     signal closeRequested
 
@@ -34,6 +40,7 @@ T.AbstractButton {
     Accessible.role: Accessible.PageTab
     Accessible.name: text
     Accessible.selected: current
+    Accessible.description: locked ? qsTr("Locked") : ""
 
     background: Rectangle {
         radius: Metrics.radiusControl
@@ -54,6 +61,15 @@ T.AbstractButton {
 
             anchors.verticalCenter: parent.verticalCenter
             spacing: Metrics.space6
+
+            Icon {
+                objectName: "lock"
+                anchors.verticalCenter: parent.verticalCenter
+                visible: root.locked
+                name: "lock"
+                size: 12
+                color: Theme.muted
+            }
 
             StatusMark {
                 anchors.verticalCenter: parent.verticalCenter
@@ -80,7 +96,7 @@ T.AbstractButton {
             anchors.verticalCenter: parent.verticalCenter
             text: root.text
             elide: Text.ElideRight
-            color: root.current || root.hovered ? Theme.text : Theme.muted
+            color: !root.dim && (root.current || root.hovered) ? Theme.text : Theme.muted
             font.family: Metrics.fontUi
             font.pixelSize: Metrics.textLabel
             font.weight: Metrics.weightStrong
@@ -93,6 +109,7 @@ T.AbstractButton {
         IconButton {
             id: close
 
+            objectName: "close"
             anchors.right: parent.right
             anchors.verticalCenter: parent.verticalCenter
             visible: root.closable && (root.current || root.hovered)

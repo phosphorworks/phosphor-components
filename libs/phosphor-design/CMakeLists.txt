@@ -125,6 +125,7 @@ set(_phosphor_design_qml
     qml/Phosphor/Design/TriggerList.qml
     qml/Phosphor/Design/Visualizer.qml
     qml/Phosphor/Design/WindowFrame.qml
+    qml/Phosphor/Design/WindowRow.qml
     qml/Phosphor/Design/WindowTab.qml
     qml/Phosphor/Design/WindowThumb.qml
     qml/Phosphor/Design/WorkspaceStrip.qml
