@@ -82,6 +82,10 @@ repository (`cpp-ci.yml`): the `dev` preset on Arch and on Fedora 44, with `QT_Q
   property is a color, so these tests do not find it.
 - These tests show that a type loads. They do not show its appearance. Render its stories in the design-language
   repository, in the two schemes, before you complete a change to `Phosphor.Design` or `Phosphor.Style`.
+- The behavior tests of a type (`test_dialog_card`, `test_menu_item` and the others) load a small
+  scene with `libs/phosphor-design/tests/QmlScene.h`. The helper fails on a QML warning and finds items in the
+  visual tree and in open popups. Before a click, it waits until Qt Quick lays out the items (the polish). These
+  tests do not show the appearance either.
 - `test_components_translations` checks that the catalogs resolve, the English plural forms included. It exists only
   when the Qt Linguist tools are found.
 
@@ -185,7 +189,7 @@ from an app is a relicense (see the conventions).
 - Strings use `qsTr()`, so the file name is the context. Do not use `i18n()` here. After a string change, run
   `cmake --build build --target phosphor-components-update-ts` and commit the `.ts` files. `-no-obsolete` drops a
   string that left the QML from every catalog.
-- `Phosphor.Design` has eight `qsTr()` strings and no catalog yet. That update target reads only
+- `Phosphor.Design` has `qsTr()` strings and no catalog yet. That update target reads only
   `Phosphor.Components`.
 - The English catalog is compiled too, for the plural forms of strings that take a count.
 - In `Phosphor.Components`, colors and spacing come from `Kirigami.Theme` and `Kirigami.Units` for now. The tokens

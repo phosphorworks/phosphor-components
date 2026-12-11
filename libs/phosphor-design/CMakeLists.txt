@@ -62,6 +62,7 @@ set(_phosphor_design_qml
     qml/Phosphor/Design/ColorButton.qml
     qml/Phosphor/Design/ColorPicker.qml
     qml/Phosphor/Design/CurveEditor.qml
+    qml/Phosphor/Design/DialogCard.qml
     qml/Phosphor/Design/Dock.qml
     qml/Phosphor/Design/DropZone.qml
     qml/Phosphor/Design/EmptyState.qml
@@ -91,6 +92,7 @@ set(_phosphor_design_qml
     qml/Phosphor/Design/ParamRow.qml
     qml/Phosphor/Design/PickerStrip.qml
     qml/Phosphor/Design/PreviewFrame.qml
+    qml/Phosphor/Design/PushButton.qml
     qml/Phosphor/Design/ReleaseNotes.qml
     qml/Phosphor/Design/ReorderList.qml
     qml/Phosphor/Design/ResizeHandles.qml

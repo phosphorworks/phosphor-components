@@ -26,7 +26,7 @@ style of Qt.
 |------|---------|
 | `Button`, `ToolButton`, `TabButton`, `TabBar` | The buttons and the tab bar |
 | `CheckBox`, `RadioButton`, `Switch`, `Slider`, `SpinBox`, `ComboBox`, `TextField` | The input controls |
-| `Menu`, `MenuItem`, `MenuSeparator`, `ItemDelegate` | A menu and its rows |
+| `Menu`, `MenuItem`, `MenuSeparator`, `ItemDelegate` | A menu and its rows. `MenuItem` adds `iconName`, an icon of the set, and `keys`, the keys of its action as keycaps. `iconSpace` keeps the space of the icon in an item with no icon |
 | `Popup`, `Dialog`, `DialogButtonBox`, `ToolTip`, `Frame`, `Pane`, `ApplicationWindow` | The surfaces |
 | `ScrollBar`, `ScrollIndicator`, `ScrollView` | Scrolling |
 | `BusyIndicator`, `ProgressBar`, `Label` | Progress and text |

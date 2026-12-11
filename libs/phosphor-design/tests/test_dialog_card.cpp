@@ -1,0 +1,259 @@
+// SPDX-FileCopyrightText: 2026 Phosphor Works Team
+// SPDX-License-Identifier: LGPL-2.1-or-later
+
+// DialogCard puts the accent on the safe answer, and that button is the last
+// one, on the screen and for Tab, and takes Return. Return on a button with the
+// keyboard takes that button. Escape rejects. A third action is at the left,
+// and an empty text removes its button. Content goes below the sentence, and
+// the tools are at the left of the answers. PushButton keeps the minimum press
+// size in the compact density.
+
+#include "QmlScene.h"
+
+#include <QtQml/QQmlExtensionPlugin>
+
+Q_IMPORT_QML_PLUGIN(Phosphor_DesignPlugin)
+
+namespace {
+
+QByteArray scene(const char* answer, const char* extra)
+{
+    return QByteArray(R"(
+import QtQuick
+import Phosphor.Design
+
+Window {
+    id: win
+
+    width: 520
+    height: 320
+
+    property int accepted: 0
+    property int rejected: 0
+    property int extra: 0
+
+    DialogCard {
+        objectName: "card"
+        width: 460
+        focus: true
+        title: "Save report.pdf?"
+        text: "ssh in the tab deploy sends this file."
+        acceptText: "Save to Downloads"
+        rejectText: "Deny"
+        extraText: ")")
+        + extra + R"("
+        defaultAnswer: ")"
+        + answer + R"("
+        onAccepted: win.accepted++
+        onRejected: win.rejected++
+        onExtraClicked: win.extra++
+    }
+}
+)";
+}
+
+} // namespace
+
+class TestDialogCard : public QObject
+{
+    Q_OBJECT
+
+private Q_SLOTS:
+    void acceptIsTheSafeAnswer()
+    {
+        QmlScene s;
+        QVERIFY(s.load(scene("accept", "")));
+        QQuickItem* accept = s.item(QStringLiteral("accept"));
+        QQuickItem* reject = s.item(QStringLiteral("reject"));
+        QVERIFY(accept && reject);
+        QVERIFY(accept->property("highlighted").toBool());
+        QVERIFY(reject->property("flat").toBool());
+        QVERIFY(accept->mapToScene({}).x() > reject->mapToScene({}).x());
+        // The card has the keyboard, and its ring shows that.
+        const auto rings = QmlScene::withProperty(s.item(QStringLiteral("card")), "around");
+        QCOMPARE(rings.size(), 1);
+
+        s.key(Qt::Key_Return);
+        QCOMPARE(s.value("accepted").toInt(), 1);
+        s.key(Qt::Key_Escape);
+        QCOMPARE(s.value("rejected").toInt(), 1);
+        s.click(accept);
+        QCOMPARE(s.value("accepted").toInt(), 2);
+    }
+
+    void rejectIsTheSafeAnswerWhenAProgramAsks()
+    {
+        QmlScene s;
+        QVERIFY(s.load(scene("reject", "Save as")));
+        QQuickItem* accept = s.item(QStringLiteral("accept"));
+        QQuickItem* reject = s.item(QStringLiteral("reject"));
+        QVERIFY(reject->property("highlighted").toBool());
+        QVERIFY(accept->property("flat").toBool());
+        QVERIFY(!accept->property("highlighted").toBool());
+        // The safe answer is the last button.
+        QVERIFY(reject->mapToScene({}).x() > accept->mapToScene({}).x());
+
+        // A Return that the user typed for the program does not allow it.
+        s.key(Qt::Key_Return);
+        QCOMPARE(s.value("rejected").toInt(), 1);
+        QCOMPARE(s.value("accepted").toInt(), 0);
+        s.click(accept);
+        QCOMPARE(s.value("accepted").toInt(), 1);
+    }
+
+    void thirdActionAtTheLeft()
+    {
+        QmlScene s;
+        QVERIFY(s.load(scene("reject", "Save as")));
+        QQuickItem* extra = nullptr;
+        for (QQuickItem* item : QmlScene::withProperty(s.item(QStringLiteral("card")), "flat")) {
+            if (item->property("text").toString() == QLatin1String("Save as")) {
+                extra = item;
+            }
+        }
+        QVERIFY(extra);
+        QVERIFY(extra->mapToScene({}).x() < s.item(QStringLiteral("accept"))->mapToScene({}).x());
+        s.click(extra);
+        QCOMPARE(s.value("extra").toInt(), 1);
+        // An empty text removes the button.
+        s.item(QStringLiteral("card"))->setProperty("extraText", QString());
+        QVERIFY(!extra->isVisible());
+    }
+
+    void tabOrderAndReturnOnAButton()
+    {
+        QmlScene s;
+        QVERIFY(s.load(scene("reject", "")));
+        QQuickItem* accept = s.item(QStringLiteral("accept"));
+        QQuickItem* reject = s.item(QStringLiteral("reject"));
+        QVERIFY(accept && reject);
+        // Tab goes from the card to the buttons in the order of the screen: the
+        // safe answer last.
+        s.key(Qt::Key_Tab);
+        QVERIFY(accept->hasActiveFocus());
+        s.key(Qt::Key_Tab);
+        QVERIFY(reject->hasActiveFocus());
+        // Return takes the button that has the keyboard, not the safe answer.
+        s.key(Qt::Key_Backtab);
+        QVERIFY(accept->hasActiveFocus());
+        s.key(Qt::Key_Return);
+        QCOMPARE(s.value("accepted").toInt(), 1);
+        QCOMPARE(s.value("rejected").toInt(), 0);
+    }
+
+    void noRejectButtonInRejectMode()
+    {
+        QmlScene s;
+        QVERIFY(s.load(scene("reject", "")));
+        s.item(QStringLiteral("card"))->setProperty("rejectText", QString());
+        // With no safe button, Return and Escape do nothing.
+        s.key(Qt::Key_Return);
+        s.key(Qt::Key_Escape);
+        QCOMPARE(s.value("accepted").toInt(), 0);
+        QCOMPARE(s.value("rejected").toInt(), 0);
+        // The keys reach the card: with the button again, Return takes it.
+        s.item(QStringLiteral("card"))->setProperty("rejectText", QStringLiteral("Deny"));
+        s.key(Qt::Key_Return);
+        QCOMPARE(s.value("rejected").toInt(), 1);
+    }
+
+    void emptyTextRemovesTheButton()
+    {
+        QmlScene s;
+        QVERIFY(s.load(scene("accept", "")));
+        QQuickItem* card = s.item(QStringLiteral("card"));
+        card->setProperty("rejectText", QString());
+        QVERIFY(!s.item(QStringLiteral("reject"))->isVisible());
+        // With no reject button, Return still takes the accept button, and
+        // Escape does nothing.
+        s.key(Qt::Key_Return);
+        QCOMPARE(s.value("accepted").toInt(), 1);
+        s.key(Qt::Key_Escape);
+        QCOMPARE(s.value("rejected").toInt(), 0);
+    }
+
+    void contentBelowAndToolsAtTheLeft()
+    {
+        QmlScene s;
+        QVERIFY(s.load(R"(
+import QtQuick
+import Phosphor.Design
+
+Window {
+    width: 520
+    height: 320
+
+    DialogCard {
+        objectName: "card"
+        width: 460
+        title: "New folder in Projects"
+        acceptText: "Create"
+
+        Rectangle {
+            objectName: "content"
+            width: parent.width
+            height: 30
+        }
+
+        tools: Rectangle {
+            objectName: "tool"
+            width: 60
+            height: 20
+        }
+    }
+}
+)"));
+        QQuickItem* card = s.item(QStringLiteral("card"));
+        QQuickItem* content = s.item(QStringLiteral("content"));
+        QQuickItem* tool = s.item(QStringLiteral("tool"));
+        QQuickItem* reject = s.item(QStringLiteral("reject"));
+        QQuickItem* title = s.item(QStringLiteral("title"));
+        QVERIFY(card && content && tool && reject && title);
+        s.settle();
+        const QPointF contentAt = content->mapToItem(card, QPointF());
+        const QPointF toolAt = tool->mapToItem(card, QPointF());
+        // The content is below the title and above the buttons.
+        QVERIFY(contentAt.y() >= title->mapToItem(card, QPointF(0, title->height())).y());
+        QVERIFY(contentAt.y() + content->height() <= reject->mapToItem(card, QPointF()).y());
+        // It fills the width inside the padding.
+        QVERIFY(contentAt.x() > 0);
+        QCOMPARE(content->width(), card->width() - 2 * contentAt.x());
+        // The tool is at the left of the answers, in the same row.
+        QVERIFY(toolAt.x() + tool->width() < reject->mapToItem(card, QPointF()).x());
+        QVERIFY(toolAt.y() > contentAt.y());
+    }
+
+    void pushButtonKeepsTheMinimumPressSize()
+    {
+        QmlScene s;
+        QVERIFY(s.load(R"(
+import QtQuick
+import Phosphor.Design
+
+Window {
+    width: 200
+    height: 100
+    readonly property real targetMin: Metrics.targetMin
+    readonly property real controlHeight: Metrics.controlHeight
+    Component.onCompleted: Metrics.density = "compact"
+
+    PushButton {
+        objectName: "button"
+        text: "Save"
+    }
+}
+)"));
+        QQuickItem* button = s.item(QStringLiteral("button"));
+        QVERIFY(button);
+        QQuickItem* ground = button->property("background").value<QQuickItem*>();
+        QVERIFY(ground);
+        // The compact ground is lower than the press size, and the button keeps
+        // that size.
+        QVERIFY(s.value("controlHeight").toReal() < s.value("targetMin").toReal());
+        QVERIFY(button->height() >= s.value("targetMin").toReal());
+        QCOMPARE(ground->height(), s.value("controlHeight").toReal());
+    }
+};
+
+QTEST_MAIN(TestDialogCard)
+#include "test_dialog_card.moc"

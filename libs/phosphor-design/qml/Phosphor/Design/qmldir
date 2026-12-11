@@ -18,6 +18,7 @@ Chip 1.0 Chip.qml
 ColorButton 1.0 ColorButton.qml
 ColorPicker 1.0 ColorPicker.qml
 CurveEditor 1.0 CurveEditor.qml
+DialogCard 1.0 DialogCard.qml
 Dock 1.0 Dock.qml
 DropZone 1.0 DropZone.qml
 EmptyState 1.0 EmptyState.qml
@@ -44,6 +45,7 @@ PanelPage 1.0 PanelPage.qml
 ParamRow 1.0 ParamRow.qml
 PickerStrip 1.0 PickerStrip.qml
 PreviewFrame 1.0 PreviewFrame.qml
+PushButton 1.0 PushButton.qml
 ReleaseNotes 1.0 ReleaseNotes.qml
 ReorderList 1.0 ReorderList.qml
 ResizeHandles 1.0 ResizeHandles.qml

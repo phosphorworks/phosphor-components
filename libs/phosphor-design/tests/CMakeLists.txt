@@ -10,3 +10,10 @@ phosphorcomponents_add_test(test_design_load PhosphorDesignQml PhosphorDesignQml
 string(JOIN "|" _phosphor_design_qml_joined ${_phosphor_design_qml})
 target_compile_definitions(test_design_load PRIVATE
     PHOSPHOR_DESIGN_QML_FILES="${_phosphor_design_qml_joined}")
+
+# What a component does, in a window on the offscreen platform: QmlScene.h
+# loads the scene, presses the pointer and the keys, and fails on a QML
+# warning.
+foreach(_test test_dialog_card)
+    phosphorcomponents_add_test(${_test} PhosphorDesignQml PhosphorDesignQmlplugin Qt6::QuickTest)
+endforeach()
