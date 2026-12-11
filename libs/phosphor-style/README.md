@@ -25,7 +25,7 @@ style of Qt.
 | Type | Purpose |
 |------|---------|
 | `Button`, `ToolButton`, `TabButton`, `TabBar` | The buttons and the tab bar |
-| `CheckBox`, `RadioButton`, `Switch`, `Slider`, `SpinBox`, `ComboBox`, `TextField` | The input controls |
+| `CheckBox`, `RadioButton`, `Switch`, `Slider`, `SpinBox`, `ComboBox`, `TextField` | The input controls. `TextField` is the `InputField` of `Phosphor.Design`, with `errorText` and `completions` |
 | `Menu`, `MenuItem`, `MenuSeparator`, `ItemDelegate` | A menu and its rows. `MenuItem` adds `iconName`, an icon of the set, and `keys`, the keys of its action as keycaps. `iconSpace` keeps the space of the icon in an item with no icon |
 | `Popup`, `Dialog`, `DialogButtonBox`, `ToolTip`, `Frame`, `Pane`, `ApplicationWindow` | The surfaces |
 | `ScrollBar`, `ScrollIndicator`, `ScrollView` | Scrolling |

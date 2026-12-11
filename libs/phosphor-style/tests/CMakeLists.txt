@@ -14,7 +14,7 @@ target_compile_definitions(test_style_load PRIVATE
 
 # What a control does, in a window on the offscreen platform. The scene helper
 # is the one of the Phosphor.Design tests.
-foreach(_test test_menu_item)
+foreach(_test test_menu_item test_text_field)
     phosphorcomponents_add_test(${_test}
         PhosphorStyleQml PhosphorStyleQmlplugin PhosphorDesignQmlplugin Qt6::QuickTest)
     target_include_directories(${_test} PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/../../phosphor-design/tests)
