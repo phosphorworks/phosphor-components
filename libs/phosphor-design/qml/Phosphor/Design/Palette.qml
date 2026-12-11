@@ -4,13 +4,18 @@
 import QtQuick
 import QtQuick.Templates as T
 
-// A field and the items that match it: the launcher of the shell, the list of commands of an app,
-// a list from which a script lets the user select. The user types, moves with the arrow keys and
-// takes the current item with Enter.
+// A field and the items that match it. Examples are the launcher of the shell, the list of commands
+// of an app and a list from which a script lets the user select. The user types, moves with the
+// arrow keys and takes the current item with Enter.
 //
 // `model` is the list of items that match, in the order of their rank. The owner filters it when
-// `query` changes. An item is { text, icon, detail, keys }. `detail` is a second name at the
-// right, for example the group of a command. `keys` is the shortcut, one entry for each key.
+// `query` changes. An item is { text, icon, detail, keys, group }. `detail` is a second name at
+// the right, for example the group of a command. `keys` is the shortcut, one entry for each key.
+//
+// `group` puts the items in groups while the field is empty, for a user who opens the list with
+// the mouse and reads it. Give the items of a group one after the other. A heading with the
+// name of the group is above the first item of each group. While the user types, the list is in the
+// order of the rank and has no headings.
 //
 // The palette has no title, no count and no line of key hints. The list becomes shorter while the
 // user types. A search with no result is an icon. With no text and no item, the palette is the
@@ -39,8 +44,19 @@ Item {
 
     implicitWidth: 520
     readonly property bool _nothing: model.length === 0 && query.trim() !== ""
+    readonly property bool _grouped: query.trim() === "" && model.some(item => (item.group ?? "") !== "")
+    readonly property int _headings: _grouped ? model.filter((item, index) => _heading(index) !== "").length : 0
+    readonly property real _listHeight: Math.min(model.length * Metrics.listRowHeight + _headings * Metrics.navRowHeight, rows * Metrics.listRowHeight)
 
-    implicitHeight: field.height + (model.length > 0 ? Metrics.gap + Math.min(model.length, rows) * Metrics.listRowHeight : _nothing ? Metrics.gap + Metrics.rowHeight : 0)
+    // The name of the group that starts at `index`, or no text.
+    function _heading(index: int): string {
+        if (!_grouped)
+            return "";
+        const group = model[index].group ?? "";
+        return index === 0 || (model[index - 1].group ?? "") !== group ? group : "";
+    }
+
+    implicitHeight: field.height + (model.length > 0 ? Metrics.gap + _listHeight : _nothing ? Metrics.gap + Metrics.rowHeight : 0)
 
     onModelChanged: current = Math.max(0, Math.min(current, model.length - 1))
 
@@ -63,7 +79,7 @@ Item {
 
         y: field.height + Metrics.gap
         width: parent.width
-        height: Math.min(root.model.length, root.rows) * Metrics.listRowHeight
+        height: root._listHeight
         clip: true
         // Only the rows in view exist, so a row below the list draws nothing.
         cacheBuffer: 0
@@ -72,85 +88,116 @@ Item {
         currentIndex: root.current
         highlightFollowsCurrentItem: false
 
-        delegate: T.AbstractButton {
-            id: item
+        delegate: Column {
+            id: entry
 
             required property int index
             required property var modelData
-            readonly property bool isCurrent: index === root.current
+            readonly property string heading: root._heading(index)
 
             width: list.width
-            height: Metrics.listRowHeight
-            hoverEnabled: true
-            onClicked: root.activated(index)
-            // The pointer selects the row that it moves over.
-            onHoveredChanged: if (hovered)
-                root.current = index
 
-            Accessible.role: Accessible.ListItem
-            Accessible.name: modelData.text ?? ""
-            Accessible.selected: isCurrent
+            // The name of the group that starts here.
+            Text {
+                objectName: "heading"
+                width: parent.width
+                height: Metrics.navRowHeight
+                visible: entry.heading !== ""
+                leftPadding: Metrics.padRow
+                verticalAlignment: Text.AlignBottom
+                bottomPadding: Metrics.space4
+                textFormat: Text.PlainText
+                text: entry.heading
+                elide: Text.ElideRight
+                color: Theme.muted
+                font.family: Metrics.fontUi
+                font.pixelSize: Metrics.textCaption
+                font.weight: Metrics.weightStrong
 
-            background: Rectangle {
-                radius: Metrics.radiusControl
-                color: item.isCurrent ? Theme.selected : "transparent"
+                Accessible.role: Accessible.Heading
+                Accessible.name: text
             }
 
-            contentItem: Item {
-                Icon {
-                    id: glyph
+            T.AbstractButton {
+                id: item
 
-                    x: Metrics.padRow
-                    anchors.verticalCenter: parent.verticalCenter
-                    visible: (item.modelData.icon ?? "") !== ""
-                    name: item.modelData.icon ?? ""
-                    size: Metrics.iconSize
-                    color: item.isCurrent ? Theme.accent : Theme.muted
+                readonly property int index: entry.index
+                readonly property var modelData: entry.modelData
+                readonly property bool isCurrent: index === root.current
+
+                width: list.width
+                height: Metrics.listRowHeight
+                hoverEnabled: true
+                onClicked: root.activated(index)
+                // The pointer selects the row that it moves over.
+                onHoveredChanged: if (hovered)
+                    root.current = index
+
+                Accessible.role: Accessible.ListItem
+                Accessible.name: modelData.text ?? ""
+                Accessible.selected: isCurrent
+
+                background: Rectangle {
+                    radius: Metrics.radiusControl
+                    color: item.isCurrent ? Theme.selected : "transparent"
                 }
 
-                Text {
-                    anchors.left: glyph.visible ? glyph.right : parent.left
-                    anchors.leftMargin: glyph.visible ? Metrics.iconGap : Metrics.padRow
-                    anchors.right: trail.left
-                    anchors.rightMargin: Metrics.space12
-                    anchors.verticalCenter: parent.verticalCenter
-                    text: item.modelData.text ?? ""
-                    elide: Text.ElideRight
-                    color: Theme.text
-                    font.family: Metrics.fontUi
-                    font.pixelSize: Metrics.textRow
-                    font.weight: Metrics.weightStrong
-                }
+                contentItem: Item {
+                    Icon {
+                        id: glyph
 
-                Row {
-                    id: trail
-
-                    anchors.right: parent.right
-                    anchors.rightMargin: Metrics.padRow
-                    anchors.verticalCenter: parent.verticalCenter
-                    spacing: Metrics.space8
+                        x: Metrics.padRow
+                        anchors.verticalCenter: parent.verticalCenter
+                        visible: (item.modelData.icon ?? "") !== ""
+                        name: item.modelData.icon ?? ""
+                        size: Metrics.iconSize
+                        color: item.isCurrent ? Theme.accent : Theme.muted
+                    }
 
                     Text {
+                        anchors.left: glyph.visible ? glyph.right : parent.left
+                        anchors.leftMargin: glyph.visible ? Metrics.iconGap : Metrics.padRow
+                        anchors.right: trail.left
+                        anchors.rightMargin: Metrics.space12
                         anchors.verticalCenter: parent.verticalCenter
-                        visible: text !== ""
-                        text: item.modelData.detail ?? ""
-                        color: Theme.muted
+                        text: item.modelData.text ?? ""
+                        elide: Text.ElideRight
+                        color: Theme.text
                         font.family: Metrics.fontUi
-                        font.pixelSize: Metrics.textLabel
-                        font.weight: Metrics.weightBody
+                        font.pixelSize: Metrics.textRow
+                        font.weight: Metrics.weightStrong
                     }
 
                     Row {
+                        id: trail
+
+                        anchors.right: parent.right
+                        anchors.rightMargin: Metrics.padRow
                         anchors.verticalCenter: parent.verticalCenter
-                        spacing: Metrics.space4
+                        spacing: Metrics.space8
 
-                        Repeater {
-                            model: item.modelData.keys ?? []
+                        Text {
+                            anchors.verticalCenter: parent.verticalCenter
+                            visible: text !== ""
+                            text: item.modelData.detail ?? ""
+                            color: Theme.muted
+                            font.family: Metrics.fontUi
+                            font.pixelSize: Metrics.textLabel
+                            font.weight: Metrics.weightBody
+                        }
 
-                            Keycap {
-                                required property string modelData
+                        Row {
+                            anchors.verticalCenter: parent.verticalCenter
+                            spacing: Metrics.space4
 
-                                text: modelData
+                            Repeater {
+                                model: item.modelData.keys ?? []
+
+                                Keycap {
+                                    required property string modelData
+
+                                    text: modelData
+                                }
                             }
                         }
                     }
