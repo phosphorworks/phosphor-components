@@ -46,7 +46,15 @@ target_link_libraries(myapp PRIVATE PhosphorComponents::PhosphorComponentsQml Ph
 Q_IMPORT_QML_PLUGIN(Phosphor_ComponentsPlugin)
 ```
 
-An installed build puts the module into the QML directory of Qt. In both cases, QML imports the module with
+A program that loads plugins links no QML module, so that each plugin imports the same copy by URI. It loads the
+shared module from an import directory. An app that embeds phosphor-libs installs the module in its own import
+directory:
+
+```cmake
+phosphor_install_embedded(FOR myapp QML_MODULES Phosphor.Components)
+```
+
+An installed build puts the module into the QML directory of Qt. In each case, QML imports the module with
 `import Phosphor.Components`. The host loads the catalog after its QCoreApplication exists:
 
 ```cpp

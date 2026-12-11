@@ -12,11 +12,6 @@ phosphorcomponents_add_test(test_components_load PhosphorComponentsQmlplugin)
 string(JOIN "|" _phosphor_components_qml_joined ${_phosphor_components_qml})
 target_compile_definitions(test_components_load PRIVATE
     PHOSPHOR_COMPONENTS_QML_FILES="${_phosphor_components_qml_joined}")
-if(NOT TARGET PhosphorAnimationQmlplugin AND PHOSPHOR_LIBS_INSTALLED)
-    # The installed package exports the static module and gives its plugin
-    # this name.
-    find_package(PhosphorAnimation CONFIG REQUIRED)
-endif()
 if(TARGET PhosphorAnimationQmlplugin)
     target_link_libraries(test_components_load PRIVATE PhosphorAnimationQmlplugin)
     target_compile_definitions(test_components_load PRIVATE PHOSPHOR_COMPONENTS_WITH_ANIMATION)

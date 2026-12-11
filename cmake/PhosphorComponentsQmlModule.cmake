@@ -15,8 +15,11 @@
 #   Phosphor<Name>Qmlplugin
 #       The STATIC module and its plugin. An app links the two.
 #   Phosphor<Name>QmlShared and Phosphor<Name>QmlSharedplugin
-#       The same module as a plugin in the QML directory of Qt, built when
-#       PHOSPHOR_COMPONENTS_QML_INSTALL is ON.
+#       The same module as a plugin that a program loads from a QML import
+#       directory, built when PHOSPHOR_COMPONENTS_QML_INSTALL is ON. It installs
+#       with phosphor-libs' phosphor_install_qml_module: in the QML directory of
+#       Qt, or in the import directory of an app that embeds the libraries and
+#       names the module.
 #
 # USES names the modules of this function that the QML files import. The static
 # module links them, and the compiler of the QML files finds their types.
@@ -118,7 +121,7 @@ function(phosphor_components_add_qml_module name)
     if(NOT PHOSPHOR_COMPONENTS_QML_INSTALL)
         return()
     endif()
-    if(NOT COMMAND phosphor_install_devel)
+    if(NOT COMMAND phosphor_install_qml_module)
         # Configured on its own: the install functions come with phosphor-libs.
         find_package(PhosphorPaths REQUIRED)
     endif()
@@ -141,19 +144,5 @@ function(phosphor_components_add_qml_module name)
         VERSION ${arg_LIBRARY_VERSION}
         SOVERSION 0
     )
-    set_target_properties(${_shared}plugin PROPERTIES
-        INSTALL_RPATH "$ORIGIN"
-        PREFIX "lib"
-    )
-    set(_install_dir "${KDE_INSTALL_QMLDIR}/${_path}")
-    phosphor_install_devel(TARGETS ${_shared} ${_shared}plugin
-        RUNTIME DESTINATION ${_install_dir}
-        LIBRARY DESTINATION ${_install_dir}
-    )
-    phosphor_install_devel(FILES
-            ${CMAKE_BINARY_DIR}/qml_install/${_path}/qmldir
-            ${CMAKE_BINARY_DIR}/qml_install/${_path}/${_shared}.qmltypes
-            ${arg_QML_FILES}
-        DESTINATION ${_install_dir}
-    )
+    phosphor_install_qml_module(${_shared})
 endfunction()

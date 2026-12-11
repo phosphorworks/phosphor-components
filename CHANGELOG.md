@@ -12,6 +12,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
 
 ### Changed
 
+- The SHARED modules install with phosphor-libs' `phosphor_install_qml_module()`. An app that embeds the libraries
+  installs `Phosphor.Components` in its own import directory when it names the module
+  (`phosphor_install_embedded(FOR <program> QML_MODULES Phosphor.Components)`), for a program that loads plugins. The developer
+  install puts the backing library of each module in the libdir.
 - The libraries need Qt 6.11 or newer. The configure stops with an error on Qt 6.10. `QT_MIN_VERSION` is 6.11.0, and
   each installed CMake package config asks for Qt 6.11.
 
