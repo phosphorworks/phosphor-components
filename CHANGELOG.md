@@ -29,6 +29,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
   parts that do not fit, a text form with completions and an error, the setting `alwaysText` and a drop state.
 - `InputField` and `ListPopup`: the field with `errorText` and `completions`, and the list below it. The `TextField`
   of `Phosphor.Style` is `InputField`.
+- `Palette`: the `group` of an item puts the items in groups with a heading while the field is empty.
 
 ### Changed
 
