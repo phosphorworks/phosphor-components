@@ -77,6 +77,7 @@ TrailSpring 1.0 TrailSpring.qml
 TriggerList 1.0 TriggerList.qml
 Visualizer 1.0 Visualizer.qml
 WindowFrame 1.0 WindowFrame.qml
+WindowRow 1.0 WindowRow.qml
 WindowTab 1.0 WindowTab.qml
 WindowThumb 1.0 WindowThumb.qml
 WorkspaceStrip 1.0 WorkspaceStrip.qml

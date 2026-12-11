@@ -7,8 +7,11 @@ import QtQuick.Effects
 // A window of a Phosphor app: a title bar and the content below it.
 //
 // The title bar shows the icon of the app, one title and the three window buttons. The focused
-// window has the cyan edge and a bright title. A window that is not focused has a dim title. Put
-// the controls of the app in `tools`. They appear before the window buttons.
+// window has the cyan edge and a bright title. A window that is not focused has a dim title.
+//
+// In an app, the desktop draws the title bar, because the suite does not own the frame of a window.
+// WindowFrame shows that title bar, so it has no tab and no control of the app. Put the tabs and
+// the controls of the app in a WindowRow at the top of the content.
 //
 //   WindowFrame { icon: "terminal"; title: "Terminal"; focused: true; Terminal { anchors.fill: parent } }
 Rectangle {
@@ -18,7 +21,6 @@ Rectangle {
     property string title
     property bool focused: false
     property bool buttons: true
-    property alias tools: toolSlot.data
     default property alias content: body.data
 
     readonly property real titleHeight: Metrics.controlHeight + Metrics.space12
@@ -82,13 +84,6 @@ Rectangle {
             anchors.rightMargin: Metrics.space8
             anchors.verticalCenter: parent.verticalCenter
             spacing: Metrics.space2
-
-            Row {
-                id: toolSlot
-
-                anchors.verticalCenter: parent.verticalCenter
-                spacing: Metrics.space2
-            }
 
             IconButton {
                 visible: root.buttons
