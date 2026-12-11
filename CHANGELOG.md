@@ -25,6 +25,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
 - `WindowTab`: `locked` shows a lock, and `dim` mutes a tab of a panel that does not have the keyboard.
 - `TabStrip`: `active`, and the `locked` and `closable` keys of an entry. The user drags a tab to a different place, or
   to a strip with the same `group` (`received`). A line shows the place (`dropIndex`).
+- `PathBar`: the path of a folder as buttons, with a list of folders for each arrow, a button with three dots for the
+  parts that do not fit, a text form with completions and an error, the setting `alwaysText` and a drop state.
+- `InputField` and `ListPopup`: the field with `errorText` and `completions`, and the list below it. The `TextField`
+  of `Phosphor.Style` is `InputField`.
 
 ### Changed
 

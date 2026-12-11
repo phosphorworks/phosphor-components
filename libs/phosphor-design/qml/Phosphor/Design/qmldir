@@ -30,9 +30,11 @@ FocusRing 1.0 FocusRing.qml
 Icon 1.0 Icon.qml
 IconButton 1.0 IconButton.qml
 InlineMessage 1.0 InlineMessage.qml
+InputField 1.0 InputField.qml
 Keycap 1.0 Keycap.qml
 LayoutCard 1.0 LayoutCard.qml
 LayoutPreview 1.0 LayoutPreview.qml
+ListPopup 1.0 ListPopup.qml
 ListRow 1.0 ListRow.qml
 Meter 1.0 Meter.qml
 MonthGrid 1.0 MonthGrid.qml
@@ -43,6 +45,7 @@ Palette 1.0 Palette.qml
 PanelHeader 1.0 PanelHeader.qml
 PanelPage 1.0 PanelPage.qml
 ParamRow 1.0 ParamRow.qml
+PathBar 1.0 PathBar.qml
 PathList 1.0 PathList.qml
 PickerStrip 1.0 PickerStrip.qml
 PreviewFrame 1.0 PreviewFrame.qml
