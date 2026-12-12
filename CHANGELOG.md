@@ -12,9 +12,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
 
 ### Changed
 
-- The components build against phosphor-libs `bd200c0b`, the commit after 0.3.1 on its `v0.3` branch, which adds the
-  `windowTag` window metadata key. An app that builds the components and phosphor-engine-libs 0.2 then pins one
-  phosphor-libs commit.
+- The components build against phosphor-libs `2a783c74`, the `v0.3` head with the `windowTag` window metadata key and
+  `applyQmlRuntimeFixes()`. An app that builds the components and phosphor-engine-libs 0.2 then pins one phosphor-libs
+  commit.
 
 ## [0.2.1] - 2026-12-10
 
