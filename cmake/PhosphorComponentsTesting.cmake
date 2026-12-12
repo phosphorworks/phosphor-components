@@ -4,12 +4,28 @@
 # phosphorcomponents_add_test(<name> [<library>...])
 #
 # Adds the test <name> from <name>.cpp in the current directory. It links Qt
-# Core, Quick and Test and the libraries given, runs on the offscreen platform
-# and has the label "phosphorcomponents".
+# Core, Quick and Test, PhosphorPaths and the libraries given, runs on the
+# offscreen platform and has the label "phosphorcomponents".
+#
+# Each test also compiles PhosphorComponentsTestQmlRuntime.cpp. Before main(),
+# it applies the QML runtime fixes that an app applies in its main()
+# (PhosphorPaths::applyQmlRuntimeFixes()). Qt 6.8 to 6.12.1 can destroy the
+# JavaScript wrapper of a live object during an incremental collection of the
+# QML engine (QTBUG-152364). A test then reads a member of a live object as
+# undefined ("Cannot find member data") and fails in some runs only. Below Qt
+# 6.12.2 the fixes turn the incremental collection off. From Qt 6.12.2 they do
+# nothing.
 
 # No include guard: the Qt targets that find_package makes belong to the
 # directory that includes this file.
 find_package(Qt6 REQUIRED COMPONENTS Test Quick QuickTest)
+
+# In a build against an installed phosphor-libs, or a library configured on its
+# own, no other part of the tree finds PhosphorPaths.
+if(NOT TARGET PhosphorPaths::PhosphorPaths)
+    find_package(PhosphorPaths REQUIRED)
+endif()
+set(_phosphorcomponents_test_qml_runtime_source "${CMAKE_CURRENT_LIST_DIR}/PhosphorComponentsTestQmlRuntime.cpp")
 
 # Shared test isolation: a private D-Bus session and a per-target XDG sandbox.
 # The module lives in phosphor-libs, whose top-level CMakeLists names its cmake/
@@ -29,12 +45,13 @@ else()
 endif()
 
 function(phosphorcomponents_add_test name)
-    add_executable(${name} ${name}.cpp)
+    add_executable(${name} ${name}.cpp "${_phosphorcomponents_test_qml_runtime_source}")
     target_link_libraries(${name}
         PRIVATE
             Qt6::Core
             Qt6::Quick
             Qt6::Test
+            PhosphorPaths::PhosphorPaths
             ${ARGN}
     )
     add_test(NAME ${name} COMMAND ${name})
