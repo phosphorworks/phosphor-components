@@ -76,11 +76,11 @@ QtObject {
     // View. Accepted as the price of non-black fallbacks; every host with a
     // settings object injects the pipeline colors over these anyway.
 
-    // Effective zone colors from the SETTINGS PIPELINE. Hosts that have a
-    // settings object INJECT it here (a settings app assigns
-    // `settingsSource = appSettings` from its Main.qml; a daemon instead
-    // PUSHES pipeline values into its overlay slots, which override these
-    // defaults). NOTE: this must be an explicit assignment — a compiled
+    // Effective zone colors from the SETTINGS PIPELINE. The owner of a
+    // settings object sets it here, once for each engine: a host from its
+    // C++ or QML, or a library that installs the settings object for its
+    // pages. Only one owner sets it in an engine. A daemon instead pushes
+    // pipeline values into its overlay slots, which override these defaults. NOTE: this must be an explicit assignment — a compiled
     // QML module's singleton has no creation-context chain, so it can NOT
     // resolve engine root context properties like `appSettings` by name
     // (tried; it silently fell back and settings previews mismatched the
