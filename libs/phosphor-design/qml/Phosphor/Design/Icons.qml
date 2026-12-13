@@ -136,6 +136,7 @@ QtObject {
             "windowNew": pane + "M3 9h18M12 12v5M9.5 14.5h5",
             "detach": r(3, 10, 11, 11, 2.5) + "M15 9l5-5M15 4h5v5",
             "closeOthers": r(3, 9, 12, 12, 2.5) + "M16.5 3.5l4.5 4.5M21 3.5l-4.5 4.5",
+            "closeLeft": "M19 5v14M5 8l8 8M13 8l-8 8",
             "closeRight": "M5 5v14M11 8l8 8M19 8l-8 8",
             "broadcast": "M3 12h18M10 12c3 0 3-6 6-6h5M10 12c3 0 3 6 6 6h5",
             "plug": "M9 3v5M15 3v5M6 8h12v3a6 6 0 0 1-12 0ZM12 17v4",
