@@ -10,11 +10,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
 
 ## [Unreleased]
 
+## [0.2.2] - 2026-12-13
+
 ### Changed
 
-- The components build against phosphor-libs `2a783c74`, the `v0.3` head with the `windowTag` window metadata key and
-  `applyQmlRuntimeFixes()`. An app that builds the components and phosphor-engine-libs 0.2 then pins one phosphor-libs
-  commit.
+- The components build against phosphor-libs 0.3.2, which adds the `windowTag` window metadata key and
+  `applyQmlRuntimeFixes()`. An app that builds the components and phosphor-engine-libs 0.2.2 then pins one
+  phosphor-libs commit.
 
 ## [0.2.1] - 2026-12-10
 
@@ -119,7 +121,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
 
 The first release. It has 1 library: `phosphor-components`. The tag `v0.1.0` is commit `0f3e7291`, which PlasmaZones pins.
 
-[Unreleased]: https://github.com/phosphorworks/phosphor-components/compare/v0.2.1...HEAD
+[Unreleased]: https://github.com/phosphorworks/phosphor-components/compare/v0.2.2...HEAD
+[0.2.2]: https://github.com/phosphorworks/phosphor-components/compare/v0.2.1...v0.2.2
 [0.2.1]: https://github.com/phosphorworks/phosphor-components/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/phosphorworks/phosphor-components/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/phosphorworks/phosphor-components/releases/tag/v0.1.0
