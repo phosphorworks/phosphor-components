@@ -24,7 +24,7 @@ The module gives one appearance and one motion to each Phosphor app.
 
 | Type | Purpose |
 |------|---------|
-| `Theme` | A singleton with the colors: the two schemes, the roles, the state colors, the accent and the material of the shell |
+| `Theme` | A singleton with the colors: the dark, light and system schemes, the roles, the state colors, the accent and the material of the shell |
 | `Metrics` | A singleton with space, size, shape and type: the space ramp, the radii, the heights and the type scale |
 | `Motion` | A singleton with the values of the springs and the fades |
 | `SnapSpring`, `FlowSpring`, `TrailSpring`, `Fade`, `Tint` | The motion types. A component puts one in a `Behavior` |
