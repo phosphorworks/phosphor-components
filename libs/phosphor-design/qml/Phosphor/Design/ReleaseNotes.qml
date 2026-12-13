@@ -7,7 +7,9 @@ import QtQuick.Templates as T
 // The changes of each release of an app, with the newest release first. Each app of the suite
 // shows its release notes with this one view, in a page, a dialog or a panel.
 //
-// `releases` is a list of { version, date, highlights, unseen }. `date` is a date in ISO form.
+// `releases` is a list of { version, date, highlights, notes, unseen }. `date` is a date in ISO
+// form. `notes` is an optional list of { kind, title, paragraphs } shown above the highlights: an
+// "announcement" draws in a tinted frame with an icon, and a "note" draws as plain paragraphs.
 // A release can have a `name`, the name of its app, for a list that has the releases of many apps.
 // `unseen` marks a release that is newer than the version that the user had: it shows the badge
 // of an item that the user did not see. A highlight is { kind, text, issue }, or a string in the
@@ -64,6 +66,32 @@ Item {
         for (const release of releases) {
             const title = ((release.name ?? "") + " " + release.version).toLowerCase();
             const wholeRelease = _needle !== "" && title.includes(_needle);
+            const notes = [];
+            if (kind === "") {
+                for (const rawNote of release.notes ?? []) {
+                    const noteKind = rawNote.kind === "announcement" ? "announcement" : "note";
+                    const noteTitle = rawNote.title ?? "";
+                    const paragraphs = [];
+                    for (const p of rawNote.paragraphs ?? []) {
+                        if (typeof p === "string" && p.length > 0)
+                            paragraphs.push(p);
+                    }
+                    if (paragraphs.length === 0 && noteTitle === "")
+                        continue;
+                    if (_needle !== "" && !wholeRelease) {
+                        const hitTitle = noteTitle.toLowerCase().includes(_needle);
+                        const hitBody = paragraphs.some(p => p.toLowerCase().includes(_needle));
+                        if (!hitTitle && !hitBody)
+                            continue;
+                    }
+                    notes.push({
+                        "kind": noteKind,
+                        "title": noteTitle,
+                        "paragraphs": paragraphs
+                    });
+                }
+                notes.sort((a, b) => (a.kind === "announcement" ? 0 : 1) - (b.kind === "announcement" ? 0 : 1));
+            }
             const rows = [];
             for (const raw of release.highlights ?? []) {
                 const item = highlight(raw);
@@ -73,7 +101,7 @@ Item {
                     continue;
                 rows.push(item);
             }
-            if (rows.length === 0)
+            if (rows.length === 0 && notes.length === 0)
                 continue;
             // The highlights of one kind are together, in the order of `kinds`.
             const order = kinds.map(entry => entry.id);
@@ -83,6 +111,7 @@ Item {
                 "name": release.name ?? "",
                 "date": release.date ?? "",
                 "unseen": release.unseen === true,
+                "notes": notes,
                 "rows": rows
             });
         }
@@ -283,6 +312,73 @@ Item {
                             font.family: Metrics.fontUi
                             font.pixelSize: Metrics.textLabel
                             font.weight: Metrics.weightBody
+                        }
+                    }
+
+                    Repeater {
+                        model: release.modelData.notes
+
+                        Rectangle {
+                            id: noteCard
+
+                            required property var modelData
+                            readonly property bool announcement: modelData.kind === "announcement"
+
+                            width: body.width
+                            height: noteCol.implicitHeight + (announcement ? 2 * Metrics.space10 : 0)
+                            radius: Metrics.radiusControl
+                            color: announcement ? Theme.tint(Theme.accent, 0.14) : "transparent"
+
+                            Icon {
+                                id: noteMark
+
+                                visible: noteCard.announcement
+                                x: Metrics.space12
+                                y: Metrics.space10 + Math.round((Metrics.lineBody - height) / 2)
+                                name: "info"
+                                size: Metrics.iconSize
+                                color: Theme.accent
+                            }
+
+                            Column {
+                                id: noteCol
+
+                                x: noteCard.announcement ? noteMark.x + noteMark.width + Metrics.iconGap : 0
+                                y: noteCard.announcement ? Metrics.space10 : 0
+                                width: noteCard.width - x - (noteCard.announcement ? Metrics.space12 : 0)
+                                spacing: Metrics.space6
+
+                                Text {
+                                    width: parent.width
+                                    visible: noteCard.modelData.title !== ""
+                                    text: noteCard.modelData.title
+                                    wrapMode: Text.Wrap
+                                    color: Theme.text
+                                    font.family: Metrics.fontUi
+                                    font.pixelSize: Metrics.textBody
+                                    font.weight: Metrics.weightStrong
+                                    lineHeight: Metrics.lineBody
+                                    lineHeightMode: Text.FixedHeight
+                                }
+
+                                Repeater {
+                                    model: noteCard.modelData.paragraphs
+
+                                    Text {
+                                        required property string modelData
+
+                                        width: noteCol.width
+                                        text: modelData
+                                        wrapMode: Text.Wrap
+                                        color: Theme.text
+                                        font.family: Metrics.fontUi
+                                        font.pixelSize: Metrics.textBody
+                                        font.weight: Metrics.weightBody
+                                        lineHeight: Metrics.lineBody
+                                        lineHeightMode: Text.FixedHeight
+                                    }
+                                }
+                            }
                         }
                     }
 

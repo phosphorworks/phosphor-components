@@ -31,6 +31,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
   of `Phosphor.Style` is `InputField`.
 - `Palette`: the `group` of an item puts the items in groups with a heading while the field is empty.
 - `Icons`: `closeLeft`, the mirror of `closeRight`, for closing tabs to the left.
+- `ReleaseNotes`: optional `notes` (`announcement` and `note`) shown above a release's highlights.
 
 ### Changed
 
