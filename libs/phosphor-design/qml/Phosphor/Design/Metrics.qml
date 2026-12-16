@@ -57,6 +57,7 @@ QtObject {
     readonly property int sidebarWidth: 236
     readonly property int pageWidth: 640 // the widest a column of settings grows
     readonly property int readingWidth: 620 // the widest a paragraph grows
+    readonly property int sidePanelWidth: 400 // the widest a panel beside a dialog grows
     readonly property int navIndent: space16 // one step in, for a page under a category
 
     readonly property int iconSmall: 16 // inside a control or a row of settings

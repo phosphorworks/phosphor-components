@@ -12,7 +12,9 @@
 
 #include <QtCore/QSet>
 #include <QtGui/QColor>
+#include <QtQml/QQmlContext>
 #include <QtQml/QQmlExtensionPlugin>
+#include <QtQml/QQmlProperty>
 
 Q_IMPORT_QML_PLUGIN(Phosphor_DesignPlugin)
 
@@ -173,8 +175,6 @@ Window {
                 QCOMPARE(item->property("textFormat").toInt(), 0); // Text.PlainText
     }
 
-    // With marker, only the current item has the bar. The marks of an item underline those characters,
-    // and every other character stays as it is: a mark never makes markup of the text.
     // The field has the placeholder as its name for a screen reader, or the
     // accessibleName that the owner gives.
     void accessibleName()
@@ -199,16 +199,19 @@ Window {
         placeholderText: "Type to filter"
         accessibleName: "Tasks: active"
     }
-    // The field is the first child of a palette.
-    Text { objectName: "plain"; text: plain.children[0].Accessible.name }
-    Text { objectName: "named"; text: named.children[0].Accessible.name }
 }
 )"));
         s.settle();
-        QCOMPARE(s.item(QStringLiteral("plain"))->property("text").toString(), QStringLiteral("Type to filter"));
-        QCOMPARE(s.item(QStringLiteral("named"))->property("text").toString(), QStringLiteral("Tasks: active"));
+        // The name of each field, as the accessible attached object has it.
+        QStringList names;
+        for (QQuickItem* item : QmlScene::descendants(s.window()->contentItem()))
+            if (item->objectName() == QLatin1String("paletteField"))
+                names << QQmlProperty::read(item, QStringLiteral("Accessible.name"), qmlContext(item)).toString();
+        QCOMPARE(names, (QStringList{QStringLiteral("Type to filter"), QStringLiteral("Tasks: active")}));
     }
 
+    // With marker, only the current item has the bar. The marks of an item underline those characters,
+    // and every other character stays as it is: a mark never makes markup of the text.
     void markerAndMarks()
     {
         QmlScene s;
