@@ -8,6 +8,8 @@ import QtQuick
 // see the rest of the window.
 //
 // `title` is the question. `text` is one sentence below it. The content goes below the sentence.
+// `titleStyle` "label" shows the title as a muted label, as above a field or a list, where the
+// content is the question, for example a text field. The default, "heading", is a strong heading.
 // The buttons are at the bottom: `acceptText` and `rejectText` at the right, and `extraText`, a
 // third action, at the left. An empty text removes its button. `tools` holds other controls at
 // the left, after that button, for example the preset of the content.
@@ -34,6 +36,8 @@ Rectangle {
     id: root
 
     property string title
+    // "heading" or "label".
+    property string titleStyle: "heading"
     property string text
     property string acceptText: qsTr("OK")
     property string rejectText: qsTr("Cancel")
@@ -96,10 +100,12 @@ Rectangle {
             textFormat: Text.PlainText
             text: root.title
             wrapMode: Text.Wrap
-            color: Theme.text
+            readonly property bool label: root.titleStyle === "label"
+
+            color: label ? Theme.muted : Theme.text
             font.family: Metrics.fontUi
-            font.pixelSize: Metrics.textHeading
-            font.weight: Metrics.weightStrong
+            font.pixelSize: label ? Metrics.textLabel : Metrics.textHeading
+            font.weight: label ? Metrics.weightBody : Metrics.weightStrong
 
             Accessible.role: Accessible.Heading
             Accessible.name: text
