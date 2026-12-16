@@ -10,6 +10,8 @@
 
 #include "QmlScene.h"
 
+#include <QColor>
+#include <QFont>
 #include <QtQml/QQmlExtensionPlugin>
 
 Q_IMPORT_QML_PLUGIN(Phosphor_DesignPlugin)
@@ -221,6 +223,43 @@ Window {
         // The tool is at the left of the answers, in the same row.
         QVERIFY(toolAt.x() + tool->width() < reject->mapToItem(card, QPointF()).x());
         QVERIFY(toolAt.y() > contentAt.y());
+    }
+
+    void titleShowsAsAHeadingOrAMutedLabel()
+    {
+        QmlScene s;
+        QVERIFY(s.load(R"(
+import QtQuick
+import Phosphor.Design
+
+Window {
+    width: 520
+    height: 320
+    readonly property color text: Theme.text
+    readonly property color muted: Theme.muted
+    readonly property int heading: Metrics.textHeading
+    readonly property int label: Metrics.textLabel
+
+    DialogCard {
+        objectName: "card"
+        width: 460
+        title: "Name of the change set"
+    }
+}
+)"));
+        QQuickItem* card = s.item(QStringLiteral("card"));
+        QQuickItem* title = s.item(QStringLiteral("title"));
+        QVERIFY(card && title);
+        // A heading by default: the text color, the heading size and the strong weight.
+        QCOMPARE(title->property("color").value<QColor>(), s.value("text").value<QColor>());
+        QCOMPARE(title->property("font").value<QFont>().pixelSize(), s.value("heading").toInt());
+        QCOMPARE(title->property("font").value<QFont>().weight(), QFont::DemiBold);
+        // A label: muted, at the label size, in the body weight. It is still the heading for assistive technology.
+        card->setProperty("titleStyle", QStringLiteral("label"));
+        QCOMPARE(title->property("color").value<QColor>(), s.value("muted").value<QColor>());
+        QCOMPARE(title->property("font").value<QFont>().pixelSize(), s.value("label").toInt());
+        QCOMPARE(title->property("font").value<QFont>().weight(), QFont::Medium);
+        QCOMPARE(title->property("text").toString(), QStringLiteral("Name of the change set"));
     }
 
     void pushButtonKeepsTheMinimumPressSize()

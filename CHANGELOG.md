@@ -15,6 +15,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
 - `Palette`: `accessibleName` names the field for a screen reader when the placeholder does not say what the list
   is. The default is the placeholder.
 - `Metrics.sidePanelWidth`: the widest a panel beside a dialog grows.
+- `DialogCard`: `titleStyle: "label"` shows the title as a muted label, as above a field, in place of a heading.
 - `Palette`: `marker` draws a bar in the accent color at the left edge of the current item. The `marks` of an item
   underline the characters that matched the query, in the accent color.
 - `Palette`: an item can have a `tone` (`muted`, `accent`, `success`, `warning` or `danger`), which colors its text.
