@@ -12,6 +12,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
 
 ### Added
 
+- `Palette`: an item can have a `tone` (`muted`, `accent`, `success`, `warning` or `danger`), which colors its text.
 - `DialogCard`: a question as an item in a pane, with optional content, a third action at the left and `tools`.
   The accent and Return go to the safe answer. With `defaultAnswer: "reject"`, the safe answer is to refuse.
 - `PushButton`: the button with text of `Phosphor.Design`. The `Button` of `Phosphor.Style` is this button.
