@@ -74,6 +74,7 @@ QtObject {
 
     readonly property real lineWidth: 1 // the edge between two grounds
     readonly property real focusWidth: 2 // the focus ring
+    readonly property real markerWidth: 3 // the bar at the edge of a current item
     readonly property real focusOffset: 3 // the ring stands this far off the control
     readonly property real iconStroke: 1.7 // on the 24 unit icon grid
     readonly property real rimWidth: 1.2 // the spectrum edge of the shell body

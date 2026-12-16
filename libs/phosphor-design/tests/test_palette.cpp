@@ -4,7 +4,8 @@
 // Palette puts the items in groups while the field is empty: a heading is
 // above the first item of each group, and the list is higher by the height of
 // the headings. While the user types, the list has no headings. The tone of an
-// item colors its text.
+// item colors its text. The marker shows the current item, and the marks of an
+// item underline the characters that matched.
 
 #include "QmlScene.h"
 
@@ -169,6 +170,81 @@ Window {
         for (QQuickItem* item : QmlScene::descendants(palette))
             if (item->objectName() == QLatin1String("itemText") && item->property("text").toString().startsWith(u'<'))
                 QCOMPARE(item->property("textFormat").toInt(), 0); // Text.PlainText
+    }
+
+    // With marker, only the current item has the bar. The marks of an item underline those characters,
+    // and every other character stays as it is: a mark never makes markup of the text.
+    void markerAndMarks()
+    {
+        QmlScene s;
+        QVERIFY(s.load(R"(
+import QtQuick
+import Phosphor.Design
+
+Window {
+    width: 600
+    height: 800
+
+    Palette {
+        objectName: "palette"
+        width: 520
+        marker: true
+        current: 1
+        model: [
+            { text: "Free slot 1" },
+            { text: "<b>slots</b> & more", marks: [3, 4, 5, 6] },
+            { text: "plain", marks: [] },
+            { text: "out", marks: [9, -1, 1.5] },
+            { text: "  a  b", marks: [3] },
+            { text: "a\u{1F600}b", marks: [2] },
+            { text: "a\u00A0\u00A0b", marks: [0] }
+        ]
+    }
+}
+)"));
+        QQuickItem* palette = s.item(QStringLiteral("palette"));
+        QVERIFY(palette);
+        s.settle();
+        int markers = 0;
+        QStringList texts;
+        QList<int> formats;
+        for (QQuickItem* item : QmlScene::descendants(palette)) {
+            if (item->objectName() == QLatin1String("marker") && item->isVisible())
+                ++markers;
+            if (item->objectName() == QLatin1String("itemText")) {
+                texts << item->property("text").toString();
+                formats << item->property("textFormat").toInt();
+            }
+        }
+        QCOMPARE(markers, 1);
+        QCOMPARE(texts.size(), 7);
+        // Text.StyledText is 4, Text.PlainText is 0.
+        QCOMPARE(formats.at(1), 4);
+        QVERIFY(texts.at(1).startsWith(QLatin1String("&lt;b&gt;<u><font color=")));
+        // One run of marks is one range.
+        QCOMPARE(texts.at(1).count(QLatin1String("<u>")), 1);
+        QVERIFY(texts.at(1).endsWith(QLatin1String("&lt;/b&gt;&nbsp;&amp;&nbsp;more")));
+        QCOMPARE(texts.at(0), QStringLiteral("Free slot 1"));
+        QCOMPARE(formats.at(0), 0);
+        QCOMPARE(formats.at(2), 0);
+        // Marks outside the text, or not whole numbers, are no marks.
+        QCOMPARE(texts.at(3), QStringLiteral("out"));
+        QCOMPARE(formats.at(3), 0);
+        // White space stays as the plain text has it.
+        QVERIFY(texts.at(4).startsWith(QLatin1String("&nbsp;&nbsp;a<u>")));
+        QVERIFY(texts.at(4).endsWith(QLatin1String("&nbsp;</font></u>&nbsp;b")));
+        // A mark on half of a surrogate pair marks the whole character.
+        QVERIFY(texts.at(5).contains(QStringLiteral("\U0001F600</font></u>")));
+        // Other white space is an entity, which StyledText does not join.
+        QVERIFY(texts.at(6).endsWith(QLatin1String("</font></u>&#160;&#160;b")));
+
+        palette->setProperty("marker", false);
+        s.settle();
+        markers = 0;
+        for (QQuickItem* item : QmlScene::descendants(palette))
+            if (item->objectName() == QLatin1String("marker") && item->isVisible())
+                ++markers;
+        QCOMPARE(markers, 0);
     }
 };
 
