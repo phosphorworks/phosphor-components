@@ -9,8 +9,10 @@ import QtQuick.Templates as T
 // arrow keys and takes the current item with Enter.
 //
 // `model` is the list of items that match, in the order of their rank. The owner filters it when
-// `query` changes. An item is { text, icon, detail, keys, group }. `detail` is a second name at
-// the right, for example the group of a command. `keys` is the shortcut, one entry for each key.
+// `query` changes. An item is { text, icon, detail, keys, group, tone }. `detail` is a second name
+// at the right, for example the group of a command. `keys` is the shortcut, one entry for each key.
+// `tone` colors the text: "muted", "accent", "success", "warning" or "danger". Another value, or
+// none, keeps the color of the text.
 //
 // `group` puts the items in groups while the field is empty, for a user who opens the list with
 // the mouse and reads it. Give the items of a group one after the other. A heading with the
@@ -79,7 +81,9 @@ Item {
 
         y: field.height + Metrics.gap
         width: parent.width
-        height: root._listHeight
+        // A palette that its owner makes lower than its implicit height shows fewer rows, so the list never
+        // draws under what the owner puts below it.
+        height: Math.max(0, Math.min(root._listHeight, root.height - y))
         clip: true
         // Only the rows in view exist, so a row below the list draws nothing.
         cacheBuffer: 0
@@ -155,14 +159,19 @@ Item {
                     }
 
                     Text {
+                        objectName: "itemText"
                         anchors.left: glyph.visible ? glyph.right : parent.left
                         anchors.leftMargin: glyph.visible ? Metrics.iconGap : Metrics.padRow
                         anchors.right: trail.left
                         anchors.rightMargin: Metrics.space12
                         anchors.verticalCenter: parent.verticalCenter
                         text: item.modelData.text ?? ""
+                        textFormat: Text.PlainText
                         elide: Text.ElideRight
-                        color: Theme.text
+                        color: {
+                            const tone = item.modelData.tone ?? "";
+                            return tone === "muted" ? Theme.muted : tone === "accent" ? Theme.accent : tone === "success" ? Theme.success : tone === "warning" ? Theme.warning : tone === "danger" ? Theme.danger : Theme.text;
+                        }
                         font.family: Metrics.fontUi
                         font.pixelSize: Metrics.textRow
                         font.weight: Metrics.weightStrong
@@ -180,6 +189,7 @@ Item {
                             anchors.verticalCenter: parent.verticalCenter
                             visible: text !== ""
                             text: item.modelData.detail ?? ""
+                            textFormat: Text.PlainText
                             color: Theme.muted
                             font.family: Metrics.fontUi
                             font.pixelSize: Metrics.textLabel
