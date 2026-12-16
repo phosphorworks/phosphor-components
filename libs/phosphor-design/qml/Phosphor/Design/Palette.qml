@@ -9,15 +9,19 @@ import QtQuick.Templates as T
 // arrow keys and takes the current item with Enter.
 //
 // `model` is the list of items that match, in the order of their rank. The owner filters it when
-// `query` changes. An item is { text, icon, detail, keys, group, tone }. `detail` is a second name
+// `query` changes. An item is { text, icon, detail, keys, group, tone, marks }. `detail` is a second name
 // at the right, for example the group of a command. `keys` is the shortcut, one entry for each key.
 // `tone` colors the text: "muted", "accent", "success", "warning" or "danger". Another value, or
-// none, keeps the color of the text.
+// none, keeps the color of the text. `marks` lists the positions (UTF-16 units) of the characters of
+// `text` that matched the query. They show underlined in the accent color.
 //
 // `group` puts the items in groups while the field is empty, for a user who opens the list with
 // the mouse and reads it. Give the items of a group one after the other. A heading with the
 // name of the group is above the first item of each group. While the user types, the list is in the
 // order of the rank and has no headings.
+//
+// With `marker`, the current item has a bar in the accent color at its left edge, so it shows also
+// where the selection color is close to the surface.
 //
 // The palette has no title, no count and no line of key hints. The list becomes shorter while the
 // user types. A search with no result is an icon. With no text and no item, the palette is the
@@ -36,6 +40,8 @@ Item {
     property int current: 0
     // The most rows that show. The list scrolls when it has more.
     property int rows: 8
+    // A bar in the accent color at the left edge of the current item.
+    property bool marker: false
 
     signal activated(int index)
     signal dismissed
@@ -49,6 +55,39 @@ Item {
     readonly property bool _grouped: query.trim() === "" && model.some(item => (item.group ?? "") !== "")
     readonly property int _headings: _grouped ? model.filter((item, index) => _heading(index) !== "").length : 0
     readonly property real _listHeight: Math.min(model.length * Metrics.listRowHeight + _headings * Metrics.navRowHeight, rows * Metrics.listRowHeight)
+
+    // The text of an item as styled text: the characters at `marks` underlined in the accent color,
+    // every other character escaped. Without a mark, no text: the item shows its plain text.
+    function _marked(text: string, marks: var, accent: color): string {
+        // A list from a model reaches the delegate as a sequence, not as an array.
+        if (!marks || !(marks.length > 0))
+            return "";
+        const at = new Set(Array.from(marks).filter(n => Number.isInteger(n) && n >= 0 && n < text.length));
+        if (at.size === 0)
+            return "";
+        // StyledText joins runs of white space. A space or a tab is a non-breaking space, and other white
+        // space is a numeric entity: the row is one line and shows its text as the plain path does.
+        const escape = c => c === "&" ? "&amp;" : c === "<" ? "&lt;" : c === ">" ? "&gt;" : c === "\"" ? "&quot;" : c === " " || c === "\t" || c === "\u0085" ? "&nbsp;" : /\s/.test(c) ? "&#" + c.charCodeAt(0) + ";" : c;
+        let out = "";
+        let open = false;
+        for (let i = 0; i < text.length; ) {
+            // A surrogate pair is one character: it has a mark when either half has one.
+            const pair = text.charCodeAt(i) >= 0xD800 && text.charCodeAt(i) <= 0xDBFF && i + 1 < text.length && text.charCodeAt(i + 1) >= 0xDC00 && text.charCodeAt(i + 1) <= 0xDFFF;
+            const size = pair ? 2 : 1;
+            const marked = at.has(i) || (pair && at.has(i + 1));
+            // One run of marks is one underlined range.
+            if (marked && !open)
+                out += "<u><font color=\"" + accent + "\">";
+            else if (!marked && open)
+                out += "</font></u>";
+            open = marked;
+            out += size === 2 ? text.substr(i, 2) : escape(text[i]);
+            i += size;
+        }
+        if (open)
+            out += "</font></u>";
+        return out;
+    }
 
     // The name of the group that starts at `index`, or no text.
     function _heading(index: int): string {
@@ -144,6 +183,17 @@ Item {
                 background: Rectangle {
                     radius: Metrics.radiusControl
                     color: item.isCurrent ? Theme.selected : "transparent"
+
+                    // Inside the round corners of the selection.
+                    Rectangle {
+                        objectName: "marker"
+                        width: Metrics.markerWidth
+                        height: Math.max(0, parent.height - 2 * Metrics.radiusControl)
+                        anchors.verticalCenter: parent.verticalCenter
+                        radius: width / 2
+                        visible: root.marker && item.isCurrent
+                        color: Theme.accent
+                    }
                 }
 
                 contentItem: Item {
@@ -159,14 +209,17 @@ Item {
                     }
 
                     Text {
+                        // The text with its marks, or no text.
+                        readonly property string marked: root._marked(item.modelData.text ?? "", item.modelData.marks, Theme.accent)
+
                         objectName: "itemText"
                         anchors.left: glyph.visible ? glyph.right : parent.left
                         anchors.leftMargin: glyph.visible ? Metrics.iconGap : Metrics.padRow
                         anchors.right: trail.left
                         anchors.rightMargin: Metrics.space12
                         anchors.verticalCenter: parent.verticalCenter
-                        text: item.modelData.text ?? ""
-                        textFormat: Text.PlainText
+                        text: marked !== "" ? marked : item.modelData.text ?? ""
+                        textFormat: marked !== "" ? Text.StyledText : Text.PlainText
                         elide: Text.ElideRight
                         color: {
                             const tone = item.modelData.tone ?? "";
