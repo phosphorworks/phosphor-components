@@ -5,7 +5,8 @@
 // above the first item of each group, and the list is higher by the height of
 // the headings. While the user types, the list has no headings. The tone of an
 // item colors its text. The marker shows the current item, and the marks of an
-// item underline the characters that matched.
+// item underline the characters that matched. The field takes the name that
+// the owner gives it for a screen reader.
 
 #include "QmlScene.h"
 
@@ -174,6 +175,40 @@ Window {
 
     // With marker, only the current item has the bar. The marks of an item underline those characters,
     // and every other character stays as it is: a mark never makes markup of the text.
+    // The field has the placeholder as its name for a screen reader, or the
+    // accessibleName that the owner gives.
+    void accessibleName()
+    {
+        QmlScene s;
+        QVERIFY(s.load(R"(
+import QtQuick
+import Phosphor.Design
+
+Window {
+    width: 600
+    height: 400
+
+    Palette {
+        id: plain
+        width: 520
+        placeholderText: "Type to filter"
+    }
+    Palette {
+        id: named
+        width: 520
+        placeholderText: "Type to filter"
+        accessibleName: "Tasks: active"
+    }
+    // The field is the first child of a palette.
+    Text { objectName: "plain"; text: plain.children[0].Accessible.name }
+    Text { objectName: "named"; text: named.children[0].Accessible.name }
+}
+)"));
+        s.settle();
+        QCOMPARE(s.item(QStringLiteral("plain"))->property("text").toString(), QStringLiteral("Type to filter"));
+        QCOMPARE(s.item(QStringLiteral("named"))->property("text").toString(), QStringLiteral("Tasks: active"));
+    }
+
     void markerAndMarks()
     {
         QmlScene s;

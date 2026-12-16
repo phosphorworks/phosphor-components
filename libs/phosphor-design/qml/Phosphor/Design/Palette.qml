@@ -42,6 +42,8 @@ Item {
     property int rows: 8
     // A bar in the accent color at the left edge of the current item.
     property bool marker: false
+    // What a screen reader calls the field. Give it when the placeholder does not say what the list is.
+    property string accessibleName: placeholderText
 
     signal activated(int index)
     signal dismissed
@@ -105,6 +107,7 @@ Item {
         id: field
 
         width: parent.width
+        Accessible.name: root.accessibleName
         onTextEdited: root.current = 0
         Keys.onDownPressed: root.current = Math.min(root.current + 1, root.model.length - 1)
         Keys.onUpPressed: root.current = Math.max(root.current - 1, 0)
