@@ -106,6 +106,7 @@ Item {
     SearchField {
         id: field
 
+        objectName: "paletteField"
         width: parent.width
         Accessible.name: root.accessibleName
         onTextEdited: root.current = 0
