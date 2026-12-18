@@ -284,6 +284,7 @@ Item {
                 anchors.centerIn: parent
                 visible: root.compact && row.iconName === ""
                 text: row.text.charAt(0).toUpperCase()
+                textFormat: Text.PlainText
                 color: row.isCurrent ? Theme.accent : label.color
                 font.family: Metrics.fontUi
                 font.pixelSize: Metrics.textBody
@@ -300,6 +301,7 @@ Item {
                 anchors.verticalCenter: parent.verticalCenter
                 visible: !root.compact
                 text: row.text
+                textFormat: Text.PlainText
                 elide: Text.ElideRight
                 color: row.isCurrent || row.hovered || row.isCategory || row.heading ? Theme.text : Theme.muted
                 font.family: Metrics.fontUi
@@ -417,8 +419,16 @@ Item {
 
                     width: column.width
                     visible: isDivider ? root._needle === "" : isHeading ? root._partShows(root._entries, index) : isCategory ? modelData.children.some(page => root._matches(page.text)) : root._matches(modelData.text)
-                    onMarkChanged: if (mark)
-                        root._marked = mark
+                    onMarkChanged: {
+                        if (mark)
+                            root._marked = mark;
+                        else if (root._marked === header || root._marked === currentPage)
+                            root._marked = null;
+                    }
+                    Component.onDestruction: {
+                        if (root._marked === header || root._marked === currentPage)
+                            root._marked = null;
+                    }
                     // The list puts its rows in position after the selection changes. The selection
                     // must then go to the row immediately.
                     onYChanged: if (mark)
@@ -462,6 +472,7 @@ Item {
                             anchors.bottomMargin: Metrics.space4
                             visible: !root.compact
                             text: entry.isHeading ? entry.modelData.text ?? "" : ""
+                            textFormat: Text.PlainText
                             elide: Text.ElideRight
                             color: Theme.muted
                             font.family: Metrics.fontUi

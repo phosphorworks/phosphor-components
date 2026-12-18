@@ -48,6 +48,7 @@ T.TextField {
         anchors.verticalCenter: parent.verticalCenter
         visible: control.length === 0 && control.preeditText === ""
         text: control.placeholderText
+        textFormat: Text.PlainText
         elide: Text.ElideRight
         color: control.placeholderTextColor
         font: control.font

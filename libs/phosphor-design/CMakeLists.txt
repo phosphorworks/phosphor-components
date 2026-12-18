@@ -68,6 +68,7 @@ set(_phosphor_design_qml
     qml/Phosphor/Design/EmptyState.qml
     qml/Phosphor/Design/ExpandRow.qml
     qml/Phosphor/Design/Fade.qml
+    qml/Phosphor/Design/FilePicker.qml
     qml/Phosphor/Design/FindBar.qml
     qml/Phosphor/Design/FlowSpring.qml
     qml/Phosphor/Design/FocusRing.qml

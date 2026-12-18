@@ -38,6 +38,7 @@ The module gives one appearance and one motion to each Phosphor app.
 | `DialogCard`, `PushButton` | A question as an item in a pane, with the accent on the safe answer. `PushButton` is the button of the card and of the `Button` of `Phosphor.Style` |
 | `TaskRow`, `PathList` | One task or transfer, as a queue row or a card. A list of paths that the user reads before an answer |
 | `PathBar`, `InputField`, `ListPopup` | The path of a folder as buttons or as text. `InputField` is the field with an error and completions, and the `TextField` of `Phosphor.Style` is this field. `ListPopup` is the list below them |
+| `FilePicker` | A model-driven file picker with open, save and folder modes, places, breadcrumbs, filters, search and a 4-column thumbnail grid |
 | `ReleaseNotes` | The changes of each release of an app, with a search and a filter for the kind of change. Each app shows its release notes with it |
 | `Osd`, `LayoutCard`, `ZoneFrame`, `WindowThumb` | The surfaces of window placement: the on-screen display, one layout in a list, a zone on the screen and a window that the user selects |
 | `NavList`, `ListRow`, `SettingGroup`, `SettingRow`, `Segmented`, `SwatchPicker` | The sidebar list with its headings and lists below a parent, a list row, the settings rows and the small choice controls |
