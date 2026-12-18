@@ -24,6 +24,7 @@ DropZone 1.0 DropZone.qml
 EmptyState 1.0 EmptyState.qml
 ExpandRow 1.0 ExpandRow.qml
 Fade 1.0 Fade.qml
+FilePicker 1.0 FilePicker.qml
 FindBar 1.0 FindBar.qml
 FlowSpring 1.0 FlowSpring.qml
 FocusRing 1.0 FocusRing.qml

@@ -12,11 +12,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
 
 ### Fixed
 
+- `Phosphor.Design`: `NavList` and `SearchField` render labels and placeholders as `Text.PlainText` so untrusted
+  strings cannot inject markup.
 - `Phosphor.Design`: `WindowThumb` and `AppStrip` render window titles and app names as `Text.PlainText` so untrusted
   Wayland strings cannot inject markup.
 
 ### Added
 
+- `FilePicker`: a model-driven file picker for open, save and folder modes. It supports places, breadcrumbs, filters,
+  search, multi-select and a 4-column thumbnail grid.
 - `phosphor-design` and `phosphor-style` install their static QML modules and plugins with
   `phosphor_install_static_qml_module()` and export `PhosphorDesignConfig.cmake` and `PhosphorStyleConfig.cmake`.
 - `Palette`: `accessibleName` names the field for a screen reader when the placeholder does not say what the list
