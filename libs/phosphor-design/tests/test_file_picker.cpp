@@ -543,6 +543,81 @@ private Q_SLOTS:
         // Title, breadcrumb, place heading, place label, entry row, and search placeholder.
         QCOMPARE(checked, 6);
     }
+
+    void breadcrumbUpdatesAndModalTeardownEmitNoWarnings()
+    {
+        // QmlScene::load enables QTest::failOnWarning for any *.qml:<line> warning.
+        // Changing breadcrumbs and tearing down the modal through a Loader must not
+        // evaluate null parent anchors on Repeater delegates.
+        QmlScene s;
+        QVERIFY(s.load(R"QML(
+import QtQuick
+import Phosphor.Design
+
+Window {
+    id: win
+
+    width: 820
+    height: 560
+
+    property bool modalOpen: true
+    property var crumbs: [
+        { name: "Home", path: "/home/user" },
+        { name: "Documents", path: "/home/user/Documents" },
+        { name: "Reports", path: "/home/user/Documents/Reports" }
+    ]
+
+    Loader {
+        id: modalLoader
+
+        anchors.fill: parent
+        active: win.modalOpen
+
+        sourceComponent: FilePicker {
+            objectName: "picker"
+            anchors.centerIn: parent
+            mode: "open"
+            places: [
+                { heading: true, text: "Places" },
+                { id: "home", text: "Home", icon: "home", path: "/home/user" }
+            ]
+            breadcrumbs: win.crumbs
+            entries: [
+                { name: "report.pdf", path: "/home/user/Documents/Reports/report.pdf", isDir: false, selectable: true }
+            ]
+        }
+    }
+}
+)QML"));
+        s.settle();
+        QVERIFY(s.item(QStringLiteral("picker")));
+        QVERIFY(s.item(QStringLiteral("breadcrumb_2")));
+
+        // Shrink and clear breadcrumbs so Repeater detaches and destroys delegates.
+        s.root()->setProperty("crumbs",
+                              QVariantList{QVariantMap{{QStringLiteral("name"), QStringLiteral("Home")},
+                                                       {QStringLiteral("path"), QStringLiteral("/home/user")}}});
+        s.settle();
+        QVERIFY(s.item(QStringLiteral("breadcrumb_0")));
+        QVERIFY(!s.item(QStringLiteral("breadcrumb_1")));
+
+        s.root()->setProperty("crumbs", QVariantList{});
+        s.settle();
+        QVERIFY(!s.item(QStringLiteral("breadcrumb_0")));
+
+        // Repopulate breadcrumbs, then tear down the entire modal.
+        s.root()->setProperty("crumbs",
+                              QVariantList{QVariantMap{{QStringLiteral("name"), QStringLiteral("Home")},
+                                                       {QStringLiteral("path"), QStringLiteral("/home/user")}},
+                                           QVariantMap{{QStringLiteral("name"), QStringLiteral("Docs")},
+                                                       {QStringLiteral("path"), QStringLiteral("/home/user/Docs")}}});
+        s.settle();
+        QVERIFY(s.item(QStringLiteral("breadcrumb_1")));
+
+        s.root()->setProperty("modalOpen", false);
+        QTRY_VERIFY(!s.item(QStringLiteral("picker")));
+        s.settle();
+    }
 };
 
 QTEST_MAIN(TestFilePicker)

@@ -759,7 +759,8 @@ Rectangle {
                             readonly property string labelText: root._crumbName(modelData)
                             readonly property string targetPath: root._crumbPath(modelData)
 
-                            anchors.verticalCenter: parent.verticalCenter
+                            // Repeater detaches delegate items before destruction, clearing parent to null.
+                            anchors.verticalCenter: parent ? parent.verticalCenter : undefined
                             spacing: Metrics.space2
 
                             Icon {
