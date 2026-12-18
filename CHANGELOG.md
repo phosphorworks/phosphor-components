@@ -10,6 +10,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
 
 ## [Unreleased]
 
+### Fixed
+
+- `Phosphor.Design`: `WindowThumb` and `AppStrip` render window titles and app names as `Text.PlainText` so untrusted
+  Wayland strings cannot inject markup.
+
 ### Added
 
 - `phosphor-design` and `phosphor-style` install their static QML modules and plugins with

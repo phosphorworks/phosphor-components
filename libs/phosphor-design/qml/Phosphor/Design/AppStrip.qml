@@ -285,6 +285,7 @@ Item {
 
             anchors.centerIn: parent
             text: root.hoveredIndex >= 0 ? (root.model[root.hoveredIndex] ?? ({})).name ?? "" : ""
+            textFormat: Text.PlainText
             color: Theme.text
             font.family: Metrics.fontUi
             font.pixelSize: Metrics.textLabel
