@@ -51,6 +51,7 @@ Rectangle {
         anchors.rightMargin: Metrics.space12
         anchors.verticalCenter: parent.verticalCenter
         text: root.text
+        textFormat: Text.PlainText
         wrapMode: Text.Wrap
         color: Theme.text
         font.family: Metrics.fontUi

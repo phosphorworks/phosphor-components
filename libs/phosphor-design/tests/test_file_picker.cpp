@@ -68,6 +68,11 @@ Window {
     property int filterCount: 0
     property var searchQueries: []
     property int cancelCount: 0
+    property var choiceEvents: []
+    property var ejectedIds: []
+    property string savedFilesFolder: ""
+    property bool savedFilesReplace: false
+    property int saveFilesCount: 0
 
     FilePicker {
         id: picker
@@ -98,6 +103,13 @@ Window {
             win.filterCount++;
         }
         onSearchChanged: query => win.searchQueries = win.searchQueries.concat([query])
+        onChoiceChanged: (id, value) => win.choiceEvents = win.choiceEvents.concat([id + "=" + value])
+        onEjectRequested: id => win.ejectedIds = win.ejectedIds.concat([id])
+        onSaveFilesRequested: (folder, replace) => {
+            win.savedFilesFolder = folder;
+            win.savedFilesReplace = replace;
+            win.saveFilesCount++;
+        }
         onCancelled: win.cancelCount++
 )QML") + pickerProps
         + QByteArray(R"QML(
@@ -617,6 +629,237 @@ Window {
         s.root()->setProperty("modalOpen", false);
         QTRY_VERIFY(!s.item(QStringLiteral("picker")));
         s.settle();
+    }
+
+    void placesBookmarksDevicesDetailAndEject()
+    {
+        const QByteArray places = R"QML(
+        places: [
+            { heading: true, text: "Places" },
+            { id: "home", text: "Home", icon: "home", path: "/home/user" },
+            { heading: true, text: "Bookmarks" },
+            { id: "bm_proj", text: "Projects", icon: "folder", path: "/home/user/Projects" },
+            { heading: true, text: "Devices" },
+            { id: "backup", text: "Backup SSD", icon: "disk", path: "/run/media/user/Backup", detail: "1.2 TB", ejectable: true },
+            { id: "data", text: "Data Drive", icon: "disk", path: "/mnt/data", detail: "500 GB", ejectable: false }
+        ]
+)QML";
+
+        QmlScene s;
+        QVERIFY(s.load(makeScene("mode: \"open\"", kDefaultBreadcrumbs, kDefaultEntries, places)));
+        s.settle();
+
+        QQuickItem* bookmarkRow = s.item(QStringLiteral("placeRow_bm_proj"));
+        QQuickItem* backupRow = s.item(QStringLiteral("placeRow_backup"));
+        QQuickItem* backupDetail = s.item(QStringLiteral("placeDetail_backup"));
+        QQuickItem* dataDetail = s.item(QStringLiteral("placeDetail_data"));
+        QQuickItem* ejectBtn = s.item(QStringLiteral("ejectButton_backup"));
+        QQuickItem* nonEjectBtn = s.item(QStringLiteral("ejectButton_data"));
+        QVERIFY(bookmarkRow && backupRow && backupDetail && dataDetail && ejectBtn);
+        QVERIFY(backupDetail->isVisible());
+        QCOMPARE(backupDetail->property("text").toString(), QStringLiteral("1.2 TB"));
+        QCOMPARE(backupDetail->property("textFormat").toInt(), static_cast<int>(Qt::PlainText));
+        QVERIFY(dataDetail->isVisible());
+        QCOMPARE(dataDetail->property("text").toString(), QStringLiteral("500 GB"));
+        QCOMPARE(dataDetail->property("textFormat").toInt(), static_cast<int>(Qt::PlainText));
+        QVERIFY(ejectBtn->isVisible());
+        QVERIFY(!nonEjectBtn);
+
+        // Clicking eject emits ejectRequested without navigating to the device.
+        s.click(ejectBtn);
+        QCOMPARE(s.value("ejectedIds").toStringList(), QStringList{QStringLiteral("backup")});
+        QVERIFY(s.value("navigatedPaths").toStringList().isEmpty());
+
+        // Clicking a bookmark emits navigateRequested with its path.
+        s.click(bookmarkRow);
+        QCOMPARE(s.value("navigatedPaths").toStringList(), QStringList{QStringLiteral("/home/user/Projects")});
+    }
+
+    void portalChoicesDropdownAndCheckBox()
+    {
+        const QByteArray props = R"QML(
+        mode: "open"
+        choices: [
+            {
+                id: "encoding",
+                label: "<b>Encoding</b>",
+                options: [
+                    { id: "utf8", label: "UTF-8" },
+                    { id: "utf16", label: "UTF-16" }
+                ],
+                value: "utf8"
+            },
+            {
+                id: "read_only",
+                label: "<i>Read only</i>",
+                options: [],
+                value: "false"
+            }
+        ]
+)QML";
+
+        QmlScene s;
+        QVERIFY(s.load(makeScene(props)));
+        s.settle();
+
+        QQuickItem* choicesFlow = s.item(QStringLiteral("choicesFlow"));
+        QQuickItem* divider = s.item(QStringLiteral("choicesDivider"));
+        QQuickItem* menuBtn = s.item(QStringLiteral("choiceMenu_encoding"));
+        QQuickItem* checkBox = s.item(QStringLiteral("choiceCheck_read_only"));
+        QVERIFY(choicesFlow && divider && menuBtn && checkBox);
+        QVERIFY(choicesFlow->isVisible());
+        QVERIFY(divider->isVisible());
+        QCOMPARE(menuBtn->property("text").toString(), QStringLiteral("UTF-8"));
+        QCOMPARE(checkBox->property("checked").toBool(), false);
+
+        // Selecting an option in the dropdown menu emits choiceChanged with the option id.
+        s.click(menuBtn);
+        QTRY_COMPARE(s.openPopups().size(), 1);
+        const QList<QQuickItem*> rows = QmlScene::rows(s.openPopups().first());
+        QCOMPARE(rows.size(), 2);
+        s.click(rows.at(1));
+        s.settle();
+        QCOMPARE(menuBtn->property("text").toString(), QStringLiteral("UTF-16"));
+        QCOMPARE(s.value("choiceEvents").toStringList(), QStringList{QStringLiteral("encoding=utf16")});
+
+        // Toggling the checkbox emits choiceChanged with "true" / "false".
+        s.click(checkBox);
+        s.settle();
+        QCOMPARE(checkBox->property("checked").toBool(), true);
+        QCOMPARE(s.value("choiceEvents").toStringList(),
+                 (QStringList{QStringLiteral("encoding=utf16"), QStringLiteral("read_only=true")}));
+
+        // Untrusted choice labels use PlainText.
+        int checkedPlain = 0;
+        for (QQuickItem* item : QmlScene::descendants(choicesFlow)) {
+            if (item->isVisible() && item->inherits("QQuickText")
+                && item->property("text").toString().contains(QLatin1Char('<'))) {
+                QCOMPARE(item->property("textFormat").toInt(), static_cast<int>(Qt::PlainText));
+                checkedPlain++;
+            }
+        }
+        QCOMPARE(checkedPlain, 2);
+    }
+
+    void saveFilesModeConflictsBannerAndSummary()
+    {
+        const QByteArray noConflictProps = R"QML(
+        mode: "saveFiles"
+        saveFiles: ["alpha.json", "beta.json", "gamma.json"]
+)QML";
+
+        QmlScene s;
+        QVERIFY(s.load(makeScene(noConflictProps)));
+        s.settle();
+
+        QQuickItem* picker = s.item(QStringLiteral("picker"));
+        QQuickItem* accept = s.item(QStringLiteral("acceptButton"));
+        QQuickItem* banner = s.item(QStringLiteral("conflictBanner"));
+        QQuickItem* summary = s.item(QStringLiteral("saveFilesSummary"));
+        QQuickItem* countChip = s.item(QStringLiteral("saveCountChip"));
+        QQuickItem* filterBtn = s.item(QStringLiteral("filterButton"));
+        QQuickItem* rowDir = s.item(QStringLiteral("entryRow_0"));
+        QQuickItem* rowReport = s.item(QStringLiteral("entryRow_1"));
+        QVERIFY(picker && accept && banner && summary && countChip && filterBtn && rowDir && rowReport);
+
+        QVERIFY(accept->isEnabled());
+        QCOMPARE(accept->property("text").toString(), QStringLiteral("Save 3 files"));
+        QVERIFY(!banner->isVisible());
+        QVERIFY(summary->isVisible());
+        QCOMPARE(countChip->property("text").toString(), QStringLiteral("3 files"));
+        QVERIFY(!filterBtn->isVisible());
+        QVERIFY(rowDir->isEnabled());
+        QVERIFY(!rowReport->isEnabled());
+        QCOMPARE(rowReport->opacity(), s.value("disabledOpacity").toReal());
+
+        // Accepting with no conflicts emits saveFilesRequested(folder, false).
+        s.click(accept);
+        QCOMPARE(s.value("saveFilesCount").toInt(), 1);
+        QCOMPARE(s.value("savedFilesFolder").toString(), QStringLiteral("/home/user/Documents"));
+        QCOMPARE(s.value("savedFilesReplace").toBool(), false);
+
+        // Adding conflicting names highlights matching rows with Replace chips and shows the warning banner.
+        picker->setProperty(
+            "saveFiles",
+            QStringList{QStringLiteral("report.pdf"), QStringLiteral("notes.txt"), QStringLiteral("fresh.txt")});
+        s.settle();
+
+        QQuickItem* chipReport = s.item(QStringLiteral("conflictChip_1"));
+        QQuickItem* chipNotes = s.item(QStringLiteral("conflictChip_2"));
+        QQuickItem* rowLocked = s.item(QStringLiteral("entryRow_3"));
+        QVERIFY(chipReport && chipNotes && rowLocked);
+        QVERIFY(chipReport->isVisible());
+        QVERIFY(chipNotes->isVisible());
+        QCOMPARE(rowReport->opacity(), 1.0);
+        QCOMPARE(rowLocked->opacity(), s.value("disabledOpacity").toReal());
+        QVERIFY(banner->isVisible());
+        QVERIFY(banner->property("text").toString().contains(QStringLiteral("2 files already exist in Documents")));
+        QCOMPARE(accept->property("text").toString(), QStringLiteral("Replace 2 existing"));
+
+        s.click(accept);
+        QCOMPARE(s.value("saveFilesCount").toInt(), 2);
+        QCOMPARE(s.value("savedFilesFolder").toString(), QStringLiteral("/home/user/Documents"));
+        QCOMPARE(s.value("savedFilesReplace").toBool(), true);
+
+        // Pressing Return on root or on a non-directory list row accepts saveFiles; on a directory navigates into it.
+        picker->forceActiveFocus();
+        s.key(Qt::Key_Return);
+        QCOMPARE(s.value("saveFilesCount").toInt(), 3);
+
+        QQuickItem* listView = s.item(QStringLiteral("listView"));
+        QVERIFY(listView);
+        listView->forceActiveFocus();
+        s.key(Qt::Key_Home);
+        s.key(Qt::Key_Return);
+        QCOMPARE(s.value("navigatedPaths").toStringList(),
+                 QStringList{QStringLiteral("/home/user/Documents/Projects")});
+
+        // Navigation resets _focusedIndex to -1; two Down presses land on row 1 (report.pdf, non-directory).
+        s.key(Qt::Key_Down);
+        s.key(Qt::Key_Down);
+        s.key(Qt::Key_Return);
+        QCOMPARE(s.value("saveFilesCount").toInt(), 4);
+    }
+
+    void prototypeKeyChoiceIdsDoNotCollide()
+    {
+        const QByteArray props = R"QML(
+        mode: "open"
+        choices: [
+            null,
+            { id: "", label: "Ignored", options: [], value: "false" },
+            {
+                id: "constructor",
+                label: "Constructor choice",
+                options: [
+                    { id: "a", label: "Alpha" },
+                    { id: "b", label: "Beta" }
+                ],
+                value: "a"
+            },
+            {
+                id: "__proto__",
+                label: "Proto toggle",
+                options: [],
+                value: "false"
+            }
+        ]
+)QML";
+
+        QmlScene s;
+        QVERIFY(s.load(makeScene(props)));
+        s.settle();
+
+        QQuickItem* menuBtn = s.item(QStringLiteral("choiceMenu_constructor"));
+        QQuickItem* checkBox = s.item(QStringLiteral("choiceCheck___proto__"));
+        QVERIFY(menuBtn && checkBox);
+        QCOMPARE(menuBtn->property("text").toString(), QStringLiteral("Alpha"));
+        QCOMPARE(checkBox->property("checked").toBool(), false);
+
+        s.click(checkBox);
+        s.settle();
+        QCOMPARE(checkBox->property("checked").toBool(), true);
+        QCOMPARE(s.value("choiceEvents").toStringList(), QStringList{QStringLiteral("__proto__=true")});
     }
 };
 
