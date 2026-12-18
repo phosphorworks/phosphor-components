@@ -42,6 +42,7 @@ Rectangle {
         Text {
             anchors.verticalCenter: parent.verticalCenter
             text: root.text
+            textFormat: Text.PlainText
             color: Theme.text
             font.family: Metrics.fontUi
             font.pixelSize: Metrics.textCaption

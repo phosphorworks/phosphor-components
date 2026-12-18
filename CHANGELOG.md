@@ -19,8 +19,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
 
 ### Added
 
-- `FilePicker`: a model-driven file picker for open, save and folder modes. It supports places, breadcrumbs, filters,
-  search, multi-select and a 4-column thumbnail grid.
+- `FilePicker`: a model-driven file picker for `open`, `save`, `saveFiles` and `folder` modes. It adds scrollable
+  places with bookmarks and ejectable devices, breadcrumbs, filters, search, multi-select and a 4-column thumbnail
+  grid. It also adds portal choices and `saveFiles` conflict warnings with Replace chips.
 - `phosphor-design` and `phosphor-style` install their static QML modules and plugins with
   `phosphor_install_static_qml_module()` and export `PhosphorDesignConfig.cmake` and `PhosphorStyleConfig.cmake`.
 - `Palette`: `accessibleName` names the field for a screen reader when the placeholder does not say what the list
