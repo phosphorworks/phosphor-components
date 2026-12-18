@@ -1,0 +1,26 @@
+# SPDX-FileCopyrightText: 2026 Phosphor Works Team
+# SPDX-License-Identifier: LGPL-2.1-or-later
+#
+# The package of a static QML module of phosphor-components, written by
+# phosphor_components_add_qml_module() (cmake/PhosphorComponentsQmlModule.cmake).
+
+@PACKAGE_INIT@
+
+include(CMakeFindDependencyMacro)
+
+find_dependency(Qt6 6.11 COMPONENTS Core Qml Quick)
+foreach(_pc_dependency IN ITEMS @PC_PACKAGES@)
+    find_dependency(${_pc_dependency})
+endforeach()
+
+include("${CMAKE_CURRENT_LIST_DIR}/@PC_PACKAGE@Targets.cmake")
+
+# The STATIC QML module: link @PC_PACKAGE@::@PC_TARGET@ and its plugin.
+# The plugin keeps the name Qt gave it so qt_import_qml_plugins() resolves it
+# from the installed qmldir.
+if(NOT TARGET @PC_PLUGIN@)
+    add_library(@PC_PLUGIN@ ALIAS @PC_PACKAGE@::@PC_PLUGIN@)
+endif()
+set(@PC_PACKAGE@_STATIC_QML_IMPORT_PATH "@PACKAGE_PHOSPHOR_STATIC_QML_IMPORT_DIR@")
+
+check_required_components(@PC_PACKAGE@)

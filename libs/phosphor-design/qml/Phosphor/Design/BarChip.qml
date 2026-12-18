@@ -94,6 +94,7 @@ T.AbstractButton {
                 anchors.verticalCenter: parent.verticalCenter
                 visible: chip.label !== ""
                 text: chip.label
+                textFormat: Text.PlainText
                 color: chip.ink
                 font.family: Metrics.fontUi
                 font.pixelSize: Metrics.textBody

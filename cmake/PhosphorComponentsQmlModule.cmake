@@ -114,16 +114,59 @@ function(phosphor_components_add_qml_module name)
     )
     add_library(Phosphor${name}::${_static} ALIAS ${_static})
     target_link_libraries(${_static} PUBLIC Qt6::Qml Qt6::Quick)
+    set(_pc_packages)
     foreach(_use IN LISTS arg_USES)
-        target_link_libraries(${_static} PUBLIC Phosphor${_use}Qml)
+        target_link_libraries(${_static} PUBLIC Phosphor${_use}::Phosphor${_use}Qml)
+        list(APPEND _pc_packages "Phosphor${_use}")
     endforeach()
+
+    if(NOT COMMAND phosphor_install_static_qml_module)
+        # Configured on its own: the install functions come with phosphor-libs.
+        find_package(PhosphorPaths REQUIRED)
+    endif()
+
+    set(_package "Phosphor${name}")
+    if(DEFINED KDE_INSTALL_LIBDIR AND NOT KDE_INSTALL_LIBDIR STREQUAL "")
+        set(_libdir "${KDE_INSTALL_LIBDIR}")
+    else()
+        include(GNUInstallDirs)
+        set(_libdir "${CMAKE_INSTALL_LIBDIR}")
+    endif()
+    set(_cmake_dir "${_libdir}/cmake/${_package}")
+
+    phosphor_install_static_qml_module(${_static} EXPORT ${_package}Targets)
+    phosphor_install_devel(EXPORT ${_package}Targets
+        FILE ${_package}Targets.cmake
+        NAMESPACE ${_package}::
+        DESTINATION ${_cmake_dir}
+    )
+
+    set(PC_PACKAGE "${_package}")
+    set(PC_TARGET "${_static}")
+    set(PC_PLUGIN "${_static}plugin")
+    list(JOIN _pc_packages " " PC_PACKAGES)
+
+    include(CMakePackageConfigHelpers)
+    phosphor_static_qml_import_dir(PHOSPHOR_STATIC_QML_IMPORT_DIR)
+    configure_package_config_file(
+        "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/PhosphorComponentsQmlConfig.cmake.in"
+        "${CMAKE_CURRENT_BINARY_DIR}/${_package}Config.cmake"
+        INSTALL_DESTINATION ${_cmake_dir}
+        PATH_VARS PHOSPHOR_STATIC_QML_IMPORT_DIR
+    )
+    write_basic_package_version_file(
+        "${CMAKE_CURRENT_BINARY_DIR}/${_package}ConfigVersion.cmake"
+        VERSION ${arg_LIBRARY_VERSION}
+        COMPATIBILITY SameMajorVersion
+    )
+    phosphor_install_devel(FILES
+        "${CMAKE_CURRENT_BINARY_DIR}/${_package}Config.cmake"
+        "${CMAKE_CURRENT_BINARY_DIR}/${_package}ConfigVersion.cmake"
+        DESTINATION ${_cmake_dir}
+    )
 
     if(NOT PHOSPHOR_COMPONENTS_QML_INSTALL)
         return()
-    endif()
-    if(NOT COMMAND phosphor_install_qml_module)
-        # Configured on its own: the install functions come with phosphor-libs.
-        find_package(PhosphorPaths REQUIRED)
     endif()
 
     qt_add_qml_module(${_shared}

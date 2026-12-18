@@ -12,6 +12,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
 
 ### Added
 
+- `phosphor-design` and `phosphor-style` install their static QML modules and plugins with
+  `phosphor_install_static_qml_module()` and export `PhosphorDesignConfig.cmake` and `PhosphorStyleConfig.cmake`.
 - `Palette`: `accessibleName` names the field for a screen reader when the placeholder does not say what the list
   is. The default is the placeholder.
 - `Metrics.sidePanelWidth`: the widest a panel beside a dialog grows.

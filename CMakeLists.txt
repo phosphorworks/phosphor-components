@@ -89,12 +89,16 @@ add_subdirectory(libs/phosphor-design)     # Phosphor.Design: tokens, motion typ
 add_subdirectory(libs/phosphor-style)      # Phosphor.Style: the Qt Quick Controls style, on Phosphor.Design
 add_subdirectory(libs/phosphor-components) # Phosphor.Components QML module and its catalog
 
+if(PHOSPHOR_COMPONENTS_TESTS)
+    add_subdirectory(tests/static-qml-install)
+endif()
+
 if(PHOSPHOR_COMPONENTS_TOP_LEVEL)
     # Every test of this tree runs with the test isolation of phosphor-libs.
     # Last, so that it sees every test.
     if(PHOSPHOR_COMPONENTS_TESTS)
         include(PhosphorTestIsolation)
-        phosphor_check_test_isolation()
+        phosphor_check_test_isolation(EXCLUDE phosphor_components_static_qml_install)
     endif()
 
     feature_summary(WHAT REQUIRED_PACKAGES_FOUND REQUIRED_PACKAGES_NOT_FOUND
