@@ -80,6 +80,7 @@ T.AbstractButton {
                 anchors.verticalCenter: parent.verticalCenter
                 width: parent.width - (glyph.visible ? glyph.width + parent.spacing : 0)
                 text: root.text
+                textFormat: Text.PlainText
                 elide: Text.ElideRight
                 color: root.hovered || root.down ? Theme.text : Theme.muted
                 font.family: Metrics.fontUi
