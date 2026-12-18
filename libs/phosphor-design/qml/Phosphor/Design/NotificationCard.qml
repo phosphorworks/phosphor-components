@@ -103,6 +103,7 @@ Item {
                     Text {
                         width: parent.width
                         text: root.title
+                        textFormat: Text.PlainText
                         elide: Text.ElideRight
                         color: Theme.text
                         font.family: Metrics.fontUi
@@ -113,6 +114,7 @@ Item {
                     Text {
                         width: parent.width
                         text: root.body
+                        textFormat: Text.PlainText
                         elide: root.expanded ? Text.ElideNone : Text.ElideRight
                         wrapMode: root.expanded ? Text.Wrap : Text.NoWrap
                         color: Theme.muted
