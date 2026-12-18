@@ -80,7 +80,7 @@ T.AbstractButton {
                 Icon {
                     required property string modelData
 
-                    anchors.verticalCenter: parent.verticalCenter
+                    anchors.verticalCenter: parent ? parent.verticalCenter : undefined
                     name: modelData
                     color: chip.ink
 
@@ -91,7 +91,7 @@ T.AbstractButton {
             }
 
             Text {
-                anchors.verticalCenter: parent.verticalCenter
+                anchors.verticalCenter: parent ? parent.verticalCenter : undefined
                 visible: chip.label !== ""
                 text: chip.label
                 textFormat: Text.PlainText

@@ -12,6 +12,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
 
 ### Fixed
 
+- `Phosphor.Design`: `BarChip` guards `parent.verticalCenter` anchors so icon updates and teardown emit no `TypeError`.
 - `Phosphor.Design`: `NavList` and `SearchField` render labels and placeholders as `Text.PlainText` so untrusted
   strings cannot inject markup.
 - `Phosphor.Design`: `WindowThumb` and `AppStrip` render window titles and app names as `Text.PlainText` so untrusted
