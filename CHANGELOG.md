@@ -13,18 +13,24 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
 ### Added
 
 - `Theme.focusStop` selects the stop of the spectrum that shows focus. The default, -1, follows the theme.
-- `Theme.target` is the color of a second selection, such as a drop target. It is purple, or the tertiary role of a
-  palette.
+- `Theme.target` is the color of a second selection, such as a drop target. It is purple, the tertiary role of a
+  palette, or the system accent moved toward the text. It keeps 3:1 on the surface and the card and stays apart
+  from the accent.
 - `Theme.difference()` gives the distance of two colors in OKLab.
 - `Theme.backdropLuminance` is the mean luminance of the wallpaper behind the glass. `Theme.shellSurface` and
   `Theme.glassSurface()` then move the lightness of the glass, or make it more opaque, so that text keeps its
   contrast over a light or a dark wallpaper.
+- `Theme.glassOpacity` is the opacity of the glass. A host binds it to its own setting.
+- A `dark` key (a bool) in `Theme.palette` gives the mode of the palette. `Theme.dark` follows it, so that a mid-gray
+  ground keeps the role names of its mode.
 
 ### Changed
 
 - The brand is a part of the theme. With a palette, the focus is the secondary role of the palette, the spectrum is
   its primary, secondary, tertiary and key color, and danger, success and warning turn toward its primary. The focus
-  keeps 3:1 on its grounds and stays apart from the accent. A status color keeps 4.5:1 on the surface and the card.
+  keeps 3:1 on its grounds and stays apart from the accent and from the red of danger, also for a stop that
+  `Theme.focusStop` chooses. A palette decides the focus also in the system scheme. A status color keeps 4.5:1 on the
+  surface and the card.
   With no palette, the brand colors stay.
 - A palette maps each ground to a role for each mode, so that each ground in front is lighter. In the dark mode the
   card is `surface_container_high`, the field `surface_container_highest` and the track `surface_variant`. In the
