@@ -28,7 +28,10 @@ The Foundations stories of the design-language repository contain the full guide
 `Phosphor.Design` or `Phosphor.Style` against these rules.
 
 - **Color shows a state.** A surface is dark and does not move. Use color only for focus, selection, activity or
-  an error. `Theme.focus` always shows focus (`FocusRing`, the focused window, a cursor). `Theme.danger` shows an
+  an error. `Theme.focus` always shows keyboard focus (`FocusRing`, a cursor). The ring
+  is outside the control with a 2 px gap of the ground, never the border of a fill. A focused window shows the
+  focus color only where the windows have no hue of their own (`LayoutPreview`). Where each window has a hue of the
+  spectrum, the focused window takes the text role, because a hue can be the focus color. `Theme.danger` shows an
   error, a destructive action or an unread item. `Theme.target` shows a second selection, such as a drop target.
   Use the spectrum only in `Visualizer`, on the edge of `ShellBody` and in the logos.
 - **The brand is a part of the theme.** A component reads a role, never a brand color by its name
@@ -39,9 +42,10 @@ The Foundations stories of the design-language repository contain the full guide
   content.
 - **A derived color keeps its contrast.** In every scheme, the focus keeps 3 to 1 on the desktop, the surface, the
   card and the field, and a distance of `Theme.focusDistance` from the accent and from the red of danger
-  (`palette.danger`, else the error role, else rose). The target starts from the tertiary role, the system accent or
-  purple. It keeps 3 to 1 on the surface and the card, and the same distance from the accent and from the focus.
-  A color that fails moves its tone toward the text. A status color keeps 4.5 to 1 on the surface
+  (`palette.danger`, else the error role, else rose). The target starts from the tertiary role or purple, with its
+  hue turned away from the accent. It keeps 3 to 1 on the surface and the card, the same distance from the accent
+  and twice that distance from the focus. A focus that fails moves its tone toward the text. A target that fails
+  moves the smallest step toward the text or the surface that passes. A status color keeps 4.5 to 1 on the surface
   and the card, and a distance of `Theme.statusDistance` from the accent and the focus. A test with real matugen
   palettes (`test_theme`) checks these bounds and the order of the grounds.
 - **An accent fill uses `Theme.ink`.** When a small control is on, its fill is the accent. The current row of a

@@ -191,9 +191,9 @@ QtObject {
             "rose": rose
         })[accentName] ?? blue)
 
-    // Keyboard focus, the focused window, the cursor. A palette gives its secondary role, as
-    // Material does, and `focusStop` chooses a stop of the spectrum instead. The system scheme
-    // gives its highlight, and the brand gives cyan. In every case the focus keeps 3 to 1 on each
+    // Keyboard focus and the cursor. A palette gives its secondary role, as Material does, and
+    // `focusStop` chooses a stop of the spectrum instead. The system scheme gives its accent
+    // with 3 to 1 on its surface, and the brand gives cyan. In every case the focus keeps 3 to 1 on each
     // ground that it is drawn on, and a distance of `focusDistance` from the accent and from the
     // red of danger, so that focus, selection and an error look different. When the color fails,
     // its tone moves toward the text.
@@ -211,10 +211,11 @@ QtObject {
     }
 
     // A second selection near the first: a drop target, the other window of a swap. A palette
-    // gives its tertiary role, the system scheme its accent and the brand purple. The target
-    // keeps 3 to 1 on the surface and the card, and a distance of `focusDistance` from the accent
-    // and from the focus, so that it looks like neither the selection nor the focus. When the
-    // color fails, its tone moves toward the text.
+    // gives its tertiary role, and the system scheme and the brand give purple. Its hue first
+    // turns away from the accent, so that accent, focus and target are not three tints of one
+    // hue. The target keeps 3 to 1 on the surface and the card, a distance of `focusDistance`
+    // from the accent and twice that distance from the focus. When the color fails, its tone
+    // moves the smallest step toward the text or toward the surface that passes.
     readonly property color target: {
         const own = palette.target;
         if (own !== undefined)
@@ -222,8 +223,9 @@ QtObject {
         const accentNow = accent;
         const focusNow = focus;
         const grounds = [surface, card];
-        const start = _themed ? palette.tertiary ?? purple : _system ? _sysAccent : purple;
-        return _shiftUntil(start, text, c => _minContrast(c, grounds) >= 3.0 && difference(c, accentNow) >= focusDistance && difference(c, focusNow) >= focusDistance, grounds, 3.0);
+        const start = _harmonize(_themed ? palette.tertiary ?? purple : purple, accentNow, -1);
+        const apart = c => _minContrast(c, grounds) >= 3.0 && difference(c, accentNow) >= focusDistance && difference(c, focusNow) >= 2 * focusDistance;
+        return _nearestTone(start, apart, grounds, 3.0);
     }
 
     // The status colors keep their meaning: danger is red, success green, warning amber. A palette
@@ -386,6 +388,24 @@ QtObject {
                 lo = mid;
         }
         return _blend(base, toward, hi);
+    }
+
+    // The tone of `fg` nearest to it, toward the text or toward the surface, for which `ok` is
+    // true. A pastel palette of the dark mode has its text near the focus: there the tone moves
+    // toward the ground. When no tone passes, only the contrast on `bgs` is kept.
+    function _nearestTone(fg: color, ok: var, bgs: var, minRatio: real): color {
+        const base = _opaque(fg);
+        if (ok(base))
+            return base;
+        const ends = [_opaque(text), _opaque(surface)];
+        for (let step = 1; step <= 32; ++step) {
+            for (let i = 0; i < ends.length; ++i) {
+                const c = _blend(base, ends[i], step / 32);
+                if (ok(c))
+                    return c;
+            }
+        }
+        return _ensureContrast(base, bgs, minRatio, text);
     }
 
     function _status(name: string, start: var, brand: color): color {
