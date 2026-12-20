@@ -307,6 +307,35 @@ private Q_SLOTS:
         QVERIFY(s.value("accentOnSurface").toDouble() >= 3.0);
         QVERIFY(s.value("accentOnTrack").toDouble() >= 3.0);
         QVERIFY(s.value("focusOnSurface").toDouble() >= 3.0);
+        // The system scheme has no purple of the brand: the target is the
+        // system accent, moved apart from it.
+        const QColor target = s.value("target").value<QColor>();
+        QVERIFY(difference(target, s.value("accent").value<QColor>()) >= 0.05);
+        QVERIFY(difference(target, QColor(QStringLiteral("#A855F7"))) >= 0.05);
+        QVERIFY(contrast(target, s.value("surface").value<QColor>()) >= 3.0);
+        QVERIFY(contrast(target, s.value("card").value<QColor>()) >= 3.0);
+    }
+
+    // A palette that gives its mode decides `dark` with it. A mid-gray light
+    // ground keeps the role names of the light mode.
+    void aPaletteKeyDecidesTheMode()
+    {
+        QmlScene s;
+        QVERIFY(s.load(kScene));
+        QVariantMap palette = matugenPalette(QStringLiteral("teal-tonal-spot"), QStringLiteral("light"));
+        palette[QStringLiteral("background")] = QStringLiteral("#7a7a7a");
+        palette[QStringLiteral("surface_dim")] = QStringLiteral("#7a7a7a");
+        s.window()->setProperty("paletteOverrides", palette);
+        QCOMPARE(s.value("isDark").toBool(), true);
+        palette[QStringLiteral("dark")] = false;
+        s.window()->setProperty("paletteOverrides", palette);
+        QCOMPARE(s.value("isDark").toBool(), false);
+        QCOMPARE(s.value("card").value<QColor>(), role(palette, "surface_container_lowest"));
+        QCOMPARE(s.value("surface").value<QColor>(), role(palette, "surface"));
+        palette[QStringLiteral("dark")] = true;
+        palette[QStringLiteral("background")] = QStringLiteral("#f5fafc");
+        s.window()->setProperty("paletteOverrides", palette);
+        QCOMPARE(s.value("isDark").toBool(), true);
     }
 
     void systemSchemeFollowsLightPalette()
@@ -456,20 +485,58 @@ private Q_SLOTS:
     {
         QmlScene s;
         QVERIFY(s.load(kScene));
-        s.window()->setProperty("focusStop", 3);
-        QCOMPARE(s.value("focus").value<QColor>(), QColor(QStringLiteral("#F43F5E")));
         s.window()->setProperty("focusStop", 0);
         QCOMPARE(s.value("focus").value<QColor>(), QColor(QStringLiteral("#22D3EE")));
+        // The rose stop is the red of danger: the focus moves away from it.
+        s.window()->setProperty("focusStop", 3);
+        QVERIFY(difference(s.value("focus").value<QColor>(), s.value("danger").value<QColor>()) >= 0.05);
 
         // With a palette, the stop is a stop of the palette spectrum, with 3
-        // to 1 on the grounds of the palette.
+        // to 1 on the grounds of the palette. A stop that is the accent (the
+        // primary role) moves away from it, so focus and selection differ.
         const QVariantMap palette = matugenPalette(QStringLiteral("teal-tonal-spot"), QStringLiteral("light"));
         s.window()->setProperty("paletteOverrides", palette);
+        for (int stop = 0; stop < 4; ++stop) {
+            s.window()->setProperty("focusStop", stop);
+            const QColor focus = s.value("focus").value<QColor>();
+            QVERIFY2(difference(focus, s.value("accent").value<QColor>()) >= 0.05, qPrintable(QString::number(stop)));
+            for (const char* ground : {"desktop", "surface", "card", "field"})
+                QVERIFY2(contrast(focus, s.value(ground).value<QColor>()) >= 3.0, ground);
+        }
         s.window()->setProperty("focusStop", 2);
-        const QColor focus = s.value("focus").value<QColor>();
-        QCOMPARE(focus, s.value("stop2").value<QColor>());
+        QCOMPARE(s.value("focus").value<QColor>(), s.value("stop2").value<QColor>());
+    }
+
+    // A palette decides the focus in the system scheme too: its secondary,
+    // with 3 to 1 on its own grounds.
+    void aPaletteGivesTheFocusInTheSystemScheme()
+    {
+        QmlScene s;
+        QVERIFY(s.load(kScene));
+        const QVariantMap palette = matugenPalette(QStringLiteral("teal-tonal-spot"), QStringLiteral("dark"));
+        s.window()->setProperty("paletteOverrides", palette);
+        const QColor own = s.value("focus").value<QColor>();
+        s.window()->setProperty("scheme", QStringLiteral("system"));
+        QCOMPARE(s.value("focus").value<QColor>(), own);
         for (const char* ground : {"desktop", "surface", "card", "field"})
-            QVERIFY2(contrast(focus, s.value(ground).value<QColor>()) >= 3.0, ground);
+            QVERIFY2(contrast(own, s.value(ground).value<QColor>()) >= 3.0, ground);
+    }
+
+    // A palette without a tertiary role gives a target that does not look
+    // like the selection.
+    void aTargetWithoutTertiaryStaysApartFromTheAccent()
+    {
+        QmlScene s;
+        QVERIFY(s.load(kScene));
+        for (const QString& mode : {QStringLiteral("dark"), QStringLiteral("light")}) {
+            QVariantMap palette = matugenPalette(QStringLiteral("teal-tonal-spot"), mode);
+            palette.remove(QStringLiteral("tertiary"));
+            s.window()->setProperty("paletteOverrides", palette);
+            const QColor target = s.value("target").value<QColor>();
+            QVERIFY2(difference(target, s.value("accent").value<QColor>()) >= 0.05, qPrintable(mode));
+            for (const char* ground : {"surface", "card"})
+                QVERIFY2(contrast(target, s.value(ground).value<QColor>()) >= 3.0, ground);
+        }
     }
 
     void matugenPaletteRoles_data()
@@ -529,10 +596,12 @@ private Q_SLOTS:
         QVERIFY2(difference(focus, accent) >= 0.05, qPrintable(QString::number(difference(focus, accent))));
         QVERIFY2(std::abs(s.value("focusFromAccent").toDouble() - difference(focus, accent)) < 0.002,
                  "Theme.difference");
+        // It also stays apart from the red of danger (the error role).
+        QVERIFY(difference(focus, role(palette, "error")) >= 0.05);
         const QColor secondary = role(palette, "secondary");
-        if (difference(secondary, accent) >= 0.05 && contrast(secondary, c("desktop")) >= 3.0
-            && contrast(secondary, c("surface")) >= 3.0 && contrast(secondary, c("card")) >= 3.0
-            && contrast(secondary, c("field")) >= 3.0) {
+        if (difference(secondary, accent) >= 0.05 && difference(secondary, role(palette, "error")) >= 0.05
+            && contrast(secondary, c("desktop")) >= 3.0 && contrast(secondary, c("surface")) >= 3.0
+            && contrast(secondary, c("card")) >= 3.0 && contrast(secondary, c("field")) >= 3.0) {
             QCOMPARE(focus, secondary);
         } else {
             QVERIFY(focus != secondary);
@@ -541,6 +610,7 @@ private Q_SLOTS:
         // A drop target: the tertiary role, 3 to 1 on the surface and the card.
         QVERIFY(contrast(c("target"), c("surface")) >= 3.0);
         QVERIFY(contrast(c("target"), c("card")) >= 3.0);
+        QVERIFY(difference(c("target"), accent) >= 0.05);
 
         // The spectrum: primary, secondary, tertiary and the key color, each
         // 3 to 1 on the surface.

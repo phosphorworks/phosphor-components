@@ -34,8 +34,10 @@ QtObject {
     // secondary, tertiary, error, on_surface, source_color) or Theme names (focus, target,
     // danger, success, warning, line, hover, shade, brand_stop_0 to brand_stop_3). A Theme name
     // replaces the role as it is. A wallpaper palette or a platform bridge reaches each component
-    // in this way. With the background role, the palette also decides `dark`. The default is
-    // empty: the brand theme.
+    // in this way. The palette also decides `dark`: its `dark` key (a bool) when it has one, else
+    // the luminance of its background role. A palette that knows its mode gives the key, so that
+    // a mid-gray ground does not pick the role names of the other mode. The default is empty:
+    // the brand theme.
     property var palette: ({})
 
     readonly property SystemPalette _sys: SystemPalette {
@@ -47,6 +49,8 @@ QtObject {
     readonly property bool _themed: palette.primary !== undefined
 
     readonly property bool dark: {
+        if (typeof palette.dark === "boolean")
+            return palette.dark;
         if (palette.background !== undefined)
             return _luminance(palette.background) < 0.5;
         if (scheme === "light")
@@ -155,7 +159,7 @@ QtObject {
     // visualizer and in the logos. With no palette it is the brand, the same in the two schemes.
     // A palette gives primary, secondary, tertiary and the key color (source_color), each with 3
     // to 1 on the surface. brand_stop_0 to brand_stop_3 in the palette replace a stop as it is.
-    readonly property var _brandStops: ["#22D3EE", "#3B82F6", "#A855F7", "#F43F5E"]
+    readonly property list<color> _brandStops: ["#22D3EE", "#3B82F6", "#A855F7", "#F43F5E"]
     readonly property list<color> spectrum: {
         const from = _themed ? [palette.primary, palette.secondary ?? palette.primary, palette.tertiary ?? palette.primary, palette.source_color ?? palette.primary] : null;
         const stops = [];
@@ -172,7 +176,8 @@ QtObject {
     readonly property color desktop: _ground(["background"], ["surface_dim", "background"], _system ? _sysDesktop : _now.desktop) // behind everything
     readonly property color sidebar: _ground(["surface_container_low"], ["surface_container_low"], _system ? _sysSidebar : _now.sidebar) // navigation columns
     readonly property color surface: _ground(["surface_container"], ["surface", "background"], _system ? _sysSurface : _now.surface) // windows
-    readonly property real glassOpacity: 0.93
+    // The opacity of the shell body in the glass material. A host with its own setting binds it.
+    property real glassOpacity: 0.93
     readonly property color shellSurface: material === "glass" ? glassSurface(surface, glassOpacity) : surface // the shell body, panels
     readonly property color card: _ground(["surface_container_high"], ["surface_container_lowest"], _system ? _sysCard : _now.card) // a group of rows on a window
     readonly property color field: _ground(["surface_container_highest"], ["surface_container"], _system ? _sysField : _now.field) // fields, resting buttons
@@ -187,28 +192,42 @@ QtObject {
         })[accentName] ?? blue)
 
     // Keyboard focus, the focused window, the cursor. A palette gives its secondary role, as
-    // Material does. The focus keeps 3 to 1 on each ground that it is drawn on, and a distance of
-    // `focusDistance` from the accent, so that focus and selection look different. When the
-    // role fails, its tone moves toward the text.
+    // Material does, and `focusStop` chooses a stop of the spectrum instead. The focus keeps 3 to
+    // 1 on each ground that it is drawn on, and a distance of `focusDistance` from the accent and
+    // from the red of danger, so that focus, selection and an error look different. When the
+    // color fails, its tone moves toward the text.
     readonly property real focusDistance: 0.05
-    readonly property var _focusGrounds: [desktop, surface, card, field]
+    readonly property list<color> _focusGrounds: [desktop, surface, card, field]
     readonly property color focus: {
         const own = palette.focus;
         if (own !== undefined)
             return own;
+        const accentNow = accent;
+        const red = _themed ? palette.error ?? rose : rose;
+        const apart = c => _minContrast(c, _focusGrounds) >= 3.0 && difference(c, accentNow) >= focusDistance && difference(c, red) >= focusDistance;
         if (focusStop >= 0 && focusStop < 4)
-            return _ensureContrast(spectrum[focusStop], _focusGrounds, 3.0, text);
+            return _shiftUntil(spectrum[focusStop], text, apart, _focusGrounds, 3.0);
+        if (_themed)
+            return _shiftUntil(palette.secondary ?? accentNow, text, apart, _focusGrounds, 3.0);
         if (_system)
             return _sysFocus;
-        if (!_themed)
-            return cyan;
-        const accentNow = accent;
-        return _shiftUntil(palette.secondary ?? accentNow, text, c => _minContrast(c, _focusGrounds) >= 3.0 && difference(c, accentNow) >= focusDistance, _focusGrounds, 3.0);
+        return cyan;
     }
 
     // A second selection near the first: a drop target, the other window of a swap. A palette
-    // gives its tertiary role, with 3 to 1 on the surface and the card.
-    readonly property color target: _role("target", _themed ? _ensureContrast(palette.tertiary ?? accent, [surface, card], 3.0, text) : purple)
+    // gives its tertiary role, else the brand purple. The system scheme gives its accent, moved
+    // toward the text. The target keeps 3 to 1 on the surface and the card, and a distance of
+    // `focusDistance` from the accent, so that it does not look like the selection.
+    readonly property color target: {
+        const own = palette.target;
+        if (own !== undefined)
+            return own;
+        const accentNow = accent;
+        const grounds = [surface, card];
+        if (!_themed && !_system)
+            return purple;
+        return _shiftUntil(_themed ? palette.tertiary ?? purple : _sysAccent, text, c => _minContrast(c, grounds) >= 3.0 && difference(c, accentNow) >= focusDistance, grounds, 3.0);
+    }
 
     // The status colors keep their meaning: danger is red, success green, warning amber. A palette
     // turns each hue toward its primary, by half the angle and 15 degrees at most, as Material
@@ -335,7 +354,7 @@ QtObject {
         return value !== undefined ? value : fallback;
     }
 
-    function _ground(darkRoles: var, lightRoles: var, fallback: color): color {
+    function _ground(darkRoles: list<string>, lightRoles: list<string>, fallback: color): color {
         const names = dark ? darkRoles : lightRoles;
         for (let i = 0; i < names.length; ++i) {
             const value = palette[names[i]];
