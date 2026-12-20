@@ -26,6 +26,9 @@ QtObject {
     // The material of the shell: "solid", or "glass". Glass lets a small part of the desktop show
     // through the bar and its panels. The compositor adds the blur. A window of an app is solid.
     property string material: "glass"
+    // The mean relative luminance of what shows behind the glass (the wallpaper), 0 to 1, or -1
+    // when it is not known. Glass then moves its lightness so that text keeps its contrast.
+    property real backdropLuminance: -1
 
     // A palette with the role names of matugen (background, surface_container, primary,
     // secondary, tertiary, error, on_surface, source_color) or Theme names (focus, target,
@@ -170,7 +173,7 @@ QtObject {
     readonly property color sidebar: _ground(["surface_container_low"], ["surface_container_low"], _system ? _sysSidebar : _now.sidebar) // navigation columns
     readonly property color surface: _ground(["surface_container"], ["surface", "background"], _system ? _sysSurface : _now.surface) // windows
     readonly property real glassOpacity: 0.93
-    readonly property color shellSurface: tint(surface, material === "glass" ? glassOpacity : 1) // the shell body, panels
+    readonly property color shellSurface: material === "glass" ? glassSurface(surface, glassOpacity) : surface // the shell body, panels
     readonly property color card: _ground(["surface_container_high"], ["surface_container_lowest"], _system ? _sysCard : _now.card) // a group of rows on a window
     readonly property color field: _ground(["surface_container_highest"], ["surface_container"], _system ? _sysField : _now.field) // fields, resting buttons
     readonly property color track: _ground(["surface_variant", "surface_bright"], ["surface_variant", "surface_container_highest"], _system ? _sysTrack : _now.track) // the unlit part of a control
@@ -232,6 +235,28 @@ QtObject {
     // The same color with a different opacity: the plate of an icon, a measurement band.
     function tint(c: color, alpha: real): color {
         return Qt.rgba(c.r, c.g, c.b, alpha);
+    }
+
+    // `c` at `alpha` over the backdrop, with its lightness moved so that it shows the lightness of
+    // the opaque color over a backdrop of `backdropLuminance`. Over a gray w, a channel shows
+    // a * c + (1 - a) * w. A shift d = (1 - a) * (g - w) / a of each channel, with g the gray of
+    // the color's own luminance, makes that a * c + (1 - a) * g. Where white or black stops the
+    // shift, the glass becomes more opaque instead.
+    function glassSurface(c: color, alpha: real): color {
+        if (backdropLuminance < 0 || alpha >= 1 || alpha <= 0)
+            return tint(c, alpha);
+        const g = _gamma(_luminance(c));
+        const w = _gamma(Math.min(1, backdropLuminance));
+        const d = (1 - alpha) * (g - w) / alpha;
+        const shifted = [c.r + d, c.g + d, c.b + d];
+        const clamped = shifted.map(v => Math.max(0, Math.min(1, v)));
+        let a = alpha;
+        if (clamped.some((v, i) => v !== shifted[i])) {
+            const g1 = _gamma(_luminance(Qt.rgba(clamped[0], clamped[1], clamped[2], 1)));
+            if (Math.abs(g1 - w) > 1e-6)
+                a = Math.max(alpha, Math.min(1, (g - w) / (g1 - w)));
+        }
+        return Qt.rgba(clamped[0], clamped[1], clamped[2], a);
     }
 
     // The WCAG contrast ratio of two opaque colors, from 1 to 21. Text must have 4.5. The edge of a
