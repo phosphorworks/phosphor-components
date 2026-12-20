@@ -84,10 +84,11 @@ double hueDistance(double a, double b)
 }
 
 // Real matugen 4.2 palettes, one flat role table for each mode. The command was
-// `matugen image FILE --json hex --prefer saturation` (the command of the
-// shell), and `-t scheme-monochrome` for "monochrome". The wallpapers: teal
-// and pale are cyan pictures, red, yellow and green have a key color in the
-// band of a status color, navy is a dark picture.
+// `matugen image FILE --json hex --prefer saturation -t scheme-TYPE` (the
+// command of the shell, with each scheme type that it offers). A name is the
+// wallpaper and the type: teal and pale are cyan pictures, red, yellow and
+// green have a key color in the band of a status color, navy is a dark
+// picture. teal-monochrome has a gray primary and a gray secondary.
 QJsonObject matugenPalettes()
 {
     QFile file(QStringLiteral(PHOSPHOR_DESIGN_TEST_DATA "/matugen-palettes.json"));
@@ -168,8 +169,14 @@ Window {
 
     property string scheme: "dark"
     property int focusStop: -1
+    property real backdropLuminance: -1
     property var paletteOverrides: ({})
 
+    Binding {
+        target: Theme
+        property: "backdropLuminance"
+        value: win.backdropLuminance
+    }
     Binding {
         target: Theme
         property: "scheme"
@@ -205,6 +212,7 @@ Window {
     readonly property color success: Theme.success
     readonly property color warning: Theme.warning
     readonly property color target: Theme.target
+    readonly property color shellSurface: Theme.shellSurface
     readonly property color stop0: Theme.spectrum[0]
     readonly property color stop1: Theme.spectrum[1]
     readonly property color stop2: Theme.spectrum[2]
@@ -455,7 +463,7 @@ private Q_SLOTS:
 
         // With a palette, the stop is a stop of the palette spectrum, with 3
         // to 1 on the grounds of the palette.
-        const QVariantMap palette = matugenPalette(QStringLiteral("teal"), QStringLiteral("light"));
+        const QVariantMap palette = matugenPalette(QStringLiteral("teal-tonal-spot"), QStringLiteral("light"));
         s.window()->setProperty("paletteOverrides", palette);
         s.window()->setProperty("focusStop", 2);
         const QColor focus = s.value("focus").value<QColor>();
@@ -571,7 +579,7 @@ private Q_SLOTS:
         QmlScene s;
         QVERIFY(s.load(kScene));
         // A palette whose secondary is its primary: the focus must still differ.
-        QVariantMap palette = matugenPalette(QStringLiteral("navy"), QStringLiteral("dark"));
+        QVariantMap palette = matugenPalette(QStringLiteral("navy-tonal-spot"), QStringLiteral("dark"));
         palette.insert(QStringLiteral("secondary"), palette.value(QStringLiteral("primary")));
         s.window()->setProperty("paletteOverrides", palette);
         const QColor focus = s.value("focus").value<QColor>();
@@ -584,7 +592,7 @@ private Q_SLOTS:
         QmlScene s;
         QVERIFY(s.load(kScene));
         // A secondary with the color of the card has no contrast at all.
-        QVariantMap palette = matugenPalette(QStringLiteral("teal"), QStringLiteral("light"));
+        QVariantMap palette = matugenPalette(QStringLiteral("teal-tonal-spot"), QStringLiteral("light"));
         palette.insert(QStringLiteral("secondary"), palette.value(QStringLiteral("surface_container_lowest")));
         s.window()->setProperty("paletteOverrides", palette);
         const QColor focus = s.value("focus").value<QColor>();
@@ -597,17 +605,74 @@ private Q_SLOTS:
         QmlScene s;
         QVERIFY(s.load(kScene));
         // In the red palette, matugen gives error the color of primary.
-        const QVariantMap palette = matugenPalette(QStringLiteral("red"), QStringLiteral("dark"));
+        const QVariantMap palette = matugenPalette(QStringLiteral("red-tonal-spot"), QStringLiteral("dark"));
         QVERIFY(difference(role(palette, "error"), role(palette, "primary")) < 0.01);
         s.window()->setProperty("paletteOverrides", palette);
         QVERIFY(difference(s.value("danger").value<QColor>(), s.value("accent").value<QColor>()) >= 0.08);
+    }
+
+    // Glass over a white and over a black wallpaper shows the lightness of the
+    // opaque surface, so text keeps its contrast.
+    void glassKeepsItsLightnessOverTheBackdrop_data()
+    {
+        QTest::addColumn<QString>("scheme");
+        QTest::addColumn<QString>("palette");
+        QTest::addColumn<double>("backdrop");
+        for (const auto& scheme : {QStringLiteral("dark"), QStringLiteral("light")}) {
+            for (const auto& palette : {QString(), QStringLiteral("teal-tonal-spot"), QStringLiteral("red-content")}) {
+                for (const double backdrop : {0.002, 0.95}) {
+                    const QString name = palette.isEmpty() ? QStringLiteral("built-in") : palette;
+                    QTest::addRow("%s %s %.3f", qPrintable(name), qPrintable(scheme), backdrop)
+                        << scheme << palette << backdrop;
+                }
+            }
+        }
+    }
+
+    void glassKeepsItsLightnessOverTheBackdrop()
+    {
+        QFETCH(QString, scheme);
+        QFETCH(QString, palette);
+        QFETCH(double, backdrop);
+        QmlScene s;
+        QVERIFY(s.load(kScene));
+        s.window()->setProperty("scheme", scheme);
+        if (!palette.isEmpty())
+            s.window()->setProperty("paletteOverrides", matugenPalette(palette, scheme));
+        const QColor surface = s.value("surface").value<QColor>();
+        const QColor text = s.value("text").value<QColor>();
+        const auto gamma = [](double v) {
+            return v <= 0.0031308 ? 12.92 * v : 1.055 * std::pow(v, 1.0 / 2.4) - 0.055;
+        };
+        const double w = gamma(backdrop);
+        // The glass as the eye sees it: blended over a gray backdrop.
+        const auto shown = [w](const QColor& glass) {
+            const double a = glass.alphaF();
+            return QColor::fromRgbF(float(a * glass.redF() + (1 - a) * w), float(a * glass.greenF() + (1 - a) * w),
+                                    float(a * glass.blueF() + (1 - a) * w));
+        };
+        const QColor plain = shown(s.value("shellSurface").value<QColor>());
+        s.window()->setProperty("backdropLuminance", backdrop);
+        const QColor glass = s.value("shellSurface").value<QColor>();
+        QVERIFY(glass.alphaF() >= 0.93f);
+        const QColor corrected = shown(glass);
+        const double opaque = contrast(text, surface);
+        // Without the correction, a backdrop of the other mode moves the
+        // text contrast.
+        const bool adverse = (scheme == QLatin1String("dark")) == (backdrop > 0.5);
+        if (adverse)
+            QVERIFY2(std::abs(contrast(text, plain) - opaque) / opaque > 0.04,
+                     qPrintable(QStringLiteral("%1 vs %2").arg(contrast(text, plain)).arg(opaque)));
+        QVERIFY2(std::abs(contrast(text, corrected) - opaque) / opaque < 0.02,
+                 qPrintable(QStringLiteral("%1 vs %2").arg(contrast(text, corrected)).arg(opaque)));
+        QVERIFY(contrast(text, corrected) >= 4.5);
     }
 
     void paletteBrandStopsWin()
     {
         QmlScene s;
         QVERIFY(s.load(kScene));
-        QVariantMap palette = matugenPalette(QStringLiteral("teal"), QStringLiteral("dark"));
+        QVariantMap palette = matugenPalette(QStringLiteral("teal-tonal-spot"), QStringLiteral("dark"));
         palette.insert(QStringLiteral("brand_stop_0"), QStringLiteral("#E8C988"));
         palette.insert(QStringLiteral("brand_stop_3"), QStringLiteral("#D27B83"));
         s.window()->setProperty("paletteOverrides", palette);

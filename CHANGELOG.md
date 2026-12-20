@@ -16,6 +16,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
 - `Theme.target` is the color of a second selection, such as a drop target. It is purple, or the tertiary role of a
   palette.
 - `Theme.difference()` gives the distance of two colors in OKLab.
+- `Theme.backdropLuminance` is the mean luminance of the wallpaper behind the glass. `Theme.shellSurface` and
+  `Theme.glassSurface()` then move the lightness of the glass, or make it more opaque, so that text keeps its
+  contrast over a light or a dark wallpaper.
 
 ### Changed
 
