@@ -14,8 +14,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
 
 - `Theme.focusStop` selects the stop of the spectrum that shows focus. The default, -1, follows the theme.
 - `Theme.target` is the color of a second selection, such as a drop target. It starts from the tertiary role of a
-  palette or from purple, with its hue turned away from the accent. It keeps 3:1 on the surface and the card, a
-  distance from the accent and twice that distance from the focus, so that the three colors are not tints of one hue.
+  palette or from purple, with its hue turned away from the accent: by half the angle and 15 degrees at most, or by
+  30 degrees when the two hues are less than 30 degrees apart. It keeps 3:1 on the surface and the card, a distance
+  from the accent and twice that distance from the focus, so that the three colors are not tints of one hue.
 - `Theme.difference()` gives the distance of two colors in OKLab.
 - `Theme.backdropLuminance` is the mean luminance of the wallpaper behind the glass. `Theme.shellSurface` and
   `Theme.glassSurface()` then move the lightness of the glass, or make it more opaque, so that text keeps its
@@ -26,6 +27,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
 
 ### Changed
 
+- `Theme.focus` shows keyboard focus only. `WindowFrame` and `LayoutPreview` show the focused window in the text
+  role, because it is a state of the window. `WindowThumb` keeps its hover border with focus and shows the ring
+  outside it.
 - The brand is a part of the theme. With a palette, the focus is the secondary role of the palette, the spectrum is
   its primary, secondary, tertiary and key color, and danger, success and warning turn toward its primary. The focus
   keeps 3:1 on its grounds and stays apart from the accent and from the red of danger in every scheme, also for a
