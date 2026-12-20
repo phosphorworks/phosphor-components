@@ -4,7 +4,8 @@
 import QtQuick
 
 // A small picture of the windows on one workspace, each in its real position. The focused window
-// has an edge in the text color: it is a state, not keyboard focus. Use it in the bar, in the overview and in a list of layouts.
+// has an edge in the text color, because it is a state and not keyboard focus. Use it in the bar,
+// in the overview and in a list of layouts.
 //
 // Each window is an object with `x`, `y`, `w` and `h` from 0 to 1. `focused` and `icon` are
 // optional. Below 60 units of width, the picture shows no icons.

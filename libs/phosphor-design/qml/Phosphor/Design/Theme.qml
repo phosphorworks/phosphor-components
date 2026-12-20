@@ -223,7 +223,7 @@ QtObject {
         const accentNow = accent;
         const focusNow = focus;
         const grounds = [surface, card];
-        const start = _harmonize(_themed ? palette.tertiary ?? purple : purple, accentNow, -1);
+        const start = _harmonize(_themed ? palette.tertiary ?? purple : purple, accentNow, -1, 30);
         const apart = c => _minContrast(c, grounds) >= 3.0 && difference(c, accentNow) >= focusDistance && difference(c, focusNow) >= 2 * focusDistance;
         return _nearestTone(start, apart, grounds, 3.0);
     }
@@ -416,7 +416,7 @@ QtObject {
             return brand;
         const grounds = [surface, card];
         const keys = [accent, focus];
-        const candidates = [_harmonize(start ?? brand, accent, 1), brand, _harmonize(brand, accent, -1)];
+        const candidates = [_harmonize(start ?? brand, accent, 1, 0), brand, _harmonize(brand, accent, -1, 0)];
         let best = candidates[0];
         let bestDistance = -1;
         for (let i = 0; i < candidates.length; ++i) {
@@ -469,10 +469,10 @@ QtObject {
     }
 
     // Turns the hue of `c` toward the hue of `key` (`direction` 1) or away from it (-1), by half
-    // the angle and 15 degrees at most. A hue that turns away and is nearer than 30 degrees to the
-    // key turns 30 degrees, so that the same hue does not stay a tint of the key. The lightness
-    // and the chroma stay.
-    function _harmonize(c: color, key: color, direction: int): color {
+    // the angle and 15 degrees at most. A hue that turns away and is nearer than `apart` degrees
+    // to the key turns `apart` degrees. The target gives 30, so that it does not stay a tint of
+    // the accent, and the status colors give 0. The lightness and the chroma stay.
+    function _harmonize(c: color, key: color, direction: int, apart: real): color {
         const x = _oklab(c), k = _oklab(key);
         const chroma = Math.sqrt(x[1] * x[1] + x[2] * x[2]);
         const hue = Math.atan2(x[2], x[1]);
@@ -481,7 +481,7 @@ QtObject {
             delta -= 2 * Math.PI;
         while (delta < -Math.PI)
             delta += 2 * Math.PI;
-        const near = 30 * Math.PI / 180;
+        const near = apart * Math.PI / 180;
         if (direction < 0 && Math.abs(delta) < near)
             return _fromOklch(x[0], chroma, hue - (delta > 0 ? 1 : -1) * near);
         const turn = direction * Math.sign(delta) * Math.min(Math.abs(delta) / 2, 15 * Math.PI / 180);
