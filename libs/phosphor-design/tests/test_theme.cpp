@@ -77,6 +77,10 @@ double hue(const QColor& c)
     return h < 0 ? h + 360.0 : h;
 }
 
+// The smallest OKLCH hue distance, in degrees, of a chromatic target from a
+// chromatic accent.
+constexpr double kTargetHueDistance = 25.0;
+
 double hueDistance(double a, double b)
 {
     const double d = std::fmod(std::abs(a - b), 360.0);
@@ -536,22 +540,33 @@ private Q_SLOTS:
     {
         QGuiApplication::styleHints()->setColorScheme(Qt::ColorScheme::Dark);
         QGuiApplication::setPalette(makeDarkPalette());
-        QmlScene s;
-        QVERIFY(s.load(kScene));
-        const auto check = [&s](const QString& where) {
-            const QColor accent = s.value("accent").value<QColor>();
-            const QColor focus = s.value("focus").value<QColor>();
-            const QColor target = s.value("target").value<QColor>();
+        // The colors are apart in OKLab, and a chromatic target has its own
+        // hue: not a tint of the hue of the accent.
+        const auto check = [](QmlScene& scene, const QString& where) {
+            const QColor accent = scene.value("accent").value<QColor>();
+            const QColor focus = scene.value("focus").value<QColor>();
+            const QColor target = scene.value("target").value<QColor>();
+            const auto chroma = [](const QColor& c) {
+                const auto x = oklab(c);
+                return std::hypot(x[1], x[2]);
+            };
+            const double hues = hueDistance(hue(target), hue(accent));
             qInfo().noquote() << where << "accent" << accent.name() << "focus" << focus.name() << "target"
                               << target.name() << "focus-accent" << QString::number(difference(focus, accent), 'f', 3)
                               << "target-accent" << QString::number(difference(target, accent), 'f', 3)
-                              << "target-focus" << QString::number(difference(target, focus), 'f', 3);
+                              << "target-focus" << QString::number(difference(target, focus), 'f', 3)
+                              << "target-accent hue" << QString::number(hues, 'f', 1);
             QVERIFY2(difference(focus, accent) >= 0.05, qPrintable(where));
             QVERIFY2(difference(target, accent) >= 0.05, qPrintable(where));
             QVERIFY2(difference(target, focus) >= 0.1, qPrintable(where));
+            if (chroma(accent) >= 0.05 && chroma(target) >= 0.05)
+                QVERIFY2(hues >= kTargetHueDistance,
+                         qPrintable(where + QStringLiteral(" hue ") + QString::number(hues)));
         };
+        QmlScene s;
+        QVERIFY(s.load(kScene));
         s.window()->setProperty("scheme", QStringLiteral("system"));
-        check(QStringLiteral("system breeze-dark"));
+        check(s, QStringLiteral("system breeze-dark"));
         // Other system accents: two more in the blue band of Breeze, one
         // near the purple start (the turn is less than 15 degrees there) and
         // a pink one. Each target stays apart from its own focus.
@@ -562,31 +577,23 @@ private Q_SLOTS:
             QmlScene other;
             QVERIFY(other.load(kScene));
             other.window()->setProperty("scheme", QStringLiteral("system"));
-            const QColor accentColor = other.value("accent").value<QColor>();
-            const QColor focus = other.value("focus").value<QColor>();
-            const QColor target = other.value("target").value<QColor>();
-            const QString where = QStringLiteral("system ") + QString::fromLatin1(accent);
-            qInfo().noquote() << where << "accent" << accentColor.name() << "focus" << focus.name() << "target"
-                              << target.name() << "focus-accent"
-                              << QString::number(difference(focus, accentColor), 'f', 3) << "target-accent"
-                              << QString::number(difference(target, accentColor), 'f', 3) << "target-focus"
-                              << QString::number(difference(target, focus), 'f', 3);
-            QVERIFY2(difference(focus, accentColor) >= 0.05, qPrintable(where));
-            QVERIFY2(difference(target, accentColor) >= 0.05, qPrintable(where));
-            QVERIFY2(difference(target, focus) >= 0.1, qPrintable(where));
+            check(other, QStringLiteral("system ") + QString::fromLatin1(accent));
         }
         QGuiApplication::setPalette(makeDarkPalette());
         s.window()->setProperty("scheme", QStringLiteral("dark"));
-        for (const QString& accentName : {QStringLiteral("cyan"), QStringLiteral("purple")}) {
+        for (const QString& accentName :
+             {QStringLiteral("cyan"), QStringLiteral("blue"), QStringLiteral("purple"), QStringLiteral("rose")}) {
             s.window()->setProperty("accentName", accentName);
-            check(QStringLiteral("brand ") + accentName);
+            check(s, QStringLiteral("brand ") + accentName);
         }
         s.window()->setProperty("accentName", QStringLiteral("blue"));
         const auto palettes = matugenPalettes();
+        // A data file that does not load must not pass with no checks.
+        QCOMPARE(palettes.size(), 27);
         for (auto it = palettes.begin(); it != palettes.end(); ++it) {
             for (const QString& mode : {QStringLiteral("dark"), QStringLiteral("light")}) {
                 s.window()->setProperty("paletteOverrides", matugenPalette(it.key(), mode));
-                check(it.key() + u' ' + mode);
+                check(s, it.key() + u' ' + mode);
             }
         }
     }

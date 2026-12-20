@@ -7,7 +7,8 @@ import QtQuick.Effects
 // A window of a Phosphor app: a title bar and the content below it.
 //
 // The title bar shows the icon of the app, one title and the three window buttons. The focused
-// window has an edge in the focus color and a bright title. A window that is not focused has a dim title.
+// window has an edge in the text color and a bright title. A window that is not focused has a dim
+// title. The focused window is a state, not keyboard focus, so it does not take Theme.focus.
 //
 // In an app, the desktop draws the title bar, because the suite does not own the frame of a window.
 // WindowFrame shows that title bar, so it has no tab and no control of the app. Put the tabs and
@@ -34,7 +35,7 @@ Rectangle {
     radius: Metrics.radiusSurface
     color: Theme.surface
     border.width: focused ? Metrics.focusWidth : Metrics.lineWidth
-    border.color: focused ? Theme.focus : Theme.line
+    border.color: focused ? Theme.text : Theme.line
 
     Behavior on border.color {
         Tint {}

@@ -469,7 +469,9 @@ QtObject {
     }
 
     // Turns the hue of `c` toward the hue of `key` (`direction` 1) or away from it (-1), by half
-    // the angle and 15 degrees at most. The lightness and the chroma stay.
+    // the angle and 15 degrees at most. A hue that turns away and is nearer than 30 degrees to the
+    // key turns 30 degrees, so that the same hue does not stay a tint of the key. The lightness
+    // and the chroma stay.
     function _harmonize(c: color, key: color, direction: int): color {
         const x = _oklab(c), k = _oklab(key);
         const chroma = Math.sqrt(x[1] * x[1] + x[2] * x[2]);
@@ -479,6 +481,9 @@ QtObject {
             delta -= 2 * Math.PI;
         while (delta < -Math.PI)
             delta += 2 * Math.PI;
+        const near = 30 * Math.PI / 180;
+        if (direction < 0 && Math.abs(delta) < near)
+            return _fromOklch(x[0], chroma, hue - (delta > 0 ? 1 : -1) * near);
         const turn = direction * Math.sign(delta) * Math.min(Math.abs(delta) / 2, 15 * Math.PI / 180);
         return _fromOklch(x[0], chroma, hue + turn);
     }

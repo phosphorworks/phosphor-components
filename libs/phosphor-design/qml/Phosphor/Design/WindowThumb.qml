@@ -35,11 +35,16 @@ T.AbstractButton {
             height: parent.height - Metrics.lineRow - Metrics.space8
             radius: Metrics.radiusControl
             color: Theme.surface
-            border.width: root.hovered || root.down || root.visualFocus ? Metrics.focusWidth : Metrics.lineWidth
-            border.color: root.visualFocus ? Theme.focus : root.hovered || root.down ? Theme.accent : Theme.line
+            border.width: root.hovered || root.down ? Metrics.focusWidth : Metrics.lineWidth
+            border.color: root.hovered || root.down ? Theme.accent : Theme.line
 
             Behavior on border.color {
                 Tint {}
+            }
+
+            // The hover border stays, and keyboard focus is the ring outside it.
+            FocusRing {
+                target: root
             }
 
             Image {

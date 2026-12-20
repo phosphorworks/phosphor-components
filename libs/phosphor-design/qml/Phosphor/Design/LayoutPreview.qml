@@ -4,7 +4,7 @@
 import QtQuick
 
 // A small picture of the windows on one workspace, each in its real position. The focused window
-// has an edge in the focus color. Use it in the bar, in the overview and in a list of layouts.
+// has an edge in the text color: it is a state, not keyboard focus. Use it in the bar, in the overview and in a list of layouts.
 //
 // Each window is an object with `x`, `y`, `w` and `h` from 0 to 1. `focused` and `icon` are
 // optional. Below 60 units of width, the picture shows no icons.
@@ -43,9 +43,9 @@ Item {
             width: Math.round(modelData.w * root.width) - 2 * root.gap
             height: Math.round(modelData.h * root.height) - 2 * root.gap
             radius: root.radius
-            color: selected ? Theme.tint(Theme.accent, root.width < 60 ? 1 : 0.32) : root.width < 60 && focused ? Theme.focus : root.windowColor
+            color: selected ? Theme.tint(Theme.accent, root.width < 60 ? 1 : 0.32) : root.width < 60 && focused ? Theme.text : root.windowColor
             border.width: root.width < 60 ? 0 : focused ? Metrics.focusWidth : Metrics.lineWidth
-            border.color: focused ? Theme.focus : selected ? Theme.accent : Theme.line
+            border.color: focused ? Theme.text : selected ? Theme.accent : Theme.line
 
             Behavior on color {
                 Tint {}

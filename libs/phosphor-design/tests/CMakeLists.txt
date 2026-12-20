@@ -14,7 +14,7 @@ target_compile_definitions(test_design_load PRIVATE
 # What a component does, in a window on the offscreen platform: QmlScene.h
 # loads the scene, presses the pointer and the keys, and fails on a QML
 # warning.
-foreach(_test test_bar_chip test_dialog_card test_file_picker test_task_row test_path_list test_tabs test_path_bar test_palette test_theme)
+foreach(_test test_bar_chip test_dialog_card test_file_picker test_task_row test_path_list test_tabs test_path_bar test_palette test_theme test_window_state)
     phosphorcomponents_add_test(${_test} PhosphorDesignQml PhosphorDesignQmlplugin Qt6::QuickTest)
 endforeach()
 

@@ -27,13 +27,14 @@ These rules apply to `Phosphor.Design` (`libs/phosphor-design/`) and `Phosphor.S
 The Foundations stories of the design-language repository contain the full guide. Review a component of
 `Phosphor.Design` or `Phosphor.Style` against these rules.
 
-- **Color shows a state.** A surface is dark and does not move. Use color only for focus, selection, activity or
-  an error. `Theme.focus` always shows keyboard focus (`FocusRing`, a cursor). The ring
-  is outside the control with a 2 px gap of the ground, never the border of a fill. A focused window shows the
-  focus color only where the windows have no hue of their own (`LayoutPreview`). Where each window has a hue of the
-  spectrum, the focused window takes the text role, because a hue can be the focus color. `Theme.danger` shows an
-  error, a destructive action or an unread item. `Theme.target` shows a second selection, such as a drop target.
-  Use the spectrum only in `Visualizer`, on the edge of `ShellBody` and in the logos.
+- **Color shows a state.** A surface is dark and does not move. Use color only for focus, selection, activity or an
+  error. `Theme.focus` shows keyboard focus and nothing else: `FocusRing`, the cursor that the arrow keys move and the
+  cursor of the terminal. The ring is outside the control with a 2 px gap of the ground, never the border of a fill.
+  Where a ring outside does not fit, the focus is inside the item after a 2 px inset of the ground. A state that is not
+  keyboard focus, such as the focused window or a selection that stays when the cursor moves, takes the text role. A
+  selection keeps its own border when it has focus, and the ring goes outside it. `Theme.danger` shows an error, a
+  destructive action or an unread item. `Theme.target` shows a second selection, such as a drop target. Use the spectrum
+  only in `Visualizer`, on the edge of `ShellBody` and in the logos.
 - **The brand is a part of the theme.** A component reads a role, never a brand color by its name
   (`Theme.cyan`, `blue`, `purple`, `rose`, `green`, `amber`). With no palette the roles are the brand: the accent
   is one of the four brand colors, the focus is cyan and the spectrum is the brand spectrum. A palette replaces all
