@@ -9,7 +9,7 @@ import QtQuick.Templates as T
 // The field selects how strong and how bright the color is, and the bar below it selects the hue.
 // With `alpha`, a second bar selects how much of the color is opaque. The field at the bottom has
 // the value of the color as text, and the user can type a value. `swatches` are colors to take
-// with one press: the brand colors, when the app gives no list.
+// with one press: the spectrum and the status colors of the theme, when the app gives no list.
 //
 // `color` is the color, and `edited` tells the app each change that the user makes. The user
 // changes the field and the bars with the pointer or with the arrow keys. Shift makes a step of
@@ -21,7 +21,7 @@ Item {
 
     property color color: Theme.accent
     property bool alpha: true
-    property var swatches: [Theme.cyan, Theme.blue, Theme.purple, Theme.rose, Theme.green, Theme.amber]
+    property var swatches: [Theme.spectrum[0], Theme.spectrum[1], Theme.spectrum[2], Theme.spectrum[3], Theme.success, Theme.warning]
 
     signal edited
 

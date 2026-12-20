@@ -9,7 +9,7 @@ import QtQuick.Templates as T
 // import QtQuick.Controls, so a component of this module uses it where it needs a field.
 //
 // A field has no label above it and no helper line below it. The placeholder names the content. A
-// cyan edge shows focus.
+// focus color on the edge shows focus.
 //
 // `errorText` is the cause of a value that is not valid, for example a path that does not exist.
 // The field keeps the text, its edge has the danger color, and a box below it tells the cause.

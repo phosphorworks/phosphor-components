@@ -17,3 +17,6 @@ target_compile_definitions(test_design_load PRIVATE
 foreach(_test test_bar_chip test_dialog_card test_file_picker test_task_row test_path_list test_tabs test_path_bar test_palette test_theme)
     phosphorcomponents_add_test(${_test} PhosphorDesignQml PhosphorDesignQmlplugin Qt6::QuickTest)
 endforeach()
+
+# The real matugen palettes that test_theme checks the roles with.
+target_compile_definitions(test_theme PRIVATE PHOSPHOR_DESIGN_TEST_DATA="${CMAKE_CURRENT_SOURCE_DIR}/data")

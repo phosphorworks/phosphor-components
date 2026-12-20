@@ -239,8 +239,9 @@ Item {
             radius: Metrics.radiusInner
             color: step.lit ? Theme.selected : step.hovered ? Theme.hover : "transparent"
             border.width: step.lit ? Metrics.lineWidth : 0
-            // A drop target has the color of a second selection, because cyan shows only focus.
-            border.color: Theme.purple
+            // A drop target has the color of a second selection, because the focus color shows only
+            // focus.
+            border.color: Theme.target
 
             Behavior on color {
                 Tint {}
