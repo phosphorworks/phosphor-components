@@ -10,6 +10,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-19
+
 ### Added
 
 - `FilePicker`: a model-driven file picker for `open`, `save`, `saveFiles` and `folder` modes. It adds scrollable
@@ -195,7 +197,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
 
 The first release. It has 1 library: `phosphor-components`. The tag `v0.1.0` is commit `0f3e7291`, which PlasmaZones pins.
 
-[Unreleased]: https://github.com/phosphorworks/phosphor-components/compare/v0.2.2...HEAD
+[Unreleased]: https://github.com/phosphorworks/phosphor-components/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/phosphorworks/phosphor-components/compare/v0.2.2...v0.3.0
 [0.2.2]: https://github.com/phosphorworks/phosphor-components/compare/v0.2.1...v0.2.2
 [0.2.1]: https://github.com/phosphorworks/phosphor-components/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/phosphorworks/phosphor-components/compare/v0.1.0...v0.2.0
