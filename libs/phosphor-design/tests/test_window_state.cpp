@@ -87,6 +87,8 @@ private Q_SLOTS:
         for (int stop = -1; stop < 4; ++stop) {
             s.window()->setProperty("focusStop", stop);
             const QColor text = s.value("text").value<QColor>();
+            // A stop where the focus is the text would not tell them apart.
+            QVERIFY2(s.value("focus").value<QColor>() != text, qPrintable(QString::number(stop)));
             const auto frame = s.item(QStringLiteral("frame"))->property("border").value<QObject*>();
             QCOMPARE(frame->property("color").value<QColor>(), text);
             QQuickItem* window = focusedWindow(s.item(QStringLiteral("preview")));
@@ -111,7 +113,11 @@ private Q_SLOTS:
         QVERIFY(ring);
         QQuickItem* frame = ring->parentItem();
         QVERIFY(!ring->isVisible());
-        const auto line = frame->property("border").value<QObject*>()->property("color").value<QColor>();
+        const auto border = [frame] {
+            return frame->property("border").value<QObject*>();
+        };
+        const auto line = border()->property("color").value<QColor>();
+        const qreal width = border()->property("width").toReal();
         thumb->forceActiveFocus(Qt::TabFocusReason);
         QVERIFY(thumb->property("visualFocus").toBool());
         QVERIFY(ring->isVisible());
@@ -119,7 +125,10 @@ private Q_SLOTS:
                  s.value("focus").value<QColor>());
         // The ring is outside the frame, and the frame border is not the focus.
         QVERIFY(ring->x() < 0 && ring->width() > frame->width());
-        QTRY_COMPARE(frame->property("border").value<QObject*>()->property("color").value<QColor>(), line);
+        // The border has a color animation: wait past it, then compare.
+        QTest::qWait(400);
+        QCOMPARE(border()->property("color").value<QColor>(), line);
+        QCOMPARE(border()->property("width").toReal(), width);
     }
 };
 

@@ -18,6 +18,7 @@
 #include <QStyleHints>
 #include <QtQml/QQmlExtensionPlugin>
 
+#include <algorithm>
 #include <array>
 #include <cmath>
 #include <numbers>
@@ -551,11 +552,23 @@ private Q_SLOTS:
                 return std::hypot(x[1], x[2]);
             };
             const double hues = hueDistance(hue(target), hue(accent));
+            // The least contrast of the focus on the grounds of a ring, and
+            // of the target on the grounds of a drop.
+            double focusContrast = 21.0;
+            for (const char* ground : {"desktop", "surface", "card", "field"})
+                focusContrast = std::min(focusContrast, contrast(focus, scene.value(ground).value<QColor>()));
+            double targetContrast = 21.0;
+            for (const char* ground : {"surface", "card"})
+                targetContrast = std::min(targetContrast, contrast(target, scene.value(ground).value<QColor>()));
             qInfo().noquote() << where << "accent" << accent.name() << "focus" << focus.name() << "target"
                               << target.name() << "focus-accent" << QString::number(difference(focus, accent), 'f', 3)
                               << "target-accent" << QString::number(difference(target, accent), 'f', 3)
                               << "target-focus" << QString::number(difference(target, focus), 'f', 3)
-                              << "target-accent hue" << QString::number(hues, 'f', 1);
+                              << "target-accent hue" << QString::number(hues, 'f', 1) << "focus contrast"
+                              << QString::number(focusContrast, 'f', 2) << "target contrast"
+                              << QString::number(targetContrast, 'f', 2);
+            QVERIFY2(focusContrast >= 3.0, qPrintable(where));
+            QVERIFY2(targetContrast >= 3.0, qPrintable(where));
             QVERIFY2(difference(focus, accent) >= 0.05, qPrintable(where));
             QVERIFY2(difference(target, accent) >= 0.05, qPrintable(where));
             QVERIFY2(difference(target, focus) >= 0.1, qPrintable(where));
@@ -596,6 +609,24 @@ private Q_SLOTS:
                 check(s, it.key() + u' ' + mode);
             }
         }
+    }
+
+    // A status color turns away from an accent near it by 15 degrees at
+    // most: the 30 degree turn is for the target only.
+    void aStatusColorTurnsAwayByFifteenDegreesAtMost()
+    {
+        QmlScene s;
+        QVERIFY(s.load(kScene));
+        QVariantMap palette = matugenPalette(QStringLiteral("red-tonal-spot"), QStringLiteral("dark"));
+        // The primary and the error are near the brand rose.
+        palette[QStringLiteral("primary")] = QStringLiteral("#f0506a");
+        palette[QStringLiteral("error")] = QStringLiteral("#f0506a");
+        s.window()->setProperty("paletteOverrides", palette);
+        const double rose = hue(QColor(QStringLiteral("#F43F5E")));
+        const double error = hue(QColor(QStringLiteral("#f0506a")));
+        const double danger = hue(s.value("danger").value<QColor>());
+        const double turn = std::min(hueDistance(danger, rose), hueDistance(danger, error));
+        QVERIFY2(turn <= 16.0, qPrintable(QString::number(turn)));
     }
 
     void focusStopSelectsAStopOfTheSpectrum()
