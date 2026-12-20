@@ -192,10 +192,11 @@ QtObject {
         })[accentName] ?? blue)
 
     // Keyboard focus, the focused window, the cursor. A palette gives its secondary role, as
-    // Material does, and `focusStop` chooses a stop of the spectrum instead. The focus keeps 3 to
-    // 1 on each ground that it is drawn on, and a distance of `focusDistance` from the accent and
-    // from the red of danger, so that focus, selection and an error look different. When the
-    // color fails, its tone moves toward the text.
+    // Material does, and `focusStop` chooses a stop of the spectrum instead. The system scheme
+    // gives its highlight, and the brand gives cyan. In every case the focus keeps 3 to 1 on each
+    // ground that it is drawn on, and a distance of `focusDistance` from the accent and from the
+    // red of danger, so that focus, selection and an error look different. When the color fails,
+    // its tone moves toward the text.
     readonly property real focusDistance: 0.05
     readonly property list<color> _focusGrounds: [desktop, surface, card, field]
     readonly property color focus: {
@@ -203,30 +204,26 @@ QtObject {
         if (own !== undefined)
             return own;
         const accentNow = accent;
-        const red = _themed ? palette.error ?? rose : rose;
+        const red = palette.danger ?? (_themed ? palette.error ?? rose : rose);
         const apart = c => _minContrast(c, _focusGrounds) >= 3.0 && difference(c, accentNow) >= focusDistance && difference(c, red) >= focusDistance;
-        if (focusStop >= 0 && focusStop < 4)
-            return _shiftUntil(spectrum[focusStop], text, apart, _focusGrounds, 3.0);
-        if (_themed)
-            return _shiftUntil(palette.secondary ?? accentNow, text, apart, _focusGrounds, 3.0);
-        if (_system)
-            return _sysFocus;
-        return cyan;
+        const start = focusStop >= 0 && focusStop < 4 ? spectrum[focusStop] : _themed ? palette.secondary ?? accentNow : _system ? _sysFocus : cyan;
+        return _shiftUntil(start, text, apart, _focusGrounds, 3.0);
     }
 
     // A second selection near the first: a drop target, the other window of a swap. A palette
-    // gives its tertiary role, else the brand purple. The system scheme gives its accent, moved
-    // toward the text. The target keeps 3 to 1 on the surface and the card, and a distance of
-    // `focusDistance` from the accent, so that it does not look like the selection.
+    // gives its tertiary role, the system scheme its accent and the brand purple. The target
+    // keeps 3 to 1 on the surface and the card, and a distance of `focusDistance` from the accent
+    // and from the focus, so that it looks like neither the selection nor the focus. When the
+    // color fails, its tone moves toward the text.
     readonly property color target: {
         const own = palette.target;
         if (own !== undefined)
             return own;
         const accentNow = accent;
+        const focusNow = focus;
         const grounds = [surface, card];
-        if (!_themed && !_system)
-            return purple;
-        return _shiftUntil(_themed ? palette.tertiary ?? purple : _sysAccent, text, c => _minContrast(c, grounds) >= 3.0 && difference(c, accentNow) >= focusDistance, grounds, 3.0);
+        const start = _themed ? palette.tertiary ?? purple : _system ? _sysAccent : purple;
+        return _shiftUntil(start, text, c => _minContrast(c, grounds) >= 3.0 && difference(c, accentNow) >= focusDistance && difference(c, focusNow) >= focusDistance, grounds, 3.0);
     }
 
     // The status colors keep their meaning: danger is red, success green, warning amber. A palette

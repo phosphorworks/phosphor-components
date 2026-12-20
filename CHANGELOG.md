@@ -13,9 +13,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
 ### Added
 
 - `Theme.focusStop` selects the stop of the spectrum that shows focus. The default, -1, follows the theme.
-- `Theme.target` is the color of a second selection, such as a drop target. It is purple, the tertiary role of a
-  palette, or the system accent moved toward the text. It keeps 3:1 on the surface and the card and stays apart
-  from the accent.
+- `Theme.target` is the color of a second selection, such as a drop target. It starts from the tertiary role of a
+  palette, the system accent or the brand purple. It keeps 3:1 on the surface and the card and stays apart from the
+  accent and from the focus.
 - `Theme.difference()` gives the distance of two colors in OKLab.
 - `Theme.backdropLuminance` is the mean luminance of the wallpaper behind the glass. `Theme.shellSurface` and
   `Theme.glassSurface()` then move the lightness of the glass, or make it more opaque, so that text keeps its
@@ -28,8 +28,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
 
 - The brand is a part of the theme. With a palette, the focus is the secondary role of the palette, the spectrum is
   its primary, secondary, tertiary and key color, and danger, success and warning turn toward its primary. The focus
-  keeps 3:1 on its grounds and stays apart from the accent and from the red of danger, also for a stop that
-  `Theme.focusStop` chooses. A palette decides the focus also in the system scheme. A status color keeps 4.5:1 on the
+  keeps 3:1 on its grounds and stays apart from the accent and from the red of danger in every scheme, also for a
+  stop that `Theme.focusStop` chooses. The red is the danger of the palette when it has one. A palette decides the
+  focus also in the system scheme. A status color keeps 4.5:1 on the
   surface and the card.
   With no palette, the brand colors stay.
 - A palette maps each ground to a role for each mode, so that each ground in front is lighter. In the dark mode the

@@ -37,9 +37,11 @@ The Foundations stories of the design-language repository contain the full guide
   of them: the focus is its secondary role, the spectrum its primary, secondary, tertiary and key color, and the
   status colors turn toward its primary. `SwatchPicker` is the one exception, because the brand colors are its
   content.
-- **A derived color keeps its contrast.** The focus keeps 3 to 1 on the desktop, the surface, the card and the
-  field, and a distance of `Theme.focusDistance` from the accent and from the red of danger. The target keeps 3 to 1
-  on the surface and the card and the same distance from the accent. A status color keeps 4.5 to 1 on the surface
+- **A derived color keeps its contrast.** In every scheme, the focus keeps 3 to 1 on the desktop, the surface, the
+  card and the field, and a distance of `Theme.focusDistance` from the accent and from the red of danger
+  (`palette.danger`, else the error role, else rose). The target starts from the tertiary role, the system accent or
+  purple. It keeps 3 to 1 on the surface and the card, and the same distance from the accent and from the focus.
+  A color that fails moves its tone toward the text. A status color keeps 4.5 to 1 on the surface
   and the card, and a distance of `Theme.statusDistance` from the accent and the focus. A test with real matugen
   palettes (`test_theme`) checks these bounds and the order of the grounds.
 - **An accent fill uses `Theme.ink`.** When a small control is on, its fill is the accent. The current row of a

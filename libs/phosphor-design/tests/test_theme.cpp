@@ -169,6 +169,7 @@ Window {
 
     property string scheme: "dark"
     property int focusStop: -1
+    property string accentName: "blue"
     property real backdropLuminance: -1
     property var paletteOverrides: ({})
 
@@ -191,6 +192,11 @@ Window {
         target: Theme
         property: "focusStop"
         value: win.focusStop
+    }
+    Binding {
+        target: Theme
+        property: "accentName"
+        value: win.accentName
     }
 
     readonly property bool isDark: Theme.dark
@@ -287,7 +293,8 @@ private Q_SLOTS:
         QCOMPARE(s.value("sidebar").value<QColor>(), QColor(QStringLiteral("#232629")));
         QCOMPARE(s.value("field").value<QColor>(), QColor(QStringLiteral("#31363B")));
         QCOMPARE(s.value("accent").value<QColor>(), QColor(QStringLiteral("#3DAEE9")));
-        QCOMPARE(s.value("focus").value<QColor>(), QColor(QStringLiteral("#3DAEE9")));
+        // The system highlight is also the accent: the focus moves apart.
+        QVERIFY(difference(s.value("focus").value<QColor>(), s.value("accent").value<QColor>()) >= 0.05);
         QCOMPARE(s.value("text").value<QColor>(), QColor(QStringLiteral("#EFF0F1")));
         QCOMPARE(s.value("ink").value<QColor>(), QColor(QStringLiteral("#0B0E11")));
         // Status colors and modal shade keep the dark scheme defaults.
@@ -481,6 +488,37 @@ private Q_SLOTS:
         QCOMPARE(s.value("stop0").value<QColor>(), QColor(QStringLiteral("#22D3EE")));
     }
 
+    // Focus, selection and a drop target look different in the brand theme
+    // too, whatever accent the user chooses.
+    void theBrandKeepsFocusAccentAndTargetApart()
+    {
+        QmlScene s;
+        QVERIFY(s.load(kScene));
+        for (const QString& scheme : {QStringLiteral("dark"), QStringLiteral("light")}) {
+            s.window()->setProperty("scheme", scheme);
+            for (const QString& accentName :
+                 {QStringLiteral("blue"), QStringLiteral("cyan"), QStringLiteral("purple"), QStringLiteral("rose")}) {
+                s.window()->setProperty("accentName", accentName);
+                for (int stop = -1; stop < 4; ++stop) {
+                    s.window()->setProperty("focusStop", stop);
+                    const QString where = scheme + u' ' + accentName + u' ' + QString::number(stop);
+                    const QColor accent = s.value("accent").value<QColor>();
+                    const QColor focus = s.value("focus").value<QColor>();
+                    const QColor target = s.value("target").value<QColor>();
+                    QVERIFY2(difference(focus, accent) >= 0.05, qPrintable(where));
+                    QVERIFY2(difference(target, accent) >= 0.05, qPrintable(where));
+                    QVERIFY2(difference(target, focus) >= 0.05, qPrintable(where));
+                    QVERIFY2(difference(focus, s.value("danger").value<QColor>()) >= 0.05, qPrintable(where));
+                    for (const char* ground : {"surface", "card"})
+                        QVERIFY2(contrast(target, s.value(ground).value<QColor>()) >= 3.0, qPrintable(where));
+                }
+            }
+        }
+        s.window()->setProperty("accentName", QStringLiteral("blue"));
+        s.window()->setProperty("focusStop", -1);
+        s.window()->setProperty("scheme", QStringLiteral("dark"));
+    }
+
     void focusStopSelectsAStopOfTheSpectrum()
     {
         QmlScene s;
@@ -502,7 +540,17 @@ private Q_SLOTS:
             QVERIFY2(difference(focus, s.value("accent").value<QColor>()) >= 0.05, qPrintable(QString::number(stop)));
             for (const char* ground : {"desktop", "surface", "card", "field"})
                 QVERIFY2(contrast(focus, s.value(ground).value<QColor>()) >= 3.0, ground);
+            // The target, the tertiary role, stays apart from a focus on the
+            // tertiary stop.
+            QVERIFY2(difference(s.value("target").value<QColor>(), focus) >= 0.05, qPrintable(QString::number(stop)));
         }
+        // A danger of the palette is the red that the focus keeps apart from.
+        s.window()->setProperty("focusStop", 2);
+        QVariantMap red = palette;
+        red[QStringLiteral("danger")] = s.value("stop2").value<QColor>().name();
+        s.window()->setProperty("paletteOverrides", red);
+        QVERIFY(difference(s.value("focus").value<QColor>(), s.value("stop2").value<QColor>()) >= 0.05);
+        s.window()->setProperty("paletteOverrides", palette);
         s.window()->setProperty("focusStop", 2);
         QCOMPARE(s.value("focus").value<QColor>(), s.value("stop2").value<QColor>());
     }
