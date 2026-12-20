@@ -4,8 +4,9 @@
 import QtQuick
 import QtQuick.Templates as T
 
-// Selects one of the four brand colors as the accent. The chosen swatch changes from a circle to a
-// rounded square.
+// Selects one of the four brand colors as the accent (Theme.accentName). The brand colors are the
+// content here, so the swatches read them by name. A palette gives the accent itself, so show this
+// picker only for the built-in theme. The chosen swatch changes from a circle to a rounded square.
 Row {
     id: root
 

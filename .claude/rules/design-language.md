@@ -28,9 +28,19 @@ The Foundations stories of the design-language repository contain the full guide
 `Phosphor.Design` or `Phosphor.Style` against these rules.
 
 - **Color shows a state.** A surface is dark and does not move. Use color only for focus, selection, activity or
-  an error. The accent is one of the four brand colors. Cyan always shows focus (`FocusRing`, the focused window,
-  a cursor). Rose shows an error, a destructive action or an unread item. Use the spectrum only in `Visualizer`,
-  on the edge of `ShellBody` and in the logos.
+  an error. `Theme.focus` always shows focus (`FocusRing`, the focused window, a cursor). `Theme.danger` shows an
+  error, a destructive action or an unread item. `Theme.target` shows a second selection, such as a drop target.
+  Use the spectrum only in `Visualizer`, on the edge of `ShellBody` and in the logos.
+- **The brand is a part of the theme.** A component reads a role, never a brand color by its name
+  (`Theme.cyan`, `blue`, `purple`, `rose`, `green`, `amber`). With no palette the roles are the brand: the accent
+  is one of the four brand colors, the focus is cyan and the spectrum is the brand spectrum. A palette replaces all
+  of them: the focus is its secondary role, the spectrum its primary, secondary, tertiary and key color, and the
+  status colors turn toward its primary. `SwatchPicker` is the one exception, because the brand colors are its
+  content.
+- **A derived color keeps its contrast.** The focus keeps 3 to 1 on the desktop, the surface, the card and the
+  field, and a distance of `Theme.focusDistance` from the accent. A status color keeps 4.5 to 1 on the surface and
+  the card, and a distance of `Theme.statusDistance` from the accent and the focus. A test with real matugen
+  palettes (`test_theme`) checks these bounds and the order of the grounds.
 - **An accent fill uses `Theme.ink`.** When a small control is on, its fill is the accent. The current row of a
   list has the `Theme.selected` tint and keeps `Theme.text`.
 - **Space is one ramp.** Each gap, inset and margin is a step of `Metrics.spaceRamp`. Use the name when a name
@@ -86,8 +96,9 @@ The Foundations stories of the design-language repository contain the full guide
   repository beside it, its `local` preset loads the files of the checkout, and a saved file shows at once.
 - After a change to the two modules merges here, move the pin there and change the stories in the same pull request.
 - branding: the canonical palette is `palette/phosphor.toml` in phosphorworks/branding. `Theme.qml` holds a copy of
-  its values in `palettes`. Whether a pinned branding release must generate them is not decided. Ask before you
-  change how the tokens relate to that palette.
+  its values in `palettes`. Whether a pinned branding release must generate them is not decided. The brand colors
+  are the built-in theme only: a palette replaces every role (owner decision, "Brand shouldn't be forced. It
+  should be a part of the theme."). Ask before you change that relation.
 - phosphor-shell-libs makes the real shell surfaces and has its own tokens in phosphor-theme. The Paper preset and
   the Ember preset of the storybook are the values of phosphor-theme.
 - phosphor-libs has `PhosphorMotionAnimation`, which installs a spring as a Bézier approximation with a fixed
@@ -97,7 +108,7 @@ The Foundations stories of the design-language repository contain the full guide
 
 | Area | Files |
 | --- | --- |
-| Color tokens | `libs/phosphor-design/qml/Phosphor/Design/Theme.qml`: the two schemes in `palettes`, the roles, the state colors, `contrast()` |
+| Color tokens | `libs/phosphor-design/qml/Phosphor/Design/Theme.qml`: the two schemes in `palettes`, the roles, the colors that a palette derives (focus, target, spectrum, status), `contrast()` and `difference()` |
 | Space, size, shape and type tokens | `Metrics.qml` in that directory: the space ramp, the sizes, the radii, the lines, the type scale |
 | Motion tokens | `Motion.qml` in that directory, and the types `SnapSpring`, `FlowSpring`, `TrailSpring`, `Fade` and `Tint` |
 | Icons | `Icons.qml` in that directory: the icons as path data |

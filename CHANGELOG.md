@@ -10,6 +10,30 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
 
 ## [Unreleased]
 
+### Added
+
+- `Theme.focusStop` selects the stop of the spectrum that shows focus. The default, -1, follows the theme.
+- `Theme.target` is the color of a second selection, such as a drop target. It is purple, or the tertiary role of a
+  palette.
+- `Theme.difference()` gives the distance of two colors in OKLab.
+
+### Changed
+
+- The brand is a part of the theme. With a palette, the focus is the secondary role of the palette, the spectrum is
+  its primary, secondary, tertiary and key color, and danger, success and warning turn toward its primary. The focus
+  keeps 3:1 on its grounds and stays apart from the accent. A status color keeps 4.5:1 on the surface and the card.
+  With no palette, the brand colors stay.
+- A palette maps each ground to a role for each mode, so that each ground in front is lighter. In the dark mode the
+  card is `surface_container_high`, the field `surface_container_highest` and the track `surface_variant`. In the
+  light mode the desktop is `surface_dim`, the surface `surface`, the card `surface_container_lowest` and the field
+  `surface_container`. A palette with a `background` role also sets `Theme.dark`.
+- `PathBar` and `TabStrip` show a drop target in `Theme.target`. The swatches of `ColorPicker` are the spectrum and the
+  status colors of the theme.
+
+### Fixed
+
+- With a matugen palette, a card was darker than its window, and in the light mode each ground was in the wrong order.
+
 ## [0.3.0] - 2026-12-19
 
 ### Added

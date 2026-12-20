@@ -3,8 +3,8 @@
 
 import QtQuick
 
-// An item that the user did not see: a dot, or a number when `count` is above 0. Rose is the color
-// of an unread item. Set `shown` to false and the badge becomes small and goes away.
+// An item that the user did not see: a dot, or a number when `count` is above 0. The danger color
+// shows an unread item. Set `shown` to false and the badge becomes small and goes away.
 Rectangle {
     id: root
 

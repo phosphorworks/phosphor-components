@@ -4,18 +4,109 @@
 // Theme follows the built-in dark and light tables, reads the active Qt
 // platform palette when scheme is "system", keeps WCAG contrast bounds on
 // system palettes, and routes status and state roles through Theme.palette.
+// With a matugen palette, the focus, the spectrum, the drop target and the
+// status colors follow the palette, and the grounds keep their order.
 
 #include "QmlScene.h"
 
 #include <QColor>
+#include <QFile>
 #include <QGuiApplication>
+#include <QJsonDocument>
+#include <QJsonObject>
 #include <QPalette>
 #include <QStyleHints>
 #include <QtQml/QQmlExtensionPlugin>
 
+#include <array>
+#include <cmath>
+#include <numbers>
+
 Q_IMPORT_QML_PLUGIN(Phosphor_DesignPlugin)
 
 namespace {
+
+// The WCAG relative luminance and contrast ratio, as Theme.contrast() measures
+// them, computed here on their own so that the test does not trust Theme.
+double channel(double v)
+{
+    return v <= 0.03928 ? v / 12.92 : std::pow((v + 0.055) / 1.055, 2.4);
+}
+
+double luminance(const QColor& c)
+{
+    return 0.2126 * channel(c.redF()) + 0.7152 * channel(c.greenF()) + 0.0722 * channel(c.blueF());
+}
+
+double contrast(const QColor& a, const QColor& b)
+{
+    const double la = luminance(a);
+    const double lb = luminance(b);
+    return (std::max(la, lb) + 0.05) / (std::min(la, lb) + 0.05);
+}
+
+// OKLab, for the distance between two colors and the hue of a color.
+std::array<double, 3> oklab(const QColor& c)
+{
+    const auto lin = [](double v) {
+        return v <= 0.04045 ? v / 12.92 : std::pow((v + 0.055) / 1.055, 2.4);
+    };
+    const double r = lin(c.redF());
+    const double g = lin(c.greenF());
+    const double b = lin(c.blueF());
+    const double l = std::cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
+    const double m = std::cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b);
+    const double s = std::cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
+    return {0.2104542553 * l + 0.7936177850 * m - 0.0040720468 * s,
+            1.9779984951 * l - 2.4285922050 * m + 0.4505937099 * s,
+            0.0259040371 * l + 0.7827717662 * m - 0.8086757660 * s};
+}
+
+double difference(const QColor& a, const QColor& b)
+{
+    const auto x = oklab(a);
+    const auto y = oklab(b);
+    return std::hypot(x[0] - y[0], x[1] - y[1], x[2] - y[2]);
+}
+
+// The OKLCH hue in degrees, 0 to 360.
+double hue(const QColor& c)
+{
+    const auto x = oklab(c);
+    const double h = std::atan2(x[2], x[1]) * 180.0 / std::numbers::pi;
+    return h < 0 ? h + 360.0 : h;
+}
+
+double hueDistance(double a, double b)
+{
+    const double d = std::fmod(std::abs(a - b), 360.0);
+    return d > 180.0 ? 360.0 - d : d;
+}
+
+// Real matugen 4.2 palettes, one flat role table for each mode. The command was
+// `matugen image FILE --json hex --prefer saturation` (the command of the
+// shell), and `-t scheme-monochrome` for "monochrome". The wallpapers: teal
+// and pale are cyan pictures, red, yellow and green have a key color in the
+// band of a status color, navy is a dark picture.
+QJsonObject matugenPalettes()
+{
+    QFile file(QStringLiteral(PHOSPHOR_DESIGN_TEST_DATA "/matugen-palettes.json"));
+    if (!file.open(QIODevice::ReadOnly)) {
+        qWarning() << "cannot read" << file.fileName();
+        return {};
+    }
+    return QJsonDocument::fromJson(file.readAll()).object();
+}
+
+QVariantMap matugenPalette(const QString& name, const QString& mode)
+{
+    return matugenPalettes().value(name).toObject().value(mode).toObject().toVariantMap();
+}
+
+QColor role(const QVariantMap& palette, const char* name)
+{
+    return QColor(palette.value(QString::fromLatin1(name)).toString());
+}
 
 QPalette makeDarkPalette()
 {
@@ -76,6 +167,7 @@ Window {
     height: 120
 
     property string scheme: "dark"
+    property int focusStop: -1
     property var paletteOverrides: ({})
 
     Binding {
@@ -87,6 +179,11 @@ Window {
         target: Theme
         property: "palette"
         value: win.paletteOverrides
+    }
+    Binding {
+        target: Theme
+        property: "focusStop"
+        value: win.focusStop
     }
 
     readonly property bool isDark: Theme.dark
@@ -107,6 +204,12 @@ Window {
     readonly property color danger: Theme.danger
     readonly property color success: Theme.success
     readonly property color warning: Theme.warning
+    readonly property color target: Theme.target
+    readonly property color stop0: Theme.spectrum[0]
+    readonly property color stop1: Theme.spectrum[1]
+    readonly property color stop2: Theme.spectrum[2]
+    readonly property color stop3: Theme.spectrum[3]
+    readonly property real focusFromAccent: Theme.difference(Theme.focus, Theme.accent)
 
     readonly property real textOnSurface: Theme.contrast(Theme.text, Theme.surface)
     readonly property real textOnCard: Theme.contrast(Theme.text, Theme.card)
@@ -319,6 +422,198 @@ private Q_SLOTS:
         s.window()->setProperty("paletteOverrides", QVariantMap{});
         s.window()->setProperty("scheme", QStringLiteral("dark"));
         QCOMPARE(s.value("danger").value<QColor>(), QColor(QStringLiteral("#F43F5E")));
+    }
+    void builtInThemeKeepsTheBrand()
+    {
+        QmlScene s;
+        QVERIFY(s.load(kScene));
+        // With no palette, focus is the brand cyan, the spectrum is the brand
+        // and a drop target is purple, in the two schemes.
+        QCOMPARE(s.value("focus").value<QColor>(), QColor(QStringLiteral("#22D3EE")));
+        QCOMPARE(s.value("target").value<QColor>(), QColor(QStringLiteral("#A855F7")));
+        QCOMPARE(s.value("stop0").value<QColor>(), QColor(QStringLiteral("#22D3EE")));
+        QCOMPARE(s.value("stop1").value<QColor>(), QColor(QStringLiteral("#3B82F6")));
+        QCOMPARE(s.value("stop2").value<QColor>(), QColor(QStringLiteral("#A855F7")));
+        QCOMPARE(s.value("stop3").value<QColor>(), QColor(QStringLiteral("#F43F5E")));
+        QCOMPARE(s.value("success").value<QColor>(), QColor(QStringLiteral("#34D399")));
+        QCOMPARE(s.value("warning").value<QColor>(), QColor(QStringLiteral("#FBBF24")));
+
+        s.window()->setProperty("scheme", QStringLiteral("light"));
+        QCOMPARE(s.value("focus").value<QColor>(), QColor(QStringLiteral("#0E7490")));
+        QCOMPARE(s.value("target").value<QColor>(), QColor(QStringLiteral("#9333EA")));
+        QCOMPARE(s.value("stop0").value<QColor>(), QColor(QStringLiteral("#22D3EE")));
+    }
+
+    void focusStopSelectsAStopOfTheSpectrum()
+    {
+        QmlScene s;
+        QVERIFY(s.load(kScene));
+        s.window()->setProperty("focusStop", 3);
+        QCOMPARE(s.value("focus").value<QColor>(), QColor(QStringLiteral("#F43F5E")));
+        s.window()->setProperty("focusStop", 0);
+        QCOMPARE(s.value("focus").value<QColor>(), QColor(QStringLiteral("#22D3EE")));
+
+        // With a palette, the stop is a stop of the palette spectrum, with 3
+        // to 1 on the grounds of the palette.
+        const QVariantMap palette = matugenPalette(QStringLiteral("teal"), QStringLiteral("light"));
+        s.window()->setProperty("paletteOverrides", palette);
+        s.window()->setProperty("focusStop", 2);
+        const QColor focus = s.value("focus").value<QColor>();
+        QCOMPARE(focus, s.value("stop2").value<QColor>());
+        for (const char* ground : {"desktop", "surface", "card", "field"})
+            QVERIFY2(contrast(focus, s.value(ground).value<QColor>()) >= 3.0, ground);
+    }
+
+    void matugenPaletteRoles_data()
+    {
+        QTest::addColumn<QString>("name");
+        QTest::addColumn<QString>("mode");
+        for (const QString& name : matugenPalettes().keys()) {
+            for (const QString& mode : {QStringLiteral("dark"), QStringLiteral("light")})
+                QTest::addRow("%s-%s", qPrintable(name), qPrintable(mode)) << name << mode;
+        }
+    }
+
+    void matugenPaletteRoles()
+    {
+        QFETCH(QString, name);
+        QFETCH(QString, mode);
+        const QVariantMap palette = matugenPalette(name, mode);
+        QVERIFY(!palette.isEmpty());
+
+        QmlScene s;
+        QVERIFY(s.load(kScene));
+        // The scheme is the other one on purpose: the palette decides.
+        s.window()->setProperty("scheme",
+                                mode == QLatin1String("dark") ? QStringLiteral("light") : QStringLiteral("dark"));
+        s.window()->setProperty("paletteOverrides", palette);
+        QCOMPARE(s.value("isDark").toBool(), mode == QLatin1String("dark"));
+
+        const auto c = [&s](const char* name) {
+            return s.value(name).value<QColor>();
+        };
+        const QColor accent = c("accent");
+        QCOMPARE(accent, role(palette, "primary"));
+        QCOMPARE(c("text"), role(palette, "on_surface"));
+
+        // Each ground in front is lighter: desktop, sidebar, surface, card.
+        QVERIFY2(luminance(c("desktop")) < luminance(c("sidebar")), "desktop < sidebar");
+        QVERIFY2(luminance(c("sidebar")) < luminance(c("surface")), "sidebar < surface");
+        QVERIFY2(luminance(c("surface")) < luminance(c("card")), "surface < card");
+        // A field and a track differ from the card that they are on.
+        QVERIFY(c("field") != c("card"));
+        QVERIFY(c("track") != c("card"));
+        QVERIFY(c("track") != c("field"));
+        // The text and the accent keep their contrast on the new grounds.
+        for (const char* ground : {"surface", "card", "field"}) {
+            QVERIFY2(contrast(c("text"), c(ground)) >= 4.5, ground);
+            QVERIFY2(contrast(c("muted"), c(ground)) >= 4.5, ground);
+            QVERIFY2(contrast(accent, c(ground)) >= 3.0, ground);
+        }
+
+        // Focus: the secondary role of the palette, or a tone of it, with 3 to
+        // 1 on each ground that it is drawn on, and apart from the accent.
+        const QColor focus = c("focus");
+        for (const char* ground : {"desktop", "surface", "card", "field"})
+            QVERIFY2(contrast(focus, c(ground)) >= 3.0,
+                     qPrintable(
+                         QStringLiteral("focus on %1: %2").arg(QLatin1String(ground)).arg(contrast(focus, c(ground)))));
+        QVERIFY2(difference(focus, accent) >= 0.05, qPrintable(QString::number(difference(focus, accent))));
+        QVERIFY2(std::abs(s.value("focusFromAccent").toDouble() - difference(focus, accent)) < 0.002,
+                 "Theme.difference");
+        const QColor secondary = role(palette, "secondary");
+        if (difference(secondary, accent) >= 0.05 && contrast(secondary, c("desktop")) >= 3.0
+            && contrast(secondary, c("surface")) >= 3.0 && contrast(secondary, c("card")) >= 3.0
+            && contrast(secondary, c("field")) >= 3.0) {
+            QCOMPARE(focus, secondary);
+        } else {
+            QVERIFY(focus != secondary);
+        }
+
+        // A drop target: the tertiary role, 3 to 1 on the surface and the card.
+        QVERIFY(contrast(c("target"), c("surface")) >= 3.0);
+        QVERIFY(contrast(c("target"), c("card")) >= 3.0);
+
+        // The spectrum: primary, secondary, tertiary and the key color, each
+        // 3 to 1 on the surface.
+        const std::array<const char*, 4> stops{"stop0", "stop1", "stop2", "stop3"};
+        for (const char* stop : stops)
+            QVERIFY2(contrast(c(stop), c("surface")) >= 3.0, stop);
+        QCOMPARE(c("stop0"), accent);
+        QCOMPARE(c("stop1"), secondary);
+        QVERIFY(c("stop0") != QColor(QStringLiteral("#22D3EE")));
+
+        // The status colors keep their meaning: a hue near the brand color,
+        // which the palette may move by 15 degrees at most (the band). They are
+        // text, so they keep 4.5 to 1 on the surface and the card. The brand color
+        // is the one of the mode. Danger also
+        // stays apart from the accent.
+        const bool dark = mode == QLatin1String("dark");
+        const struct
+        {
+            const char* role;
+            double brandHue;
+        } statuses[] = {{"danger", hue(QColor(dark ? QStringLiteral("#F43F5E") : QStringLiteral("#E11D48")))},
+                        {"success", hue(QColor(dark ? QStringLiteral("#34D399") : QStringLiteral("#059669")))},
+                        {"warning", hue(QColor(dark ? QStringLiteral("#FBBF24") : QStringLiteral("#B45309")))}};
+        for (const auto& status : statuses) {
+            const QColor value = c(status.role);
+            QVERIFY2(contrast(value, c("surface")) >= 4.5, status.role);
+            QVERIFY2(contrast(value, c("card")) >= 4.5, status.role);
+            QVERIFY2(hueDistance(hue(value), status.brandHue) <= 40.0,
+                     qPrintable(QStringLiteral("%1 hue %2").arg(QLatin1String(status.role)).arg(hue(value))));
+        }
+        QVERIFY2(difference(c("danger"), accent) >= 0.08, qPrintable(QString::number(difference(c("danger"), accent))));
+    }
+
+    void focusMovesAwayFromAnAccentOfTheSameColor()
+    {
+        QmlScene s;
+        QVERIFY(s.load(kScene));
+        // A palette whose secondary is its primary: the focus must still differ.
+        QVariantMap palette = matugenPalette(QStringLiteral("navy"), QStringLiteral("dark"));
+        palette.insert(QStringLiteral("secondary"), palette.value(QStringLiteral("primary")));
+        s.window()->setProperty("paletteOverrides", palette);
+        const QColor focus = s.value("focus").value<QColor>();
+        QVERIFY2(difference(focus, s.value("accent").value<QColor>()) >= 0.05, qPrintable(focus.name()));
+        QVERIFY(contrast(focus, s.value("surface").value<QColor>()) >= 3.0);
+    }
+
+    void focusMovesForContrast()
+    {
+        QmlScene s;
+        QVERIFY(s.load(kScene));
+        // A secondary with the color of the card has no contrast at all.
+        QVariantMap palette = matugenPalette(QStringLiteral("teal"), QStringLiteral("light"));
+        palette.insert(QStringLiteral("secondary"), palette.value(QStringLiteral("surface_container_lowest")));
+        s.window()->setProperty("paletteOverrides", palette);
+        const QColor focus = s.value("focus").value<QColor>();
+        for (const char* ground : {"desktop", "surface", "card", "field"})
+            QVERIFY2(contrast(focus, s.value(ground).value<QColor>()) >= 3.0, ground);
+    }
+
+    void dangerLeavesAnAccentOfTheSameRed()
+    {
+        QmlScene s;
+        QVERIFY(s.load(kScene));
+        // In the red palette, matugen gives error the color of primary.
+        const QVariantMap palette = matugenPalette(QStringLiteral("red"), QStringLiteral("dark"));
+        QVERIFY(difference(role(palette, "error"), role(palette, "primary")) < 0.01);
+        s.window()->setProperty("paletteOverrides", palette);
+        QVERIFY(difference(s.value("danger").value<QColor>(), s.value("accent").value<QColor>()) >= 0.08);
+    }
+
+    void paletteBrandStopsWin()
+    {
+        QmlScene s;
+        QVERIFY(s.load(kScene));
+        QVariantMap palette = matugenPalette(QStringLiteral("teal"), QStringLiteral("dark"));
+        palette.insert(QStringLiteral("brand_stop_0"), QStringLiteral("#E8C988"));
+        palette.insert(QStringLiteral("brand_stop_3"), QStringLiteral("#D27B83"));
+        s.window()->setProperty("paletteOverrides", palette);
+        QCOMPARE(s.value("stop0").value<QColor>(), QColor(QStringLiteral("#E8C988")));
+        QCOMPARE(s.value("stop1").value<QColor>(), role(palette, "secondary"));
+        QCOMPARE(s.value("stop3").value<QColor>(), QColor(QStringLiteral("#D27B83")));
     }
 };
 

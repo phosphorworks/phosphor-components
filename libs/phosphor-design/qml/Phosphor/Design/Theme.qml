@@ -9,23 +9,30 @@ import QtQuick
 //
 // A component reads the roles below and does not contain a color value. The values are in
 // `palettes`, one table for each scheme, or read from the active Qt platform palette when
-// `scheme` is "system". Thus the guide can show each scheme, and a component does not know its
-// scheme. The brand colors are the colors in branding/palette/phosphor.toml.
+// `scheme` is "system", or from `palette`, the roles of a theme. Thus the guide can show each
+// scheme, and a component does not know its scheme. The brand colors are the colors in
+// branding/palette/phosphor.toml. The brand is the built-in theme: with a palette, every role
+// follows the palette, the focus and the spectrum included.
 QtObject {
     id: theme
 
     // ── Inputs: an app or a settings page writes these ──────────────────────
     property string scheme: "dark" // "dark", "light" or "system"
     property string accentName: "blue" // "blue", "cyan", "purple" or "rose"
+    // The stop of `spectrum` that shows focus, 0 to 3, or -1 to follow the theme: the brand cyan
+    // with no palette, the secondary role of a palette.
+    property int focusStop: -1
     property bool glow: true
     // The material of the shell: "solid", or "glass". Glass lets a small part of the desktop show
     // through the bar and its panels. The compositor adds the blur. A window of an app is solid.
     property string material: "glass"
 
-    // A palette with the role names of matugen (background, surface, primary, on_surface) or
-    // Theme state and status names (focus, danger, success, warning, line, hover, shade). A role
-    // in this palette replaces the scheme value. A wallpaper palette or a platform bridge reaches
-    // each component in this way. The default is empty.
+    // A palette with the role names of matugen (background, surface_container, primary,
+    // secondary, tertiary, error, on_surface, source_color) or Theme names (focus, target,
+    // danger, success, warning, line, hover, shade, brand_stop_0 to brand_stop_3). A Theme name
+    // replaces the role as it is. A wallpaper palette or a platform bridge reaches each component
+    // in this way. With the background role, the palette also decides `dark`. The default is
+    // empty: the brand theme.
     property var palette: ({})
 
     readonly property SystemPalette _sys: SystemPalette {
@@ -33,7 +40,12 @@ QtObject {
     }
     readonly property bool _system: scheme === "system"
 
+    // A palette with roles: the accent, the focus, the spectrum and the status colors follow it.
+    readonly property bool _themed: palette.primary !== undefined
+
     readonly property bool dark: {
+        if (palette.background !== undefined)
+            return _luminance(palette.background) < 0.5;
         if (scheme === "light")
             return false;
         if (_system) {
@@ -126,7 +138,9 @@ QtObject {
         return contrast(white, _sysAccent) >= contrast(black, _sysAccent) ? white : black;
     }
 
-    // ── Light: the four brand stops, and two that only ever mean a result ───
+    // ── The brand colors ────────────────────────────────────────────────────
+    // A component does not read these: it reads a role. They are the values of the built-in
+    // theme, and the content of a page that shows the brand.
     readonly property color cyan: _now.cyan
     readonly property color blue: _now.blue
     readonly property color purple: _now.purple
@@ -134,19 +148,32 @@ QtObject {
     readonly property color green: _now.green
     readonly property color amber: _now.amber
 
-    // The spectrum is the brand and does not show a state. Use it only on the edge of the shell
-    // body and in the logos. It is the same in the two schemes.
-    readonly property list<color> spectrum: [_role("brand_stop_0", "#22D3EE"), _role("brand_stop_1", "#3B82F6"), _role("brand_stop_2", "#A855F7"), _role("brand_stop_3", "#F43F5E")]
+    // The spectrum does not show a state. Use it only on the edge of the shell body, in the
+    // visualizer and in the logos. With no palette it is the brand, the same in the two schemes.
+    // A palette gives primary, secondary, tertiary and the key color (source_color), each with 3
+    // to 1 on the surface. brand_stop_0 to brand_stop_3 in the palette replace a stop as it is.
+    readonly property var _brandStops: ["#22D3EE", "#3B82F6", "#A855F7", "#F43F5E"]
+    readonly property list<color> spectrum: {
+        const from = _themed ? [palette.primary, palette.secondary ?? palette.primary, palette.tertiary ?? palette.primary, palette.source_color ?? palette.primary] : null;
+        const stops = [];
+        for (let i = 0; i < 4; ++i) {
+            const own = palette["brand_stop_" + i];
+            stops.push(own !== undefined ? own : from ? _ensureContrast(from[i], [surface], 3.0, text) : _brandStops[i]);
+        }
+        return stops;
+    }
 
     // ── Grounds, from the back forward ──────────────────────────────────────
-    readonly property color desktop: _role("background", _system ? _sysDesktop : _now.desktop) // behind everything
-    readonly property color sidebar: _role("surface_container_low", _system ? _sysSidebar : _now.sidebar) // navigation columns
-    readonly property color surface: _role("surface_container", _system ? _sysSurface : _now.surface) // windows
+    // Each ground in front is lighter. Matugen makes a container darker in the light mode, so a
+    // palette gives each ground a role for each mode.
+    readonly property color desktop: _ground(["background"], ["surface_dim", "background"], _system ? _sysDesktop : _now.desktop) // behind everything
+    readonly property color sidebar: _ground(["surface_container_low"], ["surface_container_low"], _system ? _sysSidebar : _now.sidebar) // navigation columns
+    readonly property color surface: _ground(["surface_container"], ["surface", "background"], _system ? _sysSurface : _now.surface) // windows
     readonly property real glassOpacity: 0.93
     readonly property color shellSurface: tint(surface, material === "glass" ? glassOpacity : 1) // the shell body, panels
-    readonly property color card: _role("surface", _system ? _sysCard : _now.card) // a group of rows on a window
-    readonly property color field: _role("surface_container_high", _system ? _sysField : _now.field) // fields, resting buttons
-    readonly property color track: _role("surface_container_highest", _system ? _sysTrack : _now.track) // the unlit part of a control
+    readonly property color card: _ground(["surface_container_high"], ["surface_container_lowest"], _system ? _sysCard : _now.card) // a group of rows on a window
+    readonly property color field: _ground(["surface_container_highest"], ["surface_container"], _system ? _sysField : _now.field) // fields, resting buttons
+    readonly property color track: _ground(["surface_variant", "surface_bright"], ["surface_variant", "surface_container_highest"], _system ? _sysTrack : _now.track) // the unlit part of a control
 
     // ── Roles ───────────────────────────────────────────────────────────────
     readonly property color accent: _role("primary", _system ? _sysAccent : ({
@@ -155,10 +182,40 @@ QtObject {
             "purple": purple,
             "rose": rose
         })[accentName] ?? blue)
-    readonly property color focus: _role("focus", _system ? _sysFocus : cyan) // keyboard focus, the focused window, the cursor
-    readonly property color danger: _role("danger", rose) // errors, destructive actions, unread
-    readonly property color success: _role("success", green) // a result that went well, and nothing else
-    readonly property color warning: _role("warning", amber) // a state that needs a look: caps lock, low battery
+
+    // Keyboard focus, the focused window, the cursor. A palette gives its secondary role, as
+    // Material does. The focus keeps 3 to 1 on each ground that it is drawn on, and a distance of
+    // `focusDistance` from the accent, so that focus and selection look different. When the
+    // role fails, its tone moves toward the text.
+    readonly property real focusDistance: 0.05
+    readonly property var _focusGrounds: [desktop, surface, card, field]
+    readonly property color focus: {
+        const own = palette.focus;
+        if (own !== undefined)
+            return own;
+        if (focusStop >= 0 && focusStop < 4)
+            return _ensureContrast(spectrum[focusStop], _focusGrounds, 3.0, text);
+        if (_system)
+            return _sysFocus;
+        if (!_themed)
+            return cyan;
+        const accentNow = accent;
+        return _shiftUntil(palette.secondary ?? accentNow, text, c => _minContrast(c, _focusGrounds) >= 3.0 && difference(c, accentNow) >= focusDistance, _focusGrounds, 3.0);
+    }
+
+    // A second selection near the first: a drop target, the other window of a swap. A palette
+    // gives its tertiary role, with 3 to 1 on the surface and the card.
+    readonly property color target: _role("target", _themed ? _ensureContrast(palette.tertiary ?? accent, [surface, card], 3.0, text) : purple)
+
+    // The status colors keep their meaning: danger is red, success green, warning amber. A palette
+    // turns each hue toward its primary, by half the angle and 15 degrees at most, as Material
+    // harmonizes a color. Danger starts from the error role of the palette. A status color is also
+    // text, so it keeps 4.5 to 1 on the surface and the card, and it keeps a distance of
+    // `statusDistance` from the accent and the focus.
+    readonly property real statusDistance: 0.08
+    readonly property color danger: _status("danger", palette.error, rose) // errors, destructive actions, unread
+    readonly property color success: _status("success", undefined, green) // a result that went well, and nothing else
+    readonly property color warning: _status("warning", undefined, amber) // a state that needs a look: caps lock, low battery
 
     readonly property color text: _role("on_surface", _system ? _sysText : _now.text) // names and values
     readonly property color muted: _role("on_surface_variant", _system ? _sysMuted : _now.muted) // secondary values, idle icons
@@ -241,8 +298,127 @@ QtObject {
         return _blend(base, target, hi);
     }
 
+    // The distance of two colors in OKLab: 0 for the same color, about 0.02 for the smallest
+    // difference that a person sees.
+    function difference(a: color, b: color): real {
+        const x = _oklab(a), y = _oklab(b);
+        return Math.sqrt((x[0] - y[0]) ** 2 + (x[1] - y[1]) ** 2 + (x[2] - y[2]) ** 2);
+    }
+
     function _role(name: string, fallback: color): color {
         const value = palette[name];
         return value !== undefined ? value : fallback;
+    }
+
+    function _ground(darkRoles: var, lightRoles: var, fallback: color): color {
+        const names = dark ? darkRoles : lightRoles;
+        for (let i = 0; i < names.length; ++i) {
+            const value = palette[names[i]];
+            if (value !== undefined)
+                return value;
+        }
+        return fallback;
+    }
+
+    function _minContrast(c: color, bgs: var): real {
+        let best = 21;
+        for (let i = 0; i < bgs.length; ++i)
+            best = Math.min(best, contrast(c, bgs[i]));
+        return best;
+    }
+
+    // Moves `fg` toward `toward` until `ok` is true. When `toward` also fails, only the contrast
+    // on `bgs` is kept.
+    function _shiftUntil(fg: color, toward: color, ok: var, bgs: var, minRatio: real): color {
+        const base = _opaque(fg);
+        if (ok(base))
+            return base;
+        if (!ok(_opaque(toward)))
+            return _ensureContrast(base, bgs, minRatio, toward);
+        let lo = 0;
+        let hi = 1;
+        for (let step = 0; step < 12; ++step) {
+            const mid = (lo + hi) * 0.5;
+            if (ok(_blend(base, toward, mid)))
+                hi = mid;
+            else
+                lo = mid;
+        }
+        return _blend(base, toward, hi);
+    }
+
+    function _status(name: string, start: var, brand: color): color {
+        const own = palette[name];
+        if (own !== undefined)
+            return own;
+        if (!_themed)
+            return brand;
+        const grounds = [surface, card];
+        const keys = [accent, focus];
+        const candidates = [_harmonize(start ?? brand, accent, 1), brand, _harmonize(brand, accent, -1)];
+        let best = candidates[0];
+        let bestDistance = -1;
+        for (let i = 0; i < candidates.length; ++i) {
+            const c = _ensureContrast(candidates[i], grounds, 4.5, text);
+            const distance = Math.min(difference(c, keys[0]), difference(c, keys[1]));
+            if (distance >= statusDistance)
+                return c;
+            if (distance > bestDistance) {
+                best = c;
+                bestDistance = distance;
+            }
+        }
+        return best;
+    }
+
+    function _linear(v: real): real {
+        return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+    }
+
+    function _gamma(v: real): real {
+        const x = Math.max(0, Math.min(1, v));
+        return x <= 0.0031308 ? 12.92 * x : 1.055 * Math.pow(x, 1 / 2.4) - 0.055;
+    }
+
+    function _oklab(c: color): var {
+        const r = _linear(c.r), g = _linear(c.g), b = _linear(c.b);
+        const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
+        const m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b);
+        const s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
+        return [0.2104542553 * l + 0.7936177850 * m - 0.0040720468 * s, 1.9779984951 * l - 2.4285922050 * m + 0.4505937099 * s, 0.0259040371 * l + 0.7827717662 * m - 0.8086757660 * s];
+    }
+
+    // An OKLCH color in sRGB. Outside the gamut the chroma becomes smaller until it fits.
+    function _fromOklch(lightness: real, chroma: real, hue: real): color {
+        let c = chroma;
+        for (let step = 0; step < 24; ++step) {
+            const a = c * Math.cos(hue), b = c * Math.sin(hue);
+            const l = Math.pow(lightness + 0.3963377774 * a + 0.2158037573 * b, 3);
+            const m = Math.pow(lightness - 0.1055613458 * a - 0.0638541728 * b, 3);
+            const s = Math.pow(lightness - 0.0894841775 * a - 1.2914855480 * b, 3);
+            const r = 4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s;
+            const g = -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s;
+            const bl = -0.0041960863 * l - 0.7034186147 * m + 1.7076147010 * s;
+            const inside = v => v >= -0.0001 && v <= 1.0001;
+            if ((inside(r) && inside(g) && inside(bl)) || step === 23)
+                return Qt.rgba(_gamma(r), _gamma(g), _gamma(bl), 1);
+            c *= 0.85;
+        }
+        return Qt.rgba(0, 0, 0, 1);
+    }
+
+    // Turns the hue of `c` toward the hue of `key` (`direction` 1) or away from it (-1), by half
+    // the angle and 15 degrees at most. The lightness and the chroma stay.
+    function _harmonize(c: color, key: color, direction: int): color {
+        const x = _oklab(c), k = _oklab(key);
+        const chroma = Math.sqrt(x[1] * x[1] + x[2] * x[2]);
+        const hue = Math.atan2(x[2], x[1]);
+        let delta = Math.atan2(k[2], k[1]) - hue;
+        while (delta > Math.PI)
+            delta -= 2 * Math.PI;
+        while (delta < -Math.PI)
+            delta += 2 * Math.PI;
+        const turn = direction * Math.sign(delta) * Math.min(Math.abs(delta) / 2, 15 * Math.PI / 180);
+        return _fromOklch(x[0], chroma, hue + turn);
     }
 }

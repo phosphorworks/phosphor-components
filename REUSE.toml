@@ -15,3 +15,9 @@ SPDX-License-Identifier = "CC0-1.0"
 path = ["libs/phosphor-components/translations/*.ts"]
 SPDX-FileCopyrightText = "2026 Phosphor Works Team"
 SPDX-License-Identifier = "LGPL-2.1-or-later"
+
+# The matugen palettes that the theme tests read.
+[[annotations]]
+path = ["libs/phosphor-design/tests/data/*.json"]
+SPDX-FileCopyrightText = "2026 Phosphor Works Team"
+SPDX-License-Identifier = "LGPL-2.1-or-later"

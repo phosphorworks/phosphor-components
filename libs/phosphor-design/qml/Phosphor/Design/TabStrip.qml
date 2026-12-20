@@ -234,8 +234,8 @@ Item {
         width: Metrics.space2
         height: Metrics.controlHeight
         radius: width / 2
-        // A drop target has the color of a second selection, because cyan shows only focus.
-        color: Theme.purple
+        // A drop target has the color of a second selection, because the focus color shows only focus.
+        color: Theme.target
 
         Behavior on x {
             enabled: dropLine.visible
