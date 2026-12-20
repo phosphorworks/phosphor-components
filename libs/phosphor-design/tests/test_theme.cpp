@@ -314,11 +314,14 @@ private Q_SLOTS:
         QVERIFY(s.value("accentOnSurface").toDouble() >= 3.0);
         QVERIFY(s.value("accentOnTrack").toDouble() >= 3.0);
         QVERIFY(s.value("focusOnSurface").toDouble() >= 3.0);
-        // The system scheme has no purple of the brand: the target is the
-        // system accent, moved apart from it.
+        // The target is the purple, turned away from the system accent, not a
+        // tint of the accent.
         const QColor target = s.value("target").value<QColor>();
         QVERIFY(difference(target, s.value("accent").value<QColor>()) >= 0.05);
         QVERIFY(difference(target, QColor(QStringLiteral("#A855F7"))) >= 0.05);
+        // Accent, focus and target are not three tints of one hue.
+        QVERIFY(difference(target, s.value("focus").value<QColor>()) >= 0.1);
+        QVERIFY(difference(target, s.value("accent").value<QColor>()) >= 0.1);
         QVERIFY(contrast(target, s.value("surface").value<QColor>()) >= 3.0);
         QVERIFY(contrast(target, s.value("card").value<QColor>()) >= 3.0);
     }
@@ -471,10 +474,17 @@ private Q_SLOTS:
     {
         QmlScene s;
         QVERIFY(s.load(kScene));
-        // With no palette, focus is the brand cyan, the spectrum is the brand
-        // and a drop target is purple, in the two schemes.
+        // With no palette, focus is the brand cyan and the spectrum is the
+        // brand, in the two schemes. A drop target is the purple, turned away
+        // from the accent.
+        const auto turnedAway = [&s](const QColor& purple) {
+            const QColor accent = s.value("accent").value<QColor>();
+            const QColor target = s.value("target").value<QColor>();
+            return difference(target, accent) > difference(purple, accent) && difference(target, purple) < 0.1
+                && difference(target, s.value("focus").value<QColor>()) >= 0.1;
+        };
         QCOMPARE(s.value("focus").value<QColor>(), QColor(QStringLiteral("#22D3EE")));
-        QCOMPARE(s.value("target").value<QColor>(), QColor(QStringLiteral("#A855F7")));
+        QVERIFY(turnedAway(QColor(QStringLiteral("#A855F7"))));
         QCOMPARE(s.value("stop0").value<QColor>(), QColor(QStringLiteral("#22D3EE")));
         QCOMPARE(s.value("stop1").value<QColor>(), QColor(QStringLiteral("#3B82F6")));
         QCOMPARE(s.value("stop2").value<QColor>(), QColor(QStringLiteral("#A855F7")));
@@ -484,7 +494,7 @@ private Q_SLOTS:
 
         s.window()->setProperty("scheme", QStringLiteral("light"));
         QCOMPARE(s.value("focus").value<QColor>(), QColor(QStringLiteral("#0E7490")));
-        QCOMPARE(s.value("target").value<QColor>(), QColor(QStringLiteral("#9333EA")));
+        QVERIFY(turnedAway(QColor(QStringLiteral("#9333EA"))));
         QCOMPARE(s.value("stop0").value<QColor>(), QColor(QStringLiteral("#22D3EE")));
     }
 
@@ -507,7 +517,7 @@ private Q_SLOTS:
                     const QColor target = s.value("target").value<QColor>();
                     QVERIFY2(difference(focus, accent) >= 0.05, qPrintable(where));
                     QVERIFY2(difference(target, accent) >= 0.05, qPrintable(where));
-                    QVERIFY2(difference(target, focus) >= 0.05, qPrintable(where));
+                    QVERIFY2(difference(target, focus) >= 0.1, qPrintable(where));
                     QVERIFY2(difference(focus, s.value("danger").value<QColor>()) >= 0.05, qPrintable(where));
                     for (const char* ground : {"surface", "card"})
                         QVERIFY2(contrast(target, s.value(ground).value<QColor>()) >= 3.0, qPrintable(where));
@@ -517,6 +527,68 @@ private Q_SLOTS:
         s.window()->setProperty("accentName", QStringLiteral("blue"));
         s.window()->setProperty("focusStop", -1);
         s.window()->setProperty("scheme", QStringLiteral("dark"));
+    }
+
+    // Accent, focus and target are three different hues, not three tints of
+    // one: the system scheme, the brand with two accents and each matugen
+    // palette. The table goes to the log of the test.
+    void accentFocusAndTargetAreThreeColors()
+    {
+        QGuiApplication::styleHints()->setColorScheme(Qt::ColorScheme::Dark);
+        QGuiApplication::setPalette(makeDarkPalette());
+        QmlScene s;
+        QVERIFY(s.load(kScene));
+        const auto check = [&s](const QString& where) {
+            const QColor accent = s.value("accent").value<QColor>();
+            const QColor focus = s.value("focus").value<QColor>();
+            const QColor target = s.value("target").value<QColor>();
+            qInfo().noquote() << where << "accent" << accent.name() << "focus" << focus.name() << "target"
+                              << target.name() << "focus-accent" << QString::number(difference(focus, accent), 'f', 3)
+                              << "target-accent" << QString::number(difference(target, accent), 'f', 3)
+                              << "target-focus" << QString::number(difference(target, focus), 'f', 3);
+            QVERIFY2(difference(focus, accent) >= 0.05, qPrintable(where));
+            QVERIFY2(difference(target, accent) >= 0.05, qPrintable(where));
+            QVERIFY2(difference(target, focus) >= 0.1, qPrintable(where));
+        };
+        s.window()->setProperty("scheme", QStringLiteral("system"));
+        check(QStringLiteral("system breeze-dark"));
+        // Other system accents: two more in the blue band of Breeze, one
+        // near the purple start (the turn is less than 15 degrees there) and
+        // a pink one. Each target stays apart from its own focus.
+        for (const char* accent : {"#2980B9", "#1D99F3", "#9B59B6", "#E93D82"}) {
+            QPalette system = makeDarkPalette();
+            system.setColor(QPalette::Accent, QColor(QString::fromLatin1(accent)));
+            QGuiApplication::setPalette(system);
+            QmlScene other;
+            QVERIFY(other.load(kScene));
+            other.window()->setProperty("scheme", QStringLiteral("system"));
+            const QColor accentColor = other.value("accent").value<QColor>();
+            const QColor focus = other.value("focus").value<QColor>();
+            const QColor target = other.value("target").value<QColor>();
+            const QString where = QStringLiteral("system ") + QString::fromLatin1(accent);
+            qInfo().noquote() << where << "accent" << accentColor.name() << "focus" << focus.name() << "target"
+                              << target.name() << "focus-accent"
+                              << QString::number(difference(focus, accentColor), 'f', 3) << "target-accent"
+                              << QString::number(difference(target, accentColor), 'f', 3) << "target-focus"
+                              << QString::number(difference(target, focus), 'f', 3);
+            QVERIFY2(difference(focus, accentColor) >= 0.05, qPrintable(where));
+            QVERIFY2(difference(target, accentColor) >= 0.05, qPrintable(where));
+            QVERIFY2(difference(target, focus) >= 0.1, qPrintable(where));
+        }
+        QGuiApplication::setPalette(makeDarkPalette());
+        s.window()->setProperty("scheme", QStringLiteral("dark"));
+        for (const QString& accentName : {QStringLiteral("cyan"), QStringLiteral("purple")}) {
+            s.window()->setProperty("accentName", accentName);
+            check(QStringLiteral("brand ") + accentName);
+        }
+        s.window()->setProperty("accentName", QStringLiteral("blue"));
+        const auto palettes = matugenPalettes();
+        for (auto it = palettes.begin(); it != palettes.end(); ++it) {
+            for (const QString& mode : {QStringLiteral("dark"), QStringLiteral("light")}) {
+                s.window()->setProperty("paletteOverrides", matugenPalette(it.key(), mode));
+                check(it.key() + u' ' + mode);
+            }
+        }
     }
 
     void focusStopSelectsAStopOfTheSpectrum()
@@ -542,7 +614,7 @@ private Q_SLOTS:
                 QVERIFY2(contrast(focus, s.value(ground).value<QColor>()) >= 3.0, ground);
             // The target, the tertiary role, stays apart from a focus on the
             // tertiary stop.
-            QVERIFY2(difference(s.value("target").value<QColor>(), focus) >= 0.05, qPrintable(QString::number(stop)));
+            QVERIFY2(difference(s.value("target").value<QColor>(), focus) >= 0.1, qPrintable(QString::number(stop)));
         }
         // A danger of the palette is the red that the focus keeps apart from.
         s.window()->setProperty("focusStop", 2);

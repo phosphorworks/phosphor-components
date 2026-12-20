@@ -14,8 +14,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
 
 - `Theme.focusStop` selects the stop of the spectrum that shows focus. The default, -1, follows the theme.
 - `Theme.target` is the color of a second selection, such as a drop target. It starts from the tertiary role of a
-  palette, the system accent or the brand purple. It keeps 3:1 on the surface and the card and stays apart from the
-  accent and from the focus.
+  palette or from purple, with its hue turned away from the accent. It keeps 3:1 on the surface and the card, a
+  distance from the accent and twice that distance from the focus, so that the three colors are not tints of one hue.
 - `Theme.difference()` gives the distance of two colors in OKLab.
 - `Theme.backdropLuminance` is the mean luminance of the wallpaper behind the glass. `Theme.shellSurface` and
   `Theme.glassSurface()` then move the lightness of the glass, or make it more opaque, so that text keeps its
@@ -39,6 +39,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
   `surface_container`. A palette with a `background` role also sets `Theme.dark`.
 - `PathBar` and `TabStrip` show a drop target in `Theme.target`. The swatches of `ColorPicker` are the spectrum and the
   status colors of the theme.
+- `Metrics.focusOffset` is 4: the focus ring has a gap of 2 px of the ground, so it shows on a control whose fill is
+  the focus color.
 
 ### Fixed
 
