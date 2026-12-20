@@ -10,14 +10,6 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
 
 ## [Unreleased]
 
-### Fixed
-
-- `Phosphor.Design`: `BarChip` guards `parent.verticalCenter` anchors so icon updates and teardown emit no `TypeError`.
-- `Phosphor.Design`: `NavList` and `SearchField` render labels and placeholders as `Text.PlainText` so untrusted
-  strings cannot inject markup.
-- `Phosphor.Design`: `WindowThumb` and `AppStrip` render window titles and app names as `Text.PlainText` so untrusted
-  Wayland strings cannot inject markup.
-
 ### Added
 
 - `FilePicker`: a model-driven file picker for `open`, `save`, `saveFiles` and `folder` modes. It adds scrollable
@@ -25,20 +17,29 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
   grid. It also adds portal choices and `saveFiles` conflict warnings with Replace chips.
 - `phosphor-design` and `phosphor-style` install their static QML modules and plugins with
   `phosphor_install_static_qml_module()` and export `PhosphorDesignConfig.cmake` and `PhosphorStyleConfig.cmake`.
+  The targets are `PhosphorDesign::PhosphorDesignQml` and `PhosphorStyle::PhosphorStyleQml`, also in a build tree.
+- `Theme`: `scheme: "system"` follows the active Qt palette. `dark` follows the color scheme of Qt, or the
+  luminance of the window color when Qt does not give one.
+- `Theme`: in the `system` scheme, the text, muted, ink, accent and focus colors keep a WCAG contrast of 4.5:1 for
+  text and 3:1 for the marks of a control. The status colors and `shade` keep the values of the scheme.
+- `Theme`: a `palette` can also replace `focus`, `danger`, `success`, `warning`, `line`, `hover` and `shade`.
+- The icon set has the icons of the views of a list of items: `viewDetails`, `viewList`, `viewIcons` and
+  `viewThumbnails`. The icon of items in columns is `equalize`.
 - `Palette`: `accessibleName` names the field for a screen reader when the placeholder does not say what the list
   is. The default is the placeholder.
 - `Metrics.sidePanelWidth`: the widest a panel beside a dialog grows.
 - `DialogCard`: `titleStyle: "label"` shows the title as a muted label, as above a field, in place of a heading.
-- `Palette`: `marker` draws a bar in the accent color at the left edge of the current item. The `marks` of an item
-  underline the characters that matched the query, in the accent color.
+- `Palette`: `marker` draws a bar in the accent color at the left edge of the current item. Its width is the new
+  `Metrics.markerWidth`. The `marks` of an item underline the characters that matched the query, in the accent color.
 - `Palette`: an item can have a `tone` (`muted`, `accent`, `success`, `warning` or `danger`), which colors its text.
 - `DialogCard`: a question as an item in a pane, with optional content, a third action at the left and `tools`.
   The accent and Return go to the safe answer. With `defaultAnswer: "reject"`, the safe answer is to refuse.
 - `PushButton`: the button with text of `Phosphor.Design`. The `Button` of `Phosphor.Style` is this button.
 - `MenuItem` of `Phosphor.Style`: `iconName` shows an icon of the set, and `keys` shows the shortcut as keycaps.
   `iconSpace` keeps the space of the icon in an item with no icon.
-- `TaskRow`: one task or file transfer with its level, amount, rate, pause and stop buttons, and the done and failed
-  states. It is a row of a queue, or a card with `card`.
+- `TaskRow`: one task or file transfer with its level, amount, rate, pause and stop buttons, and the `working`,
+  `waiting`, `blocked`, `paused`, `done` and `failed` states. A failed task shows its cause in `detail`. It is a row
+  of a queue, or a card with `card`.
 - `PathList`: a list of paths with a file or folder icon, a chip, the target of a link and a row for the other paths.
 - `WindowRow`: the row of a window below the title bar, with one tab strip or two strips split at `split`, the button
   for a new tab and the controls of the app at the right end.
@@ -59,14 +60,37 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
   during the drag. A tab is at least `Metrics.targetMin` high.
 - The SHARED modules install with phosphor-libs' `phosphor_install_qml_module()`. An app that embeds the libraries
   installs `Phosphor.Components` in its own import directory when it names the module
-  (`phosphor_install_embedded(FOR <program> QML_MODULES Phosphor.Components)`), for a program that loads plugins. The developer
-  install puts the backing library of each module in the libdir.
-- The libraries need Qt 6.11 or newer. The configure stops with an error on Qt 6.10. `QT_MIN_VERSION` is 6.11.0, and
-  each installed CMake package config asks for Qt 6.11.
+  (`phosphor_install_embedded(FOR <program> QML_MODULES Phosphor.Components)`), for a program that loads plugins.
+  The developer install puts the backing library of each module in the libdir.
+- **Breaking:** The libraries need Qt 6.11 or newer. The configure stops with an error on Qt 6.10. `QT_MIN_VERSION`
+  is 6.11.0, and each installed CMake package config asks for Qt 6.11.
 
 ### Removed
 
-- `WindowFrame`: `tools` is removed. The desktop draws the title bar, so the controls of an app go in a `WindowRow`.
+- **Breaking:** `WindowFrame`: `tools` is removed. The desktop draws the title bar, so the controls of an app go in a
+  `WindowRow`.
+
+### Fixed
+
+- `Phosphor.Design`: `BarChip` guards `parent.verticalCenter` anchors so icon updates and teardown emit no `TypeError`.
+- `Phosphor.Design`: `NavList` and `SearchField` render labels and placeholders as `Text.PlainText` so untrusted
+  strings cannot inject markup.
+- `Phosphor.Design`: `WindowThumb` and `AppStrip` render window titles and app names as `Text.PlainText` so untrusted
+  Wayland strings cannot inject markup.
+- `Phosphor.Design`: `NotificationCard`, `BarChip`, `Chip` and `InlineMessage` render their text as `Text.PlainText`
+  so untrusted notification summaries, bodies and labels cannot inject markup.
+- `Palette`: the text and the detail of an item render as plain text. A palette that its owner makes lower than its
+  implicit height ends its list at that height. Before, the list drew over what the owner put below it.
+- `NavList`: when no entry is the current page, the list shows no highlight and `currentItem` is null. Before, the
+  highlight stayed on the last current entry.
+
+## [0.2.2] - 2026-12-13
+
+### Changed
+
+- The components build against phosphor-libs 0.3.2, which adds the `windowTag` window metadata key and
+  `applyQmlRuntimeFixes()`. An app that builds the components and phosphor-engine-libs 0.2.2 then pins one
+  phosphor-libs commit.
 
 ## [0.2.1] - 2026-12-10
 
@@ -106,8 +130,6 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
   `resizeH`, `resizeV`, `rotateCw`, `rotateCcw`, `equalize`, `zoomPane`, `tabNew`, `windowNew`, `detach`, `closeOthers`,
   `closeRight`, `broadcast`, `plug`, `unplug`, `selectAll`, `code`, `clear`, `clearHistory`, `save`, `script`, the
   three sizes of the font, `tag`, `commands`, `package`, `flag`, `activity`, `hourglass` and `error`.
-- The icon set has the icons of the views of a list of items: `viewDetails`, `viewList`, `viewIcons` and
-  `viewThumbnails`. The icon of items in columns is `equalize`.
 - `ColorPicker` in `Phosphor.Design` is the color picker of the apps: a field for saturation and brightness, a bar for
   the hue, a bar for the alpha, the value as text and the brand colors. `ColorButton` opens it next to the button and
   sends `edited`. Set `picker` to false for an app that has a picker of its own.
@@ -173,7 +195,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
 
 The first release. It has 1 library: `phosphor-components`. The tag `v0.1.0` is commit `0f3e7291`, which PlasmaZones pins.
 
-[Unreleased]: https://github.com/phosphorworks/phosphor-components/compare/v0.2.1...HEAD
+[Unreleased]: https://github.com/phosphorworks/phosphor-components/compare/v0.2.2...HEAD
+[0.2.2]: https://github.com/phosphorworks/phosphor-components/compare/v0.2.1...v0.2.2
 [0.2.1]: https://github.com/phosphorworks/phosphor-components/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/phosphorworks/phosphor-components/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/phosphorworks/phosphor-components/releases/tag/v0.1.0
