@@ -58,10 +58,10 @@ set(PHOSPHOR_COMPONENTS_DEPS phosphor-libs)
 # The phosphor-libs commit (LGPL-2.1-or-later, phosphorworks/phosphor-libs)
 # phosphor-components builds against. A commit, not a release, so VERSION is
 # the commit hash.
-set(PHOSPHOR_COMPONENTS_DEP_phosphor-libs_VERSION "c3daf44405ac8ce4dde3d8a79774884e932b0074")
-set(PHOSPHOR_COMPONENTS_DEP_phosphor-libs_URL "${PHOSPHOR_FORGE}/phosphor-libs/archive/c3daf44405ac8ce4dde3d8a79774884e932b0074.tar.gz")
-set(PHOSPHOR_COMPONENTS_DEP_phosphor-libs_FILE "phosphor-libs-c3daf44405ac8ce4dde3d8a79774884e932b0074.tar.gz")
-set(PHOSPHOR_COMPONENTS_DEP_phosphor-libs_SHA256 "316e859f53587954ff2ab30cb265b42957e21c26b61b2ba93fe0861d31212a17")
+set(PHOSPHOR_COMPONENTS_DEP_phosphor-libs_VERSION "33785b0ebfb572354306d01f0dbff4f6752f544f")
+set(PHOSPHOR_COMPONENTS_DEP_phosphor-libs_URL "${PHOSPHOR_FORGE}/phosphor-libs/archive/33785b0ebfb572354306d01f0dbff4f6752f544f.tar.gz")
+set(PHOSPHOR_COMPONENTS_DEP_phosphor-libs_FILE "phosphor-libs-33785b0ebfb572354306d01f0dbff4f6752f544f.tar.gz")
+set(PHOSPHOR_COMPONENTS_DEP_phosphor-libs_SHA256 "7896776b4fb5ede6fe0338a5ad448a0ac88d641a07d911a80df7322c60a5fe9a")
 
 # CPM.cmake itself, the same release phosphor-libs pins, so that tree uses
 # this copy.
