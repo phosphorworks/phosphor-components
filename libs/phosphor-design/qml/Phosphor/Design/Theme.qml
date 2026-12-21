@@ -228,11 +228,13 @@ QtObject {
         return _nearestTone(start, apart, grounds, 3.0);
     }
 
-    // The status colors keep their meaning: danger is red, success green, warning amber. A palette
-    // turns each hue toward its primary, by half the angle and 15 degrees at most, as Material
-    // harmonizes a color. Danger starts from the error role of the palette. A status color is also
-    // text, so it keeps 4.5 to 1 on the surface and the card, and it keeps a distance of
-    // `statusDistance` from the accent and the focus.
+    // The status colors keep their meaning: danger is red, success green, warning amber. A status
+    // color is also text, so each candidate first gets 4.5 to 1 on the surface and the card. A
+    // palette turns the hue toward its primary by half the angle, 15 degrees at most, as Material
+    // harmonizes a color. Danger starts from the error role of the palette. When this color is not
+    // `statusDistance` from the accent and the focus, the brand hue is the next candidate. Then
+    // the brand hue turns away from the accent by the same angle. When no candidate passes, the
+    // candidate farthest from the accent and the focus stays.
     readonly property real statusDistance: 0.08
     readonly property color danger: _status("danger", palette.error, rose) // errors, destructive actions, unread
     readonly property color success: _status("success", undefined, green) // a result that went well, and nothing else

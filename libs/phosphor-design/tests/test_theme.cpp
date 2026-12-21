@@ -90,18 +90,30 @@ double hueDistance(double a, double b)
 
 // Real matugen 4.2 palettes, one flat role table for each mode. The command was
 // `matugen image FILE --json hex --prefer saturation -t scheme-TYPE` (the
-// command of the shell, with each scheme type that it offers). A name is the
-// wallpaper and the type: teal and pale are cyan pictures, red, yellow and
-// green have a key color in the band of a status color, navy is a dark
-// picture. teal-monochrome has a gray primary and a gray secondary.
-QJsonObject matugenPalettes()
+// command of the shell). FILE is a picture of one color, the source color of
+// the palette. A name is the picture and the type. Teal, red, yellow, green and
+// navy each have tonal-spot, content, fidelity, vibrant, expressive, neutral,
+// rainbow and fruit-salad. Teal also has monochrome, and pale has tonal-spot
+// only. Teal and pale are cyan pictures. Red, yellow and green have a key
+// color in the band of a status color. Navy is a dark picture. teal-monochrome
+// has a gray primary and a gray secondary.
+const QJsonObject& matugenPalettes()
 {
-    QFile file(QStringLiteral(PHOSPHOR_DESIGN_TEST_DATA "/matugen-palettes.json"));
-    if (!file.open(QIODevice::ReadOnly)) {
-        qWarning() << "cannot read" << file.fileName();
-        return {};
-    }
-    return QJsonDocument::fromJson(file.readAll()).object();
+    static const QJsonObject palettes = [] {
+        QFile file(QStringLiteral(PHOSPHOR_DESIGN_TEST_DATA "/matugen-palettes.json"));
+        if (!file.open(QIODevice::ReadOnly)) {
+            qWarning() << "cannot read" << file.fileName() << file.errorString();
+            return QJsonObject();
+        }
+        QJsonParseError error;
+        const QJsonDocument document = QJsonDocument::fromJson(file.readAll(), &error);
+        if (error.error != QJsonParseError::NoError) {
+            qWarning() << "cannot parse" << file.fileName() << "at" << error.offset << error.errorString();
+            return QJsonObject();
+        }
+        return document.object();
+    }();
+    return palettes;
 }
 
 QVariantMap matugenPalette(const QString& name, const QString& mode)
@@ -259,6 +271,7 @@ private Q_SLOTS:
     {
         m_savedPalette = QGuiApplication::palette();
         m_savedColorScheme = QGuiApplication::styleHints()->colorScheme();
+        QVERIFY2(!matugenPalettes().isEmpty(), "the matugen palettes do not load");
     }
 
     void cleanup()
@@ -600,9 +613,9 @@ private Q_SLOTS:
             check(s, QStringLiteral("brand ") + accentName);
         }
         s.window()->setProperty("accentName", QStringLiteral("blue"));
-        const auto palettes = matugenPalettes();
+        const QJsonObject& palettes = matugenPalettes();
         // A data file that does not load must not pass with no checks.
-        QCOMPARE(palettes.size(), 27);
+        QCOMPARE(palettes.size(), 42);
         for (auto it = palettes.begin(); it != palettes.end(); ++it) {
             for (const QString& mode : {QStringLiteral("dark"), QStringLiteral("light")}) {
                 s.window()->setProperty("paletteOverrides", matugenPalette(it.key(), mode));
