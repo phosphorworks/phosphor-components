@@ -15,7 +15,9 @@ Row {
 
     signal picked(string value)
 
-    spacing: Metrics.space8
+    // The focus ring stands two focus offsets outside a swatch, and the ring of the selection one.
+    // This gap keeps the two rings of neighbor swatches apart.
+    spacing: Metrics.space16
 
     Repeater {
         model: root._stops
@@ -44,6 +46,8 @@ Row {
             }
 
             background: Rectangle {
+                id: face
+
                 radius: swatch.on ? 8 : 13
                 color: swatch.modelData[1]
 
@@ -51,14 +55,29 @@ Row {
                     SnapSpring {}
                 }
 
-                Rectangle {
+                // The ring of the selection, in the text color, with a gap of the ground. The focus
+                // ring stands outside the place of this ring, also on a swatch that is not chosen. So
+                // selection and keyboard focus show apart, and the focus ring does not move when the
+                // selection changes.
+                Item {
                     anchors.fill: parent
-                    anchors.margins: -4
-                    radius: parent.radius + 4
-                    color: "transparent"
-                    border.width: 2
-                    border.color: swatch.modelData[1]
-                    visible: swatch.on || swatch.visualFocus
+                    anchors.margins: -Metrics.focusOffset
+
+                    Rectangle {
+                        id: chosen
+
+                        anchors.fill: parent
+                        radius: face.radius + Metrics.focusOffset
+                        color: "transparent"
+                        border.width: Metrics.focusWidth
+                        border.color: Theme.text
+                        visible: swatch.on
+                    }
+
+                    FocusRing {
+                        target: swatch
+                        around: chosen.radius
+                    }
                 }
             }
         }

@@ -14,29 +14,40 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
 
 - `Theme.focusStop` selects the stop of the spectrum that shows focus. The default, -1, follows the theme.
 - `Theme.target` is the color of a second selection, such as a drop target. It starts from the tertiary role of a
-  palette or from purple, with its hue turned away from the accent: by half the angle and 15 degrees at most, or by
-  30 degrees when the two hues are less than 30 degrees apart. It keeps 3:1 on the surface and the card, a distance
+  palette, or from purple. Its hue turns away from the accent by half the angle, 15 degrees at most. When the two hues
+  are less than 30 degrees apart, it turns 30 degrees. It keeps 3:1 on the surface and the card. It keeps a distance
   from the accent and twice that distance from the focus, so that the three colors are not tints of one hue.
 - `Theme.difference()` gives the distance of two colors in OKLab.
+- `LayoutCard.cursor` shows the card of the arrow keys with `FocusRing` outside the card, when a parent moves the cursor
+  and the card does not have the keyboard focus. Hover keeps `Theme.hover`, and the chosen layout (`selected`) keeps
+  the selected tint and an edge of the accent. Neither shows a focus ring. The ring follows the radius of the card. A
+  screen reader finds the card of the cursor as focused and the chosen layout as checked.
 - `Theme.backdropLuminance` is the mean luminance of the wallpaper behind the glass. `Theme.shellSurface` and
-  `Theme.glassSurface()` then move the lightness of the glass, or make it more opaque, so that text keeps its
-  contrast over a light or a dark wallpaper.
+  `Theme.glassSurface()` then move the lightness of the glass, or make it more opaque. Text then keeps its contrast
+  over a light or a dark wallpaper.
 - `Theme.glassOpacity` is the opacity of the glass. A host binds it to its own setting.
 - A `dark` key (a bool) in `Theme.palette` gives the mode of the palette. `Theme.dark` follows it, so that a mid-gray
   ground keeps the role names of its mode.
 
 ### Changed
 
-- `Theme.focus` shows keyboard focus only. `WindowFrame` and `LayoutPreview` show the focused window in the text
-  role, because it is a state of the window. `WindowThumb` keeps its hover border with focus and shows the ring
-  outside it.
+- `Theme.focus` shows keyboard focus: `FocusRing`, the cursor of the arrow keys, the cursor of the terminal, the text
+  cursor of a field and the edge of a text field that has active focus. `WindowFrame` and `LayoutPreview` show the
+  focused window in the text role, because it is a state of the window. `WindowThumb` keeps its hover border with
+  focus and shows the ring outside it.
+- `ShortcutField` shows a capture in the roles of a selection: the selected fill, an edge in the text role and the
+  hint in the text role. Its focus ring stays outside the field while it captures.
+- `SwatchPicker` shows the chosen swatch with a ring in `Theme.text` and keyboard focus with `FocusRing` outside that
+  ring. A ring in the focus color then means focus only, also on the cyan swatch. The focus ring keeps this place on
+  a swatch that is not chosen, so it does not move when the selection changes. The swatches are 16 px apart, so that
+  the rings of two swatches do not touch.
 - The brand is a part of the theme. With a palette, the focus is the secondary role of the palette, the spectrum is
-  its primary, secondary, tertiary and key color, and danger, success and warning turn toward its primary. The focus
-  keeps 3:1 on its grounds and stays apart from the accent and from the red of danger in every scheme, also for a
-  stop that `Theme.focusStop` chooses. The red is the danger of the palette when it has one. A palette decides the
-  focus also in the system scheme. A status color keeps 4.5:1 on the
-  surface and the card.
-  With no palette, the brand colors stay.
+  its primary, secondary, tertiary and key color. Danger, success and warning turn toward its primary, by half the
+  angle and 15 degrees at most. When that hue comes nearer than `Theme.statusDistance` to the accent or the focus, the
+  color keeps its brand hue. When the brand hue is also too near, its hue turns away from the accent. The focus keeps
+  3:1 on its grounds and stays apart from the accent and from the red of danger in every scheme, also for a stop that
+  `Theme.focusStop` chooses. The red is the danger of the palette when it has one. A palette decides the focus also
+  in the system scheme. A status color keeps 4.5:1 on the surface and the card. With no palette, the brand colors stay.
 - A palette maps each ground to a role for each mode, so that each ground in front is lighter. In the dark mode the
   card is `surface_container_high`, the field `surface_container_highest` and the track `surface_variant`. In the
   light mode the desktop is `surface_dim`, the surface `surface`, the card `surface_container_lowest` and the field

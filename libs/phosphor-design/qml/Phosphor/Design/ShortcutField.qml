@@ -144,7 +144,7 @@ T.Control {
             anchors.centerIn: parent
             visible: !keys.visible
             text: control.capturing ? qsTr("Press keys") : qsTr("None")
-            color: control.capturing ? Theme.focus : Theme.muted
+            color: control.capturing ? Theme.text : Theme.muted
             font.family: Metrics.fontUi
             font.pixelSize: Metrics.textLabel
             font.weight: Metrics.weightBody
@@ -154,9 +154,12 @@ T.Control {
     background: Rectangle {
         radius: Metrics.radiusControl - 1
         opacity: control.enabled ? 1 : Theme.disabled
-        color: control.capturing ? Theme.tint(Theme.focus, 0.12) : control.hovered ? Theme.track : Theme.field
+        // A click can start a capture, so the capture shows in the roles of a selection: the
+        // selected fill and an edge in the text color. Only the ring shows keyboard focus, and it
+        // stays outside the field while the field captures.
+        color: control.capturing ? Theme.selected : control.hovered ? Theme.track : Theme.field
         border.width: control.capturing ? 1.5 : 0
-        border.color: Theme.focus
+        border.color: Theme.text
 
         Behavior on color {
             Tint {}
@@ -165,7 +168,6 @@ T.Control {
         FocusRing {
             target: control
             around: parent.radius
-            visible: control.visualFocus && !control.capturing
         }
     }
 }

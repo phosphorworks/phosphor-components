@@ -8,10 +8,12 @@ import QtQuick.Templates as T
 // selector that a drag opens and on a page of layouts.
 //
 // `zones` is the list of windows of LayoutPreview. `current` is the layout that the screen uses,
-// and its name has a check mark. `selected` is the layout that the user is about to take, and it
-// has the accent color. `locked` is a layout that the user cannot take now. It is dim and has a
-// lock. A card that is not enabled is dim and has no lock, for a list where one lock is on the
-// list. `chip` is the kind of the layout when the list has more than one kind.
+// and its name has a check mark. `selected` is the layout that the user chose. It is on, so it has
+// the selected tint and an edge of the accent. `cursor` is the card of the arrow keys, when a
+// parent moves the cursor and the card does not have the keyboard focus. It has a focus ring
+// outside the card, as keyboard focus does, when the card can be taken. `locked` is a layout that the user cannot take now.
+// It is dim and has a lock. A card that is not enabled is dim and has no lock, for a list where
+// one lock is on the list. `chip` is the kind of the layout when the list has more than one kind.
 //
 //   LayoutCard { text: "Columns"; zones: columns; current: true; onClicked: screen.layout = "columns" }
 T.AbstractButton {
@@ -21,6 +23,7 @@ T.AbstractButton {
     property string chip
     property bool current: false
     property bool selected: false
+    property bool cursor: false
     property bool locked: false
     // The width of the screen divided by its height.
     property real ratio: 16 / 9
@@ -39,6 +42,10 @@ T.AbstractButton {
     Accessible.role: Accessible.Button
     Accessible.name: text
     Accessible.description: locked ? qsTr("Locked") : current ? qsTr("Current layout") : ""
+    // A screen reader finds the card of the cursor and the chosen layout.
+    Accessible.focused: cursor || activeFocus
+    Accessible.checkable: true
+    Accessible.checked: selected
 
     background: Rectangle {
         radius: Metrics.radiusCard
@@ -52,6 +59,8 @@ T.AbstractButton {
 
         FocusRing {
             target: root
+            around: parent.radius
+            visible: root.visualFocus || (root.cursor && root._usable)
         }
     }
 
