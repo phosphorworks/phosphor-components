@@ -69,10 +69,18 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
   3:1 on its grounds and stays apart from the accent and from the red of danger in every scheme, also for a stop that
   `Theme.focusStop` chooses. The red is the danger of the palette when it has one. A palette decides the focus also
   in the system scheme. A status color keeps 4.5:1 on the surface and the card. With no palette, the brand colors stay.
-- A palette maps each ground to a role for each mode, so that each ground in front is lighter. In the dark mode the
-  card is `surface_container_high`, the field `surface_container_highest` and the track `surface_variant`. In the
-  light mode the desktop is `surface_dim`, the surface `surface`, the card `surface_container_lowest` and the field
+- A palette maps each ground to a role for each mode, so that each ground in front is lighter. In the dark mode each
+  ground is one step lighter than the role of its name, so that the hue of the palette shows: the desktop is
+  `surface_container_low`, the sidebar `surface_container`, the surface `surface_container_high`, the card
+  `surface_container_highest`, the field `surface_bright` and the track `surface_variant`. In the light mode the
+  desktop is `surface_dim`, the surface `surface`, the card `surface_container_lowest` and the field
   `surface_container`. A palette with a `background` role also sets `Theme.dark`.
+- With `Theme.backdropLuminanceLow` and `Theme.backdropLuminanceHigh`, the luminance of the darkest and the lightest
+  part of the wallpaper, `Theme.shellSurface` lets the wallpaper show through the glass. Its gray moves toward the
+  wallpaper, at most 0.6 of the way in the dark mode and 0.12 in the light mode. The text and the muted text keep
+  4.7:1 over the lightest part (dark mode) or the darkest part (light mode), or over the mean when that is worse. When
+  no share passes, the glass becomes more opaque. Without the two values, the glass keeps the lightness of the surface
+  as before.
 - `PathBar` and `TabStrip` show a drop target in `Theme.target`. The swatches of `ColorPicker` are the spectrum and the
   status colors of the theme.
 - `Metrics.focusOffset` is 4: the focus ring has a gap of 2 px of the ground, so it shows on a control whose fill is
