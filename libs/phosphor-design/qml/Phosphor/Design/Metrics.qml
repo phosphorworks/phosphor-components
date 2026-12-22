@@ -10,7 +10,7 @@ QtObject {
     // ── Inputs ──────────────────────────────────────────────────────────────
     property real corners: 16 // the bar's radius; every other radius follows it
     property string density: "comfortable" // or "compact"
-    property int spread: 10 // the space between two windows, and between a window and the bar
+    property int spread: 10 // the space between two surfaces of the shell, not the gap of the windows
 
     readonly property bool compact: density === "compact"
 

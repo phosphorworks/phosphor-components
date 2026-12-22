@@ -55,10 +55,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
   longer imports `org.kde.kirigami`. `PhosphorComponentsQml` links `PhosphorDesign::PhosphorDesignQml`, and a host that
   links `PhosphorComponentsQmlplugin` must also link `PhosphorDesignQmlplugin` and call
   `Q_IMPORT_QML_PLUGIN(Phosphor_DesignPlugin)`. KF6 Kirigami is no longer a build or runtime dependency.
+- `ListRow` tells a screen reader that the row is selected.
 - `Theme.focus` shows keyboard focus: `FocusRing`, the cursor of the arrow keys, the cursor of the terminal, the text
   cursor of a field and the edge of a text field that has active focus. `WindowFrame` and `LayoutPreview` show the
-  focused window in the text role, because it is a state of the window. `WindowThumb` keeps its hover border with
-  focus and shows the ring outside it.
+  edge of the focused window in the accent color, as the frame of the real window. The title bar of
+  `WindowFrame` is 36 px high, or 30 px when compact. `WindowThumb` keeps its hover
+  border with focus and shows the ring outside it.
 - `ShortcutField` shows a capture in the roles of a selection: the selected fill, an edge in the text role and the
   hint in the text role. Its focus ring stays outside the field while it captures.
 - `SwatchPicker` shows the chosen swatch with a ring in `Theme.text` and keyboard focus with `FocusRing` outside that

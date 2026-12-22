@@ -2,9 +2,10 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
 // Theme.focus shows keyboard focus only. The focused window is a state, so
-// WindowFrame and LayoutPreview show it in the text role. A WindowThumb keeps
-// its hover border when it has keyboard focus, and the focus is the ring
-// outside it.
+// WindowFrame and LayoutPreview show its edge in the accent. A LayoutPreview
+// that is too small for an edge fills the window with the text role. A
+// WindowThumb keeps its hover border when it has keyboard focus, and the focus
+// is the ring outside it.
 
 #include "QmlScene.h"
 
@@ -79,25 +80,32 @@ class TestWindowState : public QObject
     Q_OBJECT
 
 private Q_SLOTS:
-    void theFocusedWindowTakesTheTextRole()
+    void theFocusedWindowTakesTheAccent()
     {
         QmlScene s;
         QVERIFY(s.load(kScene));
-        // At each focus stop, the window state is the text and never the focus.
+        // At each focus stop, the window state is the accent and never the focus.
         for (int stop = -1; stop < 4; ++stop) {
             s.window()->setProperty("focusStop", stop);
-            const QColor text = s.value("text").value<QColor>();
-            // A stop where the focus is the text would not tell them apart.
-            QVERIFY2(s.value("focus").value<QColor>() != text, qPrintable(QString::number(stop)));
+            const QColor accent = s.value("accent").value<QColor>();
+            // A stop where the focus is the accent would not tell them apart.
+            QVERIFY2(s.value("focus").value<QColor>() != accent, qPrintable(QString::number(stop)));
             const auto frame = s.item(QStringLiteral("frame"))->property("border").value<QObject*>();
-            QCOMPARE(frame->property("color").value<QColor>(), text);
+            QTRY_COMPARE(frame->property("color").value<QColor>(), accent);
             QQuickItem* window = focusedWindow(s.item(QStringLiteral("preview")));
             QVERIFY(window);
-            QTRY_COMPARE(window->property("border").value<QObject*>()->property("color").value<QColor>(), text);
+            QTRY_COMPARE(window->property("border").value<QObject*>()->property("color").value<QColor>(), accent);
             QQuickItem* small = focusedWindow(s.item(QStringLiteral("small")));
             QVERIFY(small);
-            QTRY_COMPARE(small->property("color").value<QColor>(), text);
+            QTRY_COMPARE(small->property("color").value<QColor>(), s.value("text").value<QColor>());
         }
+    }
+
+    void theTitleBarHasTheHeightOfTheWindowChrome()
+    {
+        QmlScene s;
+        QVERIFY(s.load(kScene));
+        QCOMPARE(s.item(QStringLiteral("frame"))->property("titleHeight").toReal(), 36.0);
     }
 
     void aThumbKeepsItsBorderAndShowsTheRingOutside()
