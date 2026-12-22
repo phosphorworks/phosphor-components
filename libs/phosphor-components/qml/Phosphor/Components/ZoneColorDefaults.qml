@@ -7,7 +7,7 @@
 pragma Singleton
 
 import QtQuick
-import org.kde.kirigami as Kirigami
+import Phosphor.Design as Design
 
 /**
  * @brief Single source of truth for the default zone fill/border colors.
@@ -52,29 +52,21 @@ QtObject {
         return Qt.rgba(c.r, c.g, c.b, 1);
     }
 
-    // Compositor-overlay defaults (over arbitrary desktop content)
-    readonly property color activeZoneColor: Qt.alpha(Kirigami.Theme.highlightColor, 0.7)
-    readonly property color inactiveZoneColor: Qt.alpha(Kirigami.Theme.backgroundColor, 0.4)
-    // Naked overlays need mid-contrast borders — frameContrast (~0.2) is too
-    // faint over arbitrary desktop content where the fill is a same-family
-    // film; panel-hosted previews keep the softer separator recipe.
-    readonly property color zoneBorderColor: Kirigami.ColorUtils.linearInterpolation(Kirigami.Theme.backgroundColor, Kirigami.Theme.textColor, 0.5)
+    function _blend(a, b, t) {
+        return Qt.rgba(a.r + (b.r - a.r) * t, a.g + (b.g - a.g) * t, a.b + (b.b - a.b) * t, a.a + (b.a - a.a) * t);
+    }
 
-    // The preview fallbacks read Kirigami.Theme ON THIS SINGLETON, not through
-    // a child Item pinned to the View color set. A singleton QtObject is never
-    // parented into a scene, and Kirigami's platform theme does not resolve for
-    // an Item that belongs to no window: every role on such a child reads
-    // black, permanently (measured, not assumed). The attached properties on
-    // the singleton itself DO resolve, against the ambient (Window) set. The
-    // View pin that the old `_viewScope` Item was meant to provide is
-    // therefore not available to a singleton at all. What that costs:
-    // highlight (Selection set either way) and text coincide across the
-    // Window and View sets, so the tab fallbacks below and their C++ mirror
-    // still agree; background and alternateBackground do NOT (View is the
-    // lighter pair in Breeze and most schemes), so the preview inactive fill
-    // and the preview border now resolve into the Window family rather than
-    // View. Accepted as the price of non-black fallbacks; every host with a
-    // settings object injects the pipeline colors over these anyway.
+    // Compositor-overlay defaults (over arbitrary desktop content)
+    readonly property color activeZoneColor: Design.Theme.tint(Design.Theme.accent, 0.7)
+    readonly property color inactiveZoneColor: Design.Theme.tint(Design.Theme.surface, 0.4)
+    // Naked overlays need mid-contrast borders — the subtle separator line is
+    // too faint over arbitrary desktop content where the fill is a same-family
+    // film; panel-hosted previews keep the softer Design.Theme.line recipe.
+    readonly property color zoneBorderColor: root._blend(Design.Theme.surface, Design.Theme.text, 0.5)
+
+    // The preview fallbacks read Design.Theme directly from Phosphor.Design.
+    // Every host with a settings object injects the pipeline colors over these
+    // via settingsSource anyway.
 
     // Effective zone colors from the SETTINGS PIPELINE. The owner of a
     // settings object sets it here, once for each engine: a host from its
@@ -95,11 +87,11 @@ QtObject {
     property QtObject settingsSource: null
 
     // Settings-embedded preview defaults (effective settings colors,
-    // falling back to the ambient theme roles). Fills are opaque; the border
+    // falling back to Phosphor.Design theme roles). Fills are opaque; the border
     // deliberately carries the pipeline's alpha to match the live overlay.
-    readonly property color previewActiveZoneColor: root._opaque(root.settingsSource ? root.settingsSource.highlightColor : Kirigami.Theme.highlightColor)
-    readonly property color previewInactiveZoneColor: root._opaque(root.settingsSource ? root.settingsSource.inactiveColor : Kirigami.Theme.alternateBackgroundColor)
-    readonly property color previewZoneBorderColor: root.settingsSource ? root.settingsSource.borderColor : Kirigami.ColorUtils.linearInterpolation(Kirigami.Theme.backgroundColor, Kirigami.Theme.textColor, Kirigami.Theme.frameContrast)
+    readonly property color previewActiveZoneColor: root._opaque(root.settingsSource ? root.settingsSource.highlightColor : Design.Theme.accent)
+    readonly property color previewInactiveZoneColor: root._opaque(root.settingsSource ? root.settingsSource.inactiveColor : Design.Theme.track)
+    readonly property color previewZoneBorderColor: root.settingsSource ? root.settingsSource.borderColor : Design.Theme.line
 
     // Scroll tab-indicator theme fallbacks — what an EMPTY tab color key
     // resolves to, as the settings page's swatch previews (ScrollingTabsPage)
@@ -113,8 +105,8 @@ QtObject {
     // per style ON PURPOSE: a chip carries its title, so its resting state
     // is no fill at all; a bar segment has nothing but its fill, so an
     // unfilled one would under-report the tab count.
-    readonly property color tabActiveColor: Kirigami.Theme.highlightColor
+    readonly property color tabActiveColor: Design.Theme.accent
     readonly property color tabInactiveChipColor: "transparent"
-    readonly property color tabInactiveBarColor: Qt.alpha(Kirigami.Theme.textColor, 0.35)
-    readonly property color tabUrgentColor: Kirigami.Theme.negativeTextColor
+    readonly property color tabInactiveBarColor: Design.Theme.tint(Design.Theme.text, 0.35)
+    readonly property color tabUrgentColor: Design.Theme.danger
 }

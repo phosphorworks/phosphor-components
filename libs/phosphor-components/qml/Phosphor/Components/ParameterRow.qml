@@ -4,7 +4,7 @@
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
-import org.kde.kirigami as Kirigami
+import Phosphor.Design as Design
 
 /**
  * @brief One parameter editor row (props in, signals out).
@@ -57,7 +57,7 @@ Item {
     property bool enableImage: true
     /// Width of the lock and randomize buttons. ParameterEditor gives the same
     /// width to its toolbar and its group headers, so all of them line up.
-    property real actionButtonWidth: Kirigami.Units.iconSizes.smallMedium + Kirigami.Units.largeSpacing
+    property real actionButtonWidth: Design.Metrics.iconLarge + Design.Metrics.space8
     /// Extra hint a screen reader should announce along with this row's value
     /// control, e.g. that the value is the user's own on top of a preset.
     ///
@@ -72,24 +72,24 @@ Item {
     /// label, 2gu swatch). When false (default), controls fill the
     /// available row width — the editor dialog's wide-slider layout.
     property bool compact: false
-    property int sliderValueLabelWidth: compact ? Kirigami.Units.gridUnit * 3 : Kirigami.Units.gridUnit * 4
+    property int sliderValueLabelWidth: compact ? Design.Metrics.lineBody * 3 : Design.Metrics.lineBody * 4
     /// The width of the slider or the combo box in compact mode, when the row
     /// has room for it. Ignored when `compact` is false: non-compact rows let
     /// the slider fill the width.
-    property int sliderControlWidth: Kirigami.Units.gridUnit * 16
+    property int sliderControlWidth: Design.Metrics.lineBody * 16
     /// The narrowest that the slider or the combo box gets in compact mode,
     /// when the row has less room than `sliderControlWidth` needs. Ignored when
     /// `compact` is false.
-    property int sliderControlMinimumWidth: Kirigami.Units.gridUnit * 6
+    property int sliderControlMinimumWidth: Design.Metrics.lineBody * 6
     /// The narrowest width at which the row shows every control in full: the
     /// implicit width, less what the slider or the combo box can give up in
     /// compact mode. A host gives the row a width between this and
     /// `implicitWidth`, so the row fits a narrow host and its controls are not
     /// clipped.
     readonly property real minimumContentWidth: implicitWidth - ((compact && (_isNumber || paramType === "enum")) ? Math.max(0, sliderControlWidth - sliderControlMinimumWidth) : 0)
-    property int colorButtonSize: compact ? Kirigami.Units.gridUnit * 2 : Kirigami.Units.gridUnit * 3
+    property int colorButtonSize: compact ? Design.Metrics.lineBody * 2 : Design.Metrics.lineBody * 3
     // Sized for the 9-char #AARRGGBB hex the swatch label shows (alpha-first).
-    property int colorLabelWidth: compact ? Kirigami.Units.gridUnit * 6 : Kirigami.Units.gridUnit * 8
+    property int colorLabelWidth: compact ? Design.Metrics.lineBody * 6 : Design.Metrics.lineBody * 8
     readonly property string paramType: paramData ? (paramData.type || "") : ""
     /// `number` and `float` render identically (a slider + value readout);
     /// shader effects declare `float`, autotile algorithms declare `number`.
@@ -143,7 +143,7 @@ Item {
         id: contentLayout
 
         anchors.fill: parent
-        spacing: Kirigami.Units.smallSpacing
+        spacing: Design.Metrics.space4
 
         // ── FLOAT ────────────────────────────────────────────────────
         Slider {
@@ -165,7 +165,7 @@ Item {
             stepSize: paramDelegate.paramData ? paramDelegate._numberOr(paramDelegate.paramData.step, 0.01) : 0.01
             ToolTip.text: paramDelegate.paramData ? (paramDelegate.paramData.description || "") : ""
             ToolTip.visible: hovered && paramDelegate.paramData && paramDelegate.paramData.description !== undefined && paramDelegate.paramData.description !== ""
-            ToolTip.delay: Kirigami.Units.toolTipDelay
+            ToolTip.delay: 700
             onMoved: {
                 if (paramDelegate.paramData)
                     paramDelegate.valueChanged(paramDelegate.paramData.id, value);
@@ -197,7 +197,8 @@ Item {
             text: floatSlider.value.toFixed(2)
             Layout.preferredWidth: paramDelegate.sliderValueLabelWidth
             horizontalAlignment: Text.AlignRight
-            font: Kirigami.Theme.fixedWidthFont
+            font.family: Design.Metrics.fontMono
+            font.pixelSize: Design.Metrics.textLabel
         }
 
         // ── INT ──────────────────────────────────────────────────────
@@ -220,7 +221,7 @@ Item {
             stepSize: paramDelegate.paramData ? Math.max(1, Math.round(paramDelegate._numberOr(paramDelegate.paramData.step, 1))) : 1
             ToolTip.text: paramDelegate.paramData ? (paramDelegate.paramData.description || "") : ""
             ToolTip.visible: hovered && paramDelegate.paramData && paramDelegate.paramData.description !== undefined && paramDelegate.paramData.description !== ""
-            ToolTip.delay: Kirigami.Units.toolTipDelay
+            ToolTip.delay: 700
             onValueModified: {
                 if (paramDelegate.paramData)
                     paramDelegate.valueChanged(paramDelegate.paramData.id, value);
@@ -306,7 +307,7 @@ Item {
             }
             ToolTip.text: paramDelegate.paramData ? (paramDelegate.paramData.description || "") : ""
             ToolTip.visible: hovered && paramDelegate.paramData && paramDelegate.paramData.description !== undefined && paramDelegate.paramData.description !== ""
-            ToolTip.delay: Kirigami.Units.toolTipDelay
+            ToolTip.delay: 700
             onActivated: {
                 if (paramDelegate.paramData)
                     paramDelegate.valueChanged(paramDelegate.paramData.id, currentText);
@@ -356,7 +357,7 @@ Item {
             // values. Avoids hardcoding `"#ffffff"` (CLAUDE.md: never
             // hardcode color hex codes); the actual displayed color is
             // whatever the metadata's `default` field declares.
-            readonly property color _missingColorFallback: Kirigami.Theme.backgroundColor
+            readonly property color _missingColorFallback: Design.Theme.surface
             readonly property color currentColor: {
                 if (!paramDelegate.paramData)
                     return _missingColorFallback;
@@ -391,13 +392,13 @@ Item {
             }
 
             contentItem: Rectangle {
-                radius: Kirigami.Units.smallSpacing
+                radius: Design.Metrics.space4
                 color: colorSwatch.currentColor
                 // 1 device-independent px (2 when focused) — Qt scales DIPs
                 // to physical pixels itself; multiplying by devicePixelRatio
                 // here would double-scale into a thicker, not crisper, line.
-                border.width: colorSwatch.activeFocus ? 2 : 1
-                border.color: colorSwatch.activeFocus ? Kirigami.Theme.focusColor : Kirigami.ColorUtils.linearInterpolation(Kirigami.Theme.backgroundColor, Kirigami.Theme.textColor, Kirigami.Theme.frameContrast)
+                border.width: colorSwatch.activeFocus ? Design.Metrics.focusWidth : Design.Metrics.lineWidth
+                border.color: colorSwatch.activeFocus ? Design.Theme.focus : Design.Theme.line
 
                 MouseArea {
                     anchors.fill: parent
@@ -423,7 +424,8 @@ Item {
                 return ("#" + pad(c.a) + pad(c.r) + pad(c.g) + pad(c.b)).toUpperCase();
             }
             Layout.preferredWidth: paramDelegate.colorLabelWidth
-            font: Kirigami.Theme.fixedWidthFont
+            font.family: Design.Metrics.fontMono
+            font.pixelSize: Design.Metrics.textLabel
             opacity: 0.7
         }
 
@@ -493,10 +495,10 @@ Item {
             to: 4096
             stepSize: 128
             editable: true
-            Layout.preferredWidth: Kirigami.Units.gridUnit * 6
+            Layout.preferredWidth: Design.Metrics.lineBody * 6
             ToolTip.text: qsTr("SVG render resolution (longest side in pixels)", "@info:tooltip")
             ToolTip.visible: hovered
-            ToolTip.delay: Kirigami.Units.toolTipDelay
+            ToolTip.delay: 700
             onValueModified: {
                 if (paramDelegate.paramData)
                     paramDelegate.valueChanged(paramDelegate.paramData.id + "_svgSize", value);
@@ -534,14 +536,14 @@ Item {
             visible: paramDelegate.enableLocking
             Layout.preferredWidth: paramDelegate.actionButtonWidth
             icon.name: isLocked ? "object-locked" : "object-unlocked"
-            icon.width: Kirigami.Units.iconSizes.small
-            icon.height: Kirigami.Units.iconSizes.small
+            icon.width: Design.Metrics.iconSmall
+            icon.height: Design.Metrics.iconSmall
             opacity: isLocked ? 1 : 0.4
             display: ToolButton.IconOnly
             Accessible.name: isLocked ? qsTr("Unlock %1", "@action:button").arg(paramDelegate.paramData ? (paramDelegate.paramData.name || paramDelegate.paramData.id || "") : "") : qsTr("Lock %1", "@action:button").arg(paramDelegate.paramData ? (paramDelegate.paramData.name || paramDelegate.paramData.id || "") : "")
             ToolTip.text: isLocked ? qsTr("Won't be randomized", "@info:tooltip") : qsTr("Will be randomized", "@info:tooltip")
             ToolTip.visible: hovered
-            ToolTip.delay: Kirigami.Units.toolTipDelay
+            ToolTip.delay: 700
             onClicked: {
                 if (paramDelegate.paramData)
                     paramDelegate.lockToggled(paramDelegate.paramData.id, !isLocked);
@@ -557,13 +559,13 @@ Item {
             // hide it so the row layout stays stable across lock toggles.
             enabled: !paramDelegate._isLocked()
             icon.name: "roll"
-            icon.width: Kirigami.Units.iconSizes.small
-            icon.height: Kirigami.Units.iconSizes.small
+            icon.width: Design.Metrics.iconSmall
+            icon.height: Design.Metrics.iconSmall
             display: ToolButton.IconOnly
             Accessible.name: qsTr("Randomize %1", "@action:button").arg(paramDelegate.paramData ? (paramDelegate.paramData.name || paramDelegate.paramData.id || "") : "")
             ToolTip.text: qsTr("Randomize this parameter", "@info:tooltip")
             ToolTip.visible: hovered
-            ToolTip.delay: Kirigami.Units.toolTipDelay
+            ToolTip.delay: 700
             onClicked: {
                 if (paramDelegate.paramData)
                     paramDelegate.randomizeRequested(paramDelegate.paramData.id);

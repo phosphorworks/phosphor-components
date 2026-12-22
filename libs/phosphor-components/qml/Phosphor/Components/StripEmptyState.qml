@@ -3,7 +3,7 @@
 
 import QtQuick
 import QtQuick.Controls
-import org.kde.kirigami as Kirigami
+import Phosphor.Design as Design
 
 /**
  * @brief What a scrolling surface draws when the strip has nothing on it.
@@ -35,7 +35,7 @@ Item {
     /// above on why this component does not pick it.
     property string caption: ""
     /// Arrow and caption color, theme text at reduced opacity below.
-    property color contentColor: Kirigami.Theme.textColor
+    property color contentColor: Design.Theme.text
 
     /// Arrow length along the strip axis, as a share of the well's extent on
     /// that axis. Short of the full span so the arrow reads as a direction
@@ -43,8 +43,8 @@ Item {
     /// subtracts a head arm from this, and a well narrower than one head would
     /// otherwise hand a Rectangle a negative width.
     readonly property real _arrowSpan: Math.max(0, Math.round((root.verticalAxis ? root.height : root.width) * 0.45))
-    readonly property real _shaftThickness: Math.max(1, Math.round(Kirigami.Units.smallSpacing / 2))
-    readonly property real _headArm: Math.max(4, Math.round(Kirigami.Units.gridUnit * 0.4))
+    readonly property real _shaftThickness: Design.Metrics.space2
+    readonly property real _headArm: Math.max(4, Math.round(Design.Metrics.lineBody * 0.4))
     /// The arrow's extent along the STACKING axis, which is always vertical
     /// because the Column stacks the arrow above the caption. On a horizontal
     /// strip that is the arrowhead box; on a vertical one the arrow is drawn
@@ -59,15 +59,12 @@ Item {
     /// shown: Column skips an invisible child AND its spacing slot, so
     /// counting it regardless would drop the arrow on a well that could seat
     /// it and leave this component drawing nothing at all.
-    readonly property real _stackHeight: root._arrowStackExtent + (captionLabel.visible ? Kirigami.Units.smallSpacing * 2 + captionLabel.height : 0)
+    readonly property real _stackHeight: root._arrowStackExtent + (captionLabel.visible ? Design.Metrics.space8 + captionLabel.height : 0)
     readonly property bool _arrowFits: root.height >= root._stackHeight
-
-    Kirigami.Theme.colorSet: Kirigami.Theme.View
-    Kirigami.Theme.inherit: false
 
     Column {
         anchors.centerIn: parent
-        spacing: Kirigami.Units.smallSpacing * 2
+        spacing: Design.Metrics.space8
 
         Item {
             id: arrow
@@ -127,7 +124,7 @@ Item {
             // short sentence and the well is a thumbnail on some hosts.
             // Floored at zero so a well narrower than the margin does not hand
             // the Label a negative width.
-            width: Math.max(0, Math.min(implicitWidth, root.width - Kirigami.Units.gridUnit))
+            width: Math.max(0, Math.min(implicitWidth, root.width - Design.Metrics.lineBody))
             horizontalAlignment: Text.AlignHCenter
             wrapMode: Text.WordWrap
             elide: Text.ElideRight
@@ -142,7 +139,8 @@ Item {
             Accessible.ignored: true
             color: root.contentColor
             opacity: 0.7
-            font: Kirigami.Theme.smallFont
+            font.family: Design.Metrics.fontUi
+            font.pixelSize: Design.Metrics.textLabel
         }
     }
 }

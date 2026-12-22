@@ -3,7 +3,7 @@
 
 import QtQuick
 import QtQuick.Controls
-import org.kde.kirigami as Kirigami
+import Phosphor.Design as Design
 
 /**
  * Category badge for layout type (Manual/Auto/Dynamic layouts, templates).
@@ -32,14 +32,14 @@ Rectangle {
     readonly property real textOpacity: 0.7
     readonly property real fontScale: 0.75
 
-    implicitWidth: categoryLabel.implicitWidth + Kirigami.Units.smallSpacing * 1.5
-    implicitHeight: Kirigami.Units.gridUnit * heightScale
-    radius: Kirigami.Units.smallSpacing / 2
+    implicitWidth: categoryLabel.implicitWidth + Design.Metrics.space6
+    implicitHeight: Math.round(Design.Metrics.lineBody * heightScale)
+    radius: Design.Metrics.space2
     color: {
         if (root.isDynamic || root.isTemplate || root.effectiveAutoAssign)
-            return Qt.alpha(Kirigami.Theme.highlightColor, backgroundOpacity);
+            return Design.Theme.tint(Design.Theme.accent, backgroundOpacity);
 
-        return Qt.rgba(Kirigami.Theme.textColor.r, Kirigami.Theme.textColor.g, Kirigami.Theme.textColor.b, backgroundOpacity);
+        return Design.Theme.tint(Design.Theme.text, backgroundOpacity);
     }
 
     Label {
@@ -55,10 +55,11 @@ Rectangle {
 
             return root.effectiveAutoAssign ? qsTr("Auto", "@label:badge") : qsTr("Manual", "@label:badge");
         }
-        font.pixelSize: Kirigami.Theme.smallFont.pixelSize * root.fontScale
-        font.weight: Font.Medium
+        font.family: Design.Metrics.fontUi
+        font.pixelSize: Design.Metrics.textCaption
+        font.weight: Design.Metrics.weightBody
         // Per-category label hues were deliberately retired — all states use the plain text color.
-        color: Kirigami.Theme.textColor
+        color: Design.Theme.text
         opacity: (root.isDynamic || root.isTemplate || root.effectiveAutoAssign) ? 0.8 : root.textOpacity
     }
 }

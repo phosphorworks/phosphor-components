@@ -3,7 +3,7 @@
 
 import QtQuick
 import QtQuick.Controls
-import org.kde.kirigami as Kirigami
+import Phosphor.Design as Design
 
 /**
  * Autotile capability badges for layout cards.
@@ -27,27 +27,21 @@ Row {
     // layout payload arrives, so every capability read goes through this.
     readonly property var _d: layoutData || ({})
 
-    spacing: Kirigami.Units.smallSpacing
+    spacing: Design.Metrics.space4
     // Hidden (and space-free in the enclosing positioner) when the layout
     // advertises no capabilities — i.e. every manual layout.
     visible: _d.supportsMemory === true || _d.reflowsOnResize === true || _d.supportsScriptState === true || _d.supportsSingleWindow === true || _d.reflowsOnFocus === true
 
-    // Shared icon-badge primitive: a small masked symbolic icon with a hover
-    // tooltip. Each instance sets only visible/source/color/text.
-    component CapabilityBadge: Kirigami.Icon {
+    // Shared icon-badge primitive: a small vector icon with a hover tooltip.
+    // Each instance sets only visible/name/color/tooltipText.
+    component CapabilityBadge: Design.Icon {
         id: badge
 
         property string tooltipText
 
-        implicitWidth: Kirigami.Units.iconSizes.small
-        implicitHeight: Kirigami.Units.iconSizes.small
-        // Render as a mask tinted with `color` so every badge recolors
-        // uniformly — some symbolic icons (transform-scale, code-context) are
-        // not auto-recolored by the icon theme and would otherwise show a
-        // default gray, reading as "disabled" next to the recolored memory badge.
-        isMask: true
+        size: Design.Metrics.iconSmall
         opacity: 0.7
-        ToolTip.delay: Kirigami.Units.toolTipDelay
+        ToolTip.delay: 700
         ToolTip.visible: badgeHover.hovered && badge.visible
         ToolTip.text: badge.tooltipText
 
@@ -59,8 +53,8 @@ Row {
     // Memory indicator for algorithms that persist split state.
     CapabilityBadge {
         visible: root._d.supportsMemory === true
-        source: "document-save-symbolic"
-        color: Kirigami.Theme.textColor
+        name: "save"
+        color: Design.Theme.text
         Accessible.name: qsTr("Persistent algorithm")
         tooltipText: qsTr("Remembers split positions across window changes")
     }
@@ -69,8 +63,8 @@ Row {
     // window is interactively resized.
     CapabilityBadge {
         visible: root._d.reflowsOnResize === true
-        source: "transform-scale-symbolic"
-        color: Kirigami.Theme.highlightColor
+        name: "expand"
+        color: Design.Theme.accent
         Accessible.name: qsTr("Reflows")
         tooltipText: qsTr("Reflows neighboring windows when you resize a tiled window")
     }
@@ -80,8 +74,8 @@ Row {
     // badge so the two are tellable apart when both show.
     CapabilityBadge {
         visible: root._d.supportsScriptState === true
-        source: "code-context-symbolic"
-        color: Kirigami.Theme.textColor
+        name: "code"
+        color: Design.Theme.text
         Accessible.name: qsTr("Persistent script state")
         tooltipText: qsTr("Remembers script-managed layout state across window changes")
     }
@@ -90,8 +84,8 @@ Row {
     // themselves (centering or sizing it) instead of letting it fill the screen.
     CapabilityBadge {
         visible: root._d.supportsSingleWindow === true
-        source: "view-restore-symbolic"
-        color: Kirigami.Theme.textColor
+        name: "window"
+        color: Design.Theme.text
         Accessible.name: qsTr("Single-window layout")
         tooltipText: qsTr("Lays out a single window itself instead of filling the screen")
     }
@@ -101,8 +95,8 @@ Row {
     // to the center).
     CapabilityBadge {
         visible: root._d.reflowsOnFocus === true
-        source: "find-location-symbolic"
-        color: Kirigami.Theme.textColor
+        name: "eye"
+        color: Design.Theme.text
         Accessible.name: qsTr("Follows focus")
         tooltipText: qsTr("Rearranges to follow the focused window")
     }

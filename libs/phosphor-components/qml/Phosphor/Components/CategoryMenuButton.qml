@@ -5,7 +5,7 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 import QtQuick.Templates as T
-import org.kde.kirigami as Kirigami
+import Phosphor.Design as Design
 
 /**
  * @brief Reusable button that opens a cascading category menu.
@@ -114,19 +114,11 @@ ComboBox {
     /// that can say what is being chosen (the rule editor's field and action
     /// pickers, the shader choosers) should set it to something specific.
     property string tooltipText: qsTr("Choose from the categorized list", "@info:tooltip")
-    // Icon size for the leaf ItemDelegates' checkmark. The org.kde.desktop
-    // MenuItem sizes its content icon from a fixed style metric (this exact
-    // expression) and ignores `icon.width`, so the category-submenu checkmark
-    // is that size no matter what. Mirror the expression here so the leaf
-    // ItemDelegates — whose icon DOES honor `icon.width` — render their
-    // checkmark at the identical size in both pointer and touch modes.
-    readonly property real _menuIconSize: Kirigami.Settings.hasTransientTouchInput ? Kirigami.Units.iconSizes.smallMedium : Kirigami.Units.iconSizes.small
-    /// Opacity for an item marked incompatible. Kirigami has no token for a
-    /// disabled-looking-but-still-clickable state, so this is a local constant
-    /// rather than a hardcoded literal buried in the delegate. Low enough to
-    /// read as unavailable, high enough to stay legible next to its warning
-    /// icon.
-    readonly property real _dimmedOpacity: 0.45
+    // Icon size for the leaf ItemDelegates' checkmark and submenu indicator.
+    readonly property real _menuIconSize: Design.Metrics.iconSmall
+    /// Opacity for an item marked incompatible. Low enough to read as
+    /// unavailable, high enough to stay legible next to its warning icon.
+    readonly property real _dimmedOpacity: Design.Theme.disabled
     // Re-entry guard against rapid press / Space-down events queueing two
     // `showMenu` callbacks before the first one returns. `_opening` is set
     // when we hand off to `Qt.callLater` and cleared before the popup is
@@ -338,7 +330,7 @@ ComboBox {
     Accessible.name: displayText
     ToolTip.text: root.tooltipText
     ToolTip.visible: hovered && !categoryMenu.visible
-    ToolTip.delay: Kirigami.Units.toolTipDelay
+    ToolTip.delay: 700
     displayText: {
         var info = root._currentItemInfo;
         if (info && info.name)
@@ -405,7 +397,6 @@ ComboBox {
             property string dimReason: ""
 
             opacity: itemDimmed ? root._dimmedOpacity : 1
-            icon.name: isSelected ? "checkmark" : (itemDimmed ? "dialog-warning" : "")
             icon.width: root._menuIconSize
             icon.height: root._menuIconSize
             // Also on Accessible.description: the tooltip is pointer-only, so
@@ -414,22 +405,22 @@ ComboBox {
             Accessible.description: dimReason
             ToolTip.text: dimReason
             ToolTip.visible: itemDimmed && hovered && dimReason !== ""
-            ToolTip.delay: Kirigami.Units.toolTipDelay
+            ToolTip.delay: 700
             onClicked: categoryMenu.selectItem(itemId)
 
             // The name of an item comes from the host and can be user data. The label of an
             // ItemDelegate of the desktop style reads markup, so this content item shows the name
-            // as plain text. It keeps the layout and the mirroring of that label, and takes its
-            // colors from the palette of the style.
+            // as plain text. It keeps the layout and the mirroring of that label.
             contentItem: GridLayout {
                 LayoutMirroring.enabled: menuItem.mirrored
                 columns: 2
                 columnSpacing: menuItem.spacing
 
-                Kirigami.Icon {
-                    visible: menuItem.icon.name !== ""
-                    source: menuItem.icon.name
-                    selected: menuItem.highlighted || menuItem.down
+                Design.Icon {
+                    visible: menuItem.isSelected || menuItem.itemDimmed
+                    name: menuItem.isSelected ? "check" : (menuItem.itemDimmed ? "warning" : "")
+                    size: menuItem.icon.width
+                    color: menuItem.isSelected ? Design.Theme.accent : Design.Theme.warning
                     Layout.preferredWidth: menuItem.icon.width
                     Layout.preferredHeight: menuItem.icon.height
                     Layout.alignment: Qt.AlignVCenter | Qt.AlignHCenter
@@ -439,7 +430,7 @@ ComboBox {
                     text: menuItem.text
                     textFormat: Text.PlainText
                     font: menuItem.font
-                    color: menuItem.highlighted || menuItem.down ? menuItem.palette.highlightedText : menuItem.palette.text
+                    color: Design.Theme.text
                     elide: Text.ElideRight
                     verticalAlignment: Text.AlignVCenter
                     Layout.fillWidth: true
@@ -456,7 +447,9 @@ ComboBox {
         Menu {
             // Opaque palette via window role — `background:` crashes in
             // finalizeExitTransition.
-            palette.window: Kirigami.Theme.backgroundColor
+            palette.window: Design.Theme.surface
+            palette.windowText: Design.Theme.text
+            palette.text: Design.Theme.text
 
             // Empty transitions keep finalizeExitTransition synchronous.
             enter: Transition {}
@@ -607,7 +600,10 @@ ComboBox {
                     else
                         holdsSelection = (path.top === cs.top && path.sub === cs.sub);
                 }
-                cs.menuItem.icon.name = holdsSelection ? "checkmark" : "";
+                if (cs.menuItem.iconName !== undefined)
+                    cs.menuItem.iconName = holdsSelection ? "check" : "";
+                else
+                    cs.menuItem.icon.name = holdsSelection ? "checkmark" : "";
             }
         }
 
@@ -803,7 +799,9 @@ ComboBox {
                 markDirty();
             }
         }
-        palette.window: Kirigami.Theme.backgroundColor
+        palette.window: Design.Theme.surface
+        palette.windowText: Design.Theme.text
+        palette.text: Design.Theme.text
 
         enter: Transition {}
 

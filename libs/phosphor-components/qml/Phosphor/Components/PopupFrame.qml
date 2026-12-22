@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
 import QtQuick
-import org.kde.kirigami as Kirigami
+import Phosphor.Design as Design
 
 /**
  * @brief Shared popup card body and shader-transition anchor.
@@ -32,7 +32,7 @@ import org.kde.kirigami as Kirigami
 Item {
     id: root
 
-    property color backgroundColor: Kirigami.Theme.backgroundColor
+    property color backgroundColor: Design.Theme.surface
     /// Outward extent of `captureItem` past the visible card on every side, in
     /// logical pixels — capture runway for show / hide shader transitions. The
     /// margin is internal to PopupFrame, but consumers anchored against their
@@ -46,13 +46,12 @@ Item {
     QtObject {
         id: style
 
-        // Math.ceil rounds the gridUnit-derived value up to an integer pixel on
-        // fractional-DPI outputs (e.g. 1.25 * 18 = 22.5 → 23 px), so a consumer
-        // that pipes the published `root.captureMargin` through Math.floor for
-        // an `int` property doesn't lose half a pixel of clearance. The
-        // published value is integral by design. ZoneSelectorContent.qml's
-        // `_captureMargin` clones this expression for its corner anchor insets.
-        readonly property real captureMargin: Math.ceil(Kirigami.Units.gridUnit * 1.25)
+        // Math.ceil rounds the value up to an integer pixel (1.25 * 18 = 22.5 -> 23 px),
+        // so a consumer that pipes the published `root.captureMargin` through Math.floor
+        // for an `int` property doesn't lose half a pixel of clearance. The published
+        // value is integral by design. ZoneSelectorContent.qml's `_captureMargin` clones
+        // this expression for its corner anchor insets.
+        readonly property real captureMargin: Math.ceil(Design.Metrics.lineBody * 1.25)
     }
 
     // `shaderContentRect` tells SurfaceAnimator where the visible card sits

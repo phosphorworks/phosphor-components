@@ -3,7 +3,7 @@
 
 import QtQuick
 import QtQuick.Controls
-import org.kde.kirigami as Kirigami
+import Phosphor.Design as Design
 import org.phosphor.animation
 
 /**
@@ -15,10 +15,6 @@ import org.phosphor.animation
  */
 Item {
     id: root
-
-    // Settings-embedded preview — resolve theme roles against the View set
-    Kirigami.Theme.colorSet: Kirigami.Theme.View
-    Kirigami.Theme.inherit: false
 
     /// Array of zone objects with relativeGeometry: { x, y, width, height }.
     /// Must be a JS array or a QVariantList, not an arbitrary model: the tab
@@ -47,10 +43,9 @@ Item {
     property bool producesOverlappingZones: false
     /// Animation duration in ms — bound to `durationOverride` on this
     /// file's Behavior animations (see usages below). The profile registry
-    /// supplies the curve shape; this supplies the theme-scaled timing so
-    /// Plasma's system animation-speed preference still applies. Consumers
-    /// (`LayoutCard.qml`, `AlgorithmPreview.qml`) override per-instance.
-    property int animationDuration: Kirigami.Units.shortDuration
+    /// supplies the curve shape; this supplies the design motion timing.
+    /// Consumers (`LayoutCard.qml`, `AlgorithmPreview.qml`) override per-instance.
+    property int animationDuration: Design.Motion.fadeFast
     /// Array of zone IDs to highlight (for navigation OSD zone highlighting)
     property var highlightedZoneIds: []
     /// Whether specific zones are singled out, by index or by zone ID. The
@@ -71,7 +66,7 @@ Item {
     /// Border color (default: shared View-set separator)
     property color borderColor: ZoneColorDefaults.previewZoneBorderColor
     /// Label font color for zone numbers (default: theme text)
-    property color labelFontColor: Kirigami.Theme.textColor
+    property color labelFontColor: Design.Theme.text
     /// Font properties for zone number labels
     property string fontFamily: ""
     property real fontSizeScale: 1
@@ -94,7 +89,7 @@ Item {
     /// Tick color. Theme text by default, deliberately NOT the zone palette:
     /// the ticks describe the strip, not a zone, and a user who has recolored
     /// their zones should not lose them into the fill.
-    property color stripAxisHintColor: Kirigami.Theme.textColor
+    property color stripAxisHintColor: Design.Theme.text
     /// Whether to show master indicator dots on master zone(s)
     property bool showMasterDot: false
     /// Number of master zones to mark with indicator dots
@@ -238,7 +233,7 @@ Item {
             }
             border.color: root.borderColor
             border.width: isZoneSelected ? 2 : 1
-            radius: Kirigami.Units.smallSpacing * 0.5
+            radius: Design.Metrics.space2
 
             // Zone number label
             Label {
@@ -348,11 +343,11 @@ Item {
             Accessible.ignored: true
             // Inset from the tile's own origin so the dot sits inside the zone
             // it marks rather than on its corner.
-            x: dotGeometry.tileX + Kirigami.Units.smallSpacing
-            y: dotGeometry.tileY + Kirigami.Units.smallSpacing
-            width: Kirigami.Units.smallSpacing * 2
-            height: Kirigami.Units.smallSpacing * 2
-            radius: Kirigami.Units.smallSpacing
+            x: dotGeometry.tileX + Design.Metrics.space4
+            y: dotGeometry.tileY + Design.Metrics.space4
+            width: Design.Metrics.space8
+            height: Design.Metrics.space8
+            radius: Design.Metrics.space4
             color: Qt.rgba(root.highlightColor.r, root.highlightColor.g, root.highlightColor.b, 1)
         }
     }
@@ -440,7 +435,7 @@ Item {
             // target coincide and the cap cannot bind; it earns its keep on a
             // theme with a larger spacing unit.
             readonly property real minThickness: 2
-            readonly property real thickness: Math.max(minThickness, Math.min(Kirigami.Units.smallSpacing / 2, Math.min(tileWidth, tileHeight) / 4))
+            readonly property real thickness: Math.max(minThickness, Math.min(Design.Metrics.space2, Math.min(tileWidth, tileHeight) / 4))
             // Same floor, and the same reason: a band shorter than this reads
             // as a speck rather than as an indicator.
             readonly property real bandLength: Math.max(minThickness, (vertical ? tileHeight : tileWidth) * lengthProportion)

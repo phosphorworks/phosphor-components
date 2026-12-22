@@ -4,7 +4,7 @@
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
-import org.kde.kirigami as Kirigami
+import Phosphor.Design as Design
 
 /**
  * @brief Reusable parameter editor for a schema-described parameter set.
@@ -88,17 +88,17 @@ ColumnLayout {
     property int expandedGroupIndex: 0
     // Visual size hints forwarded to ParameterRow. Defaults shift in
     // compact mode to match the settings-app SettingsSlider sizing.
-    property int sliderValueLabelWidth: compact ? Kirigami.Units.gridUnit * 3 : Kirigami.Units.gridUnit * 4
-    property int colorButtonSize: compact ? Kirigami.Units.gridUnit * 2 : Kirigami.Units.gridUnit * 3
-    property int colorLabelWidth: compact ? Kirigami.Units.gridUnit * 5 : Kirigami.Units.gridUnit * 7
-    property int labelColumnWidth: Kirigami.Units.gridUnit * 8
+    property int sliderValueLabelWidth: compact ? Design.Metrics.lineBody * 3 : Design.Metrics.lineBody * 4
+    property int colorButtonSize: compact ? Design.Metrics.lineBody * 2 : Design.Metrics.lineBody * 3
+    property int colorLabelWidth: compact ? Design.Metrics.lineBody * 5 : Design.Metrics.lineBody * 7
+    property int labelColumnWidth: Design.Metrics.lineBody * 8
     /// Width of every lock and randomize button: the toolbar's, each group
     /// header's and each row's. One width and one right inset
     /// (`_trailingInset`) put all of them in one column.
-    property real actionButtonWidth: Kirigami.Units.iconSizes.smallMedium + Kirigami.Units.largeSpacing
+    property real actionButtonWidth: Design.Metrics.iconLarge + Design.Metrics.space8
     /// Space right of the last button of a row: the right margin of a compact
     /// row, zero for a wide row. The toolbar and the group headers use it too.
-    readonly property real _trailingInset: compact ? Kirigami.Units.largeSpacing : 0
+    readonly property real _trailingInset: compact ? Design.Metrics.space8 : 0
     /// The toolbar row (Reset / Lock-all / Randomize) is on by default but
     /// can be hidden when no button is wanted (animation settings).
     readonly property bool _showToolbar: enableLocking || enableRandomize || enableReset || toolbarTrailing !== null
@@ -441,14 +441,14 @@ ColumnLayout {
         return next;
     }
 
-    spacing: Kirigami.Units.smallSpacing
+    spacing: Design.Metrics.space4
 
     // ── Toolbar (Reset / Lock-all / Randomize) ───────────────────────
     RowLayout {
         Layout.fillWidth: true
         Layout.rightMargin: root._trailingInset
         visible: (root.showParametersHeader || root._showToolbar) && root.parameters && root.parameters.length > 0
-        spacing: Kirigami.Units.smallSpacing
+        spacing: Design.Metrics.space4
 
         Label {
             Layout.fillWidth: true
@@ -464,7 +464,7 @@ ColumnLayout {
             display: ToolButton.IconOnly
             ToolTip.text: qsTr("Reset all parameters to their defaults", "@info:tooltip")
             ToolTip.visible: hovered
-            ToolTip.delay: Kirigami.Units.toolTipDelay
+            ToolTip.delay: 700
             Accessible.name: qsTr("Reset to Defaults", "@action:button")
             Accessible.description: ToolTip.text
             onClicked: root.resetRequested()
@@ -477,7 +477,7 @@ ColumnLayout {
             display: ToolButton.IconOnly
             ToolTip.text: root._hasAnyLocked ? qsTr("Unlock all parameters", "@info:tooltip") : qsTr("Lock all parameters", "@info:tooltip")
             ToolTip.visible: hovered
-            ToolTip.delay: Kirigami.Units.toolTipDelay
+            ToolTip.delay: 700
             Accessible.name: root._hasAnyLocked ? qsTr("Unlock All", "@action:button") : qsTr("Lock All", "@action:button")
             Accessible.description: ToolTip.text
             onClicked: root.lockAllRequested(!root._hasAnyLocked)
@@ -490,7 +490,7 @@ ColumnLayout {
             display: ToolButton.IconOnly
             ToolTip.text: root._hasAnyLocked ? qsTr("Randomize unlocked parameters", "@info:tooltip") : qsTr("Randomize all parameters", "@info:tooltip")
             ToolTip.visible: hovered
-            ToolTip.delay: Kirigami.Units.toolTipDelay
+            ToolTip.delay: 700
             Accessible.name: qsTr("Random", "@action:button")
             Accessible.description: ToolTip.text
             onClicked: root.randomizeRequested()
@@ -524,7 +524,7 @@ ColumnLayout {
     ColumnLayout {
         Layout.fillWidth: true
         visible: root._parameterGroups.length > 0
-        spacing: Kirigami.Units.smallSpacing
+        spacing: Design.Metrics.space4
 
         Repeater {
             id: groupRepeater
@@ -587,8 +587,7 @@ ColumnLayout {
                 contentComponent: Component {
                     ColumnLayout {
                         Layout.fillWidth: true
-                        Kirigami.Theme.inherit: true
-                        spacing: Kirigami.Units.smallSpacing
+                        spacing: Design.Metrics.space4
 
                         Repeater {
                             model: paramSection.groupParams
@@ -604,7 +603,7 @@ ColumnLayout {
     ColumnLayout {
         Layout.fillWidth: true
         visible: root._parameterGroups.length === 0 && root.parameters && root.parameters.length > 0
-        spacing: Kirigami.Units.smallSpacing
+        spacing: Design.Metrics.space4
 
         Repeater {
             model: root._parameterGroups.length === 0 ? root.parameters : []
@@ -618,7 +617,7 @@ ColumnLayout {
             required property int index
 
             Layout.fillWidth: true
-            spacing: Kirigami.Units.largeSpacing
+            spacing: Design.Metrics.space8
 
             Label {
                 Layout.preferredWidth: root.labelColumnWidth
@@ -636,7 +635,6 @@ ColumnLayout {
 
             ParameterRow {
                 Layout.fillWidth: true
-                Kirigami.Theme.inherit: true
                 compact: false
                 // On the INTERACTIVE controls as well as on the label beside it. The
                 // label is not focusable, so a screen-reader user tabbing the controls
@@ -684,17 +682,17 @@ ColumnLayout {
             required property int index
 
             Layout.fillWidth: true
-            Layout.leftMargin: Kirigami.Units.largeSpacing
-            Layout.rightMargin: Kirigami.Units.largeSpacing
-            spacing: Kirigami.Units.largeSpacing
+            Layout.leftMargin: Design.Metrics.space8
+            Layout.rightMargin: Design.Metrics.space8
+            spacing: Design.Metrics.space8
 
             ColumnLayout {
                 Layout.fillWidth: true
-                Layout.minimumWidth: Kirigami.Units.gridUnit * 10
+                Layout.minimumWidth: Design.Metrics.lineBody * 10
                 // Preferred at its minimum, so the controls beside it get their
                 // full width first and the text takes the rest of the row.
-                Layout.preferredWidth: Kirigami.Units.gridUnit * 10
-                spacing: Math.round(Kirigami.Units.smallSpacing / 2)
+                Layout.preferredWidth: Design.Metrics.lineBody * 10
+                spacing: Design.Metrics.space2
 
                 Label {
                     text: modelData ? (modelData.name || modelData.id || "") : ""
@@ -719,8 +717,9 @@ ColumnLayout {
                     textFormat: Text.PlainText
                     Layout.fillWidth: true
                     visible: _description.length > 0
-                    font: Kirigami.Theme.smallFont
-                    color: Kirigami.Theme.disabledTextColor
+                    font.family: Design.Metrics.fontUi
+                    font.pixelSize: Design.Metrics.textLabel
+                    color: Design.Theme.muted
                     wrapMode: Text.Wrap
                     maximumLineCount: 3
                     elide: Text.ElideRight
@@ -737,7 +736,6 @@ ColumnLayout {
                 Layout.fillWidth: true
                 Layout.minimumWidth: compactParameterRow.minimumContentWidth
                 Layout.maximumWidth: compactParameterRow.implicitWidth
-                Kirigami.Theme.inherit: true
                 compact: true
                 // See the wide delegate's twin: announced on the focusable controls,
                 // not only on the label, and through `overrideHint` because this

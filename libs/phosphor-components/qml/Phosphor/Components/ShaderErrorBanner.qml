@@ -4,7 +4,7 @@
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
-import org.kde.kirigami as Kirigami
+import Phosphor.Design as Design
 
 /**
  * Error card for a live shader preview.
@@ -29,35 +29,37 @@ Control {
     property string errorLog: ""
 
     visible: errorLog.length > 0
-    padding: Kirigami.Units.largeSpacing
+    padding: Design.Metrics.space8
 
     background: Rectangle {
-        color: Kirigami.Theme.backgroundColor
+        color: Design.Theme.surface
         opacity: 0.96
-        radius: Kirigami.Units.smallSpacing
-        border.color: Kirigami.Theme.negativeTextColor
-        border.width: 1
+        radius: Design.Metrics.space4
+        border.color: Design.Theme.danger
+        border.width: Design.Metrics.lineWidth
     }
 
     contentItem: ColumnLayout {
-        spacing: Kirigami.Units.smallSpacing
+        spacing: Design.Metrics.space4
 
         RowLayout {
             Layout.fillWidth: true
-            spacing: Kirigami.Units.smallSpacing
+            spacing: Design.Metrics.space4
 
-            Kirigami.Icon {
-                source: "dialog-error"
-                color: Kirigami.Theme.negativeTextColor
-                implicitWidth: Kirigami.Units.iconSizes.small
-                implicitHeight: Kirigami.Units.iconSizes.small
+            Design.Icon {
+                name: "error"
+                color: Design.Theme.danger
+                size: Design.Metrics.iconSmall
             }
 
-            Kirigami.Heading {
+            Text {
                 Layout.fillWidth: true
-                level: 5
                 text: qsTr("Shader failed to load", "@info:status shader preview")
-                color: Kirigami.Theme.negativeTextColor
+                textFormat: Text.PlainText
+                font.family: Design.Metrics.fontUi
+                font.pixelSize: Design.Metrics.textHeading
+                font.weight: Design.Metrics.weightStrong
+                color: Design.Theme.danger
                 elide: Text.ElideRight
             }
         }
@@ -84,9 +86,9 @@ Control {
                 text: root.errorLog
                 textFormat: Text.PlainText
                 wrapMode: Text.Wrap
-                font.family: Kirigami.Theme.fixedWidthFont.family
-                font.pixelSize: Kirigami.Theme.smallFont.pixelSize
-                color: Kirigami.Theme.textColor
+                font.family: Design.Metrics.fontMono
+                font.pixelSize: Design.Metrics.textLabel
+                color: Design.Theme.text
                 // No Accessible.name override — the Label's own text (the
                 // error log) is the default accessible name, and replacing it
                 // would hide the actual error from assistive technology.

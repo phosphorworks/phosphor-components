@@ -3,7 +3,7 @@
 
 import QtQuick
 import QtQuick.Controls
-import org.kde.kirigami as Kirigami
+import Phosphor.Design as Design
 
 /**
  * "Preview unavailable" stand-in for a live shader preview that is not showing
@@ -51,7 +51,7 @@ Control {
     /// merely slow.
     property string text: qsTr("Preview unavailable", "@info:placeholder shader preview")
 
-    padding: Kirigami.Units.largeSpacing
+    padding: Design.Metrics.space8
 
     background: Rectangle {
         color: root.backgroundColor
@@ -63,7 +63,7 @@ Control {
         verticalAlignment: Text.AlignVCenter
         wrapMode: Text.WordWrap
         elide: Text.ElideRight
-        color: Kirigami.Theme.disabledTextColor
+        color: Design.Theme.muted
         text: root.text
         textFormat: Text.PlainText
     }

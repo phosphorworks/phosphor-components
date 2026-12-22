@@ -3,7 +3,7 @@
 
 import QtQuick
 import QtQuick.Controls
-import org.kde.kirigami as Kirigami
+import Phosphor.Design as Design
 
 /**
  * Aspect ratio class badge for layout cards.
@@ -38,24 +38,25 @@ Rectangle {
         }
     }
     // Per-category hues were deliberately retired — every class uses the plain text color.
-    readonly property color badgeColor: Kirigami.Theme.textColor
+    readonly property color badgeColor: Design.Theme.text
 
     // Hide badge whenever there is no shorthand to show: universal ("any")
     // layouts, empty strings, and unknown class strings all map to an
     // empty badgeText, and an empty pill must not render.
     visible: badgeText !== ""
-    implicitWidth: badgeLabel.implicitWidth + Kirigami.Units.smallSpacing * 1.5
-    implicitHeight: Kirigami.Units.gridUnit * heightScale
-    radius: Kirigami.Units.smallSpacing / 2
-    color: Qt.rgba(badgeColor.r, badgeColor.g, badgeColor.b, backgroundOpacity)
+    implicitWidth: badgeLabel.implicitWidth + Design.Metrics.space6
+    implicitHeight: Math.round(Design.Metrics.lineBody * heightScale)
+    radius: Design.Metrics.space2
+    color: Design.Theme.tint(badgeColor, backgroundOpacity)
 
     Label {
         id: badgeLabel
 
         anchors.centerIn: parent
         text: root.badgeText
-        font.pixelSize: Kirigami.Theme.smallFont.pixelSize * root.fontScale
-        font.weight: Font.Medium
+        font.family: Design.Metrics.fontUi
+        font.pixelSize: Design.Metrics.textCaption
+        font.weight: Design.Metrics.weightBody
         color: root.badgeColor
         opacity: root.textOpacity
     }

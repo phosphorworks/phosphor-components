@@ -3,7 +3,7 @@
 
 pragma ComponentBehavior: Bound
 
-import org.kde.kirigami as Kirigami
+import Phosphor.Design as Design
 import QtQuick
 
 /**
@@ -61,10 +61,10 @@ PopupFrame {
     // decoration's doing. Focus reaches the pack through the host's
     // surfaceFocused instead.
 
-    implicitWidth: Kirigami.Units.gridUnit * 22
-    implicitHeight: Kirigami.Units.gridUnit * 14
+    implicitWidth: Design.Metrics.lineBody * 22
+    implicitHeight: Design.Metrics.lineBody * 14
 
-    // Content is sized in PROPORTIONS of the card, not in Kirigami.Units.
+    // Content is sized in PROPORTIONS of the card, not in fixed design metrics.
     //
     // This is the one place in the settings QML where that is the right call.
     // The same card is rendered at wildly different sizes — a browser thumbnail
@@ -93,7 +93,7 @@ PopupFrame {
 
             width: parent.width
             height: Math.max(2, parent.height * 0.2)
-            color: Kirigami.Theme.highlightColor
+            color: Design.Theme.accent
 
             Text {
                 anchors.left: parent.left
@@ -109,7 +109,7 @@ PopupFrame {
                 // rather than smearing the title bar a pack is trying to show.
                 visible: titleBar.height >= 10
                 font.pixelSize: Math.max(4, titleBar.height * 0.5)
-                color: Kirigami.Theme.highlightedTextColor
+                color: Design.Theme.ink
                 font.bold: true
             }
         }
@@ -133,7 +133,7 @@ PopupFrame {
                     width: parent.width * (index % 2 === 0 ? 0.92 : 0.64)
                     height: Math.max(1, root.height * 0.055)
                     radius: height / 2
-                    color: Kirigami.Theme.textColor
+                    color: Design.Theme.text
                     opacity: 0.35
                 }
             }
@@ -144,7 +144,7 @@ PopupFrame {
                 width: parent.width * 0.45
                 height: Math.max(2, root.height * 0.16)
                 radius: Math.max(1, height * 0.15)
-                color: Kirigami.Theme.positiveTextColor
+                color: Design.Theme.success
             }
         }
     }
