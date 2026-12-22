@@ -50,6 +50,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
   `DisplayMap`, `CurveThumbnail`, `CurveEditorPanel`, `PackPreview`, `AlgorithmPreview`, `AlgorithmPreviewCard` and
   `ProfileDiffView`. Each takes plain data and reports user actions through signals, with plain-text rendering and
   catalog translations.
+- `WorkspaceStrip`: `urgent` marks the workspaces with a window that needs attention, `labels` gives each dot its
+  accessible name, `first` shows a part of the workspaces, and `hovered` and `itemAt()` place a tooltip.
 
 ### Changed
 
