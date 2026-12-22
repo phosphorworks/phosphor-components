@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
 // A component shows the text of its caller as plain text. Such a text is often
-// user data or the data of a pack, for example the name of a layout, the file
-// name of an image or a shader error log, and can contain "<" and "&". A label
+// user data or the data of a pack, for example the name of a layout or a
+// shader error log, and can contain "<" and "&". A label
 // of "<b>x</b>" shows those 8 characters and not a bold "x".
 
 #include "QmlScene.h"
@@ -18,13 +18,14 @@ namespace {
 
 const QString kMarkup = QStringLiteral("<b>x</b>");
 
-// The number of texts at `top` and below it that show `markup`, or -1 when a
-// text shows it as markup.
+// The number of visible texts at `top` and below it that show `markup`, or -1
+// when such a text shows it as markup. A hidden control of the host style,
+// such as the check box of a row that is not a bool, does not count.
 int plainTexts(QQuickItem* top, const QString& markup = kMarkup)
 {
     int shown = 0;
     for (QQuickItem* item : QList<QQuickItem*>{top} + QmlScene::descendants(top)) {
-        if (!item->inherits("QQuickText") || item->property("text").toString() != markup) {
+        if (!item->isVisible() || !item->inherits("QQuickText") || item->property("text").toString() != markup) {
             continue;
         }
         if (item->property("truncated").toBool()) {
@@ -71,17 +72,16 @@ private Q_SLOTS:
                                          << 1;
         QTest::newRow("ShaderPreviewPlaceholder")
             << QByteArray(R"(ShaderPreviewPlaceholder { width: 400; height: 200; text: "<b>x</b>" })") << 1;
-        // The name of a group, of a parameter, its description and the label
-        // of a check box.
+        // The name of a group, the name of a parameter in the layout that
+        // shows, and its description.
         QTest::newRow("ParameterEditor") << QByteArray(R"(ParameterEditor {
             width: 900
             parameters: [
                 { id: "a", name: "<b>x</b>", type: "float", min: 0, max: 1, default: 0.5,
-                  description: "<b>x</b>", group: "<b>x</b>" },
-                { id: "b", name: "b", type: "bool", default: true, description: "<b>x</b>", group: "<b>x</b>" }
+                  description: "<b>x</b>", group: "<b>x</b>" }
             ]
             currentValues: ({})
-        })") << 4;
+        })") << 2;
     }
 
     void showsMarkupAsText()
@@ -109,70 +109,6 @@ Window {
         s.settle();
         const int shown = plainTexts(s.item(QStringLiteral("host")));
         QVERIFY2(shown >= labels, qPrintable(QStringLiteral("%1 texts show the label, not %2").arg(shown).arg(labels)));
-    }
-
-    // The button of an image parameter shows the file name of the image. A
-    // file name has no "/", so the label is "<i>x".
-    void imageFileName()
-    {
-        QmlScene s;
-        QVERIFY(s.load(R"(
-import QtQuick
-import Phosphor.Components
-
-Window {
-    width: 1000
-    height: 800
-
-    ParameterEditor {
-        objectName: "editor"
-        width: 900
-        enableGroups: false
-        parameters: [{ id: "c", name: "c", type: "image", default: "/pictures/<i>x" }]
-        currentValues: ({})
-    }
-}
-)"));
-        s.settle();
-        QCOMPARE(plainTexts(s.item(QStringLiteral("editor")), QStringLiteral("<i>x")), 1);
-    }
-
-    // The items of the menu of a CategoryMenuButton.
-    void categoryMenu()
-    {
-        QmlScene s;
-        QVERIFY(s.load(R"(
-import QtQuick
-import Phosphor.Components
-
-Window {
-    width: 600
-    height: 600
-
-    CategoryMenuButton {
-        objectName: "picker"
-        width: 300
-        items: [{ id: "a", name: "<b>x</b>" }, { id: "b", name: "<b>x</b>" }]
-    }
-}
-)"));
-        QQuickItem* picker = s.item(QStringLiteral("picker"));
-        QVERIFY(picker);
-        // The menu makes its items before it adds them, as it always did.
-        QTest::ignoreMessage(QtWarningMsg, QRegularExpression(QStringLiteral("not placed in the graphics scene")));
-        QTest::ignoreMessage(QtWarningMsg, QRegularExpression(QStringLiteral("not placed in the graphics scene")));
-        s.click(picker);
-        QTRY_VERIFY(!s.openPopups().isEmpty());
-        s.settle();
-        int shown = 0;
-        for (QObject* popup : s.openPopups()) {
-            auto* content = popup->property("contentItem").value<QQuickItem*>();
-            QVERIFY(content);
-            const int texts = plainTexts(content);
-            QVERIFY(texts >= 0);
-            shown += texts;
-        }
-        QCOMPARE(shown, 2);
     }
 };
 

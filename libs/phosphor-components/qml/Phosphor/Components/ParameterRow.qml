@@ -258,17 +258,6 @@ Item {
             // label would duplicate it. Only the wide layout (name-only left
             // label) needs the checkbox to carry the description.
             text: (paramDelegate.compact || !paramDelegate.paramData) ? "" : (paramDelegate.paramData.description || "")
-            // The description comes from the pack. The label of the style reads markup, so this
-            // label shows the description as plain text.
-            contentItem: Label {
-                leftPadding: boolCheckBox.indicator && !boolCheckBox.mirrored ? boolCheckBox.indicator.width + boolCheckBox.spacing : 0
-                rightPadding: boolCheckBox.indicator && boolCheckBox.mirrored ? boolCheckBox.indicator.width + boolCheckBox.spacing : 0
-                text: boolCheckBox.text
-                textFormat: Text.PlainText
-                font: boolCheckBox.font
-                elide: Text.ElideRight
-                verticalAlignment: Text.AlignVCenter
-            }
             onToggled: {
                 if (paramDelegate.paramData)
                     paramDelegate.valueChanged(paramDelegate.paramData.id, checked);
@@ -465,16 +454,6 @@ Item {
 
                 var lastSlash = currentPath.lastIndexOf("/");
                 return lastSlash >= 0 ? currentPath.substring(lastSlash + 1) : currentPath;
-            }
-            // The text is the name of a file that the user chose. The label of the style reads
-            // markup, so this label shows the name as plain text.
-            contentItem: Label {
-                text: imagePickerButton.text
-                textFormat: Text.PlainText
-                font: imagePickerButton.font
-                elide: Text.ElideMiddle
-                horizontalAlignment: Text.AlignHCenter
-                verticalAlignment: Text.AlignVCenter
             }
             onClicked: {
                 if (paramDelegate.paramData)
