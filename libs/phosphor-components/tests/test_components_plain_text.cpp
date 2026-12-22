@@ -83,6 +83,56 @@ private Q_SLOTS:
             ]
             currentValues: ({})
         })") << 2;
+        QTest::newRow("LayoutThumbnail") << QByteArray(R"(LayoutThumbnail {
+            layout: ({ displayName: "<b>x</b>", zones: [] })
+        })") << 1;
+        QTest::newRow("LayoutPicker") << QByteArray(R"(LayoutPicker {
+            width: 300
+            currentLayoutId: "a"
+            layouts: [{ id: "a", name: "<b>x</b>", zones: [] }]
+        })") << 1;
+        QTest::newRow("DisplayMap") << QByteArray(R"(DisplayMap {
+            width: 700
+            allLabel: "<b>x</b>"
+            screens: [{ name: "<b>x</b>", x: 0, y: 0, width: 1920, height: 1080 }]
+        })") << 2;
+        QTest::newRow("CurveEditorPanel") << QByteArray(R"(CurveEditorPanel {
+            width: 500
+            title: "<b>x</b>"
+        })") << 1;
+        QTest::newRow("PackPreview-decoration") << QByteArray(R"(PackPreview {
+            width: 400
+            height: 240
+            previewKind: "decoration"
+            cardTitle: "<b>x</b>"
+        })") << 1;
+        QTest::newRow("PackPreview-error") << QByteArray(R"(PackPreview {
+            width: 400
+            height: 240
+            errorText: "<b>x</b>"
+        })") << 1;
+        QTest::newRow("PackPreview-placeholder") << QByteArray(R"(PackPreview {
+            width: 400
+            height: 240
+            active: false
+            placeholderText: "<b>x</b>"
+        })") << 1;
+        QTest::newRow("AlgorithmPreviewCard") << QByteArray(R"(AlgorithmPreviewCard {
+            width: 340
+            title: "<b>x</b>"
+            description: "<b>x</b>"
+            captionText: "<b>x</b>"
+            zones: []
+        })") << 3;
+        QTest::newRow("ProfileDiffView") << QByteArray(R"(ProfileDiffView {
+            width: 700
+            rows: [{ section: "<b>x</b>", label: "<b>x</b>", oldValue: "<b>x</b>", newValue: "<b>x</b>" }]
+        })") << 4;
+        QTest::newRow("ProfileDiffView-empty") << QByteArray(R"(ProfileDiffView {
+            width: 500
+            rows: []
+            emptyText: "<b>x</b>"
+        })") << 1;
     }
 
     void showsMarkupAsText()
@@ -148,6 +198,46 @@ Window {
             shown += texts;
         }
         QCOMPARE(shown, 2);
+    }
+
+    // The popup rows and category headers of a LayoutPicker.
+    void layoutPickerPopup()
+    {
+        QmlScene s;
+        QVERIFY(s.load(R"(
+import QtQuick
+import Phosphor.Components
+
+Window {
+    width: 600
+    height: 600
+
+    LayoutPicker {
+        objectName: "picker"
+        width: 300
+        showNoneOption: false
+        categoryLabels: ({ "0": "<b>x</b>" })
+        layouts: [
+            { id: "a", name: "<b>x</b>", category: 0, zones: [] },
+            { id: "b", name: "<b>x</b>", category: 0, zones: [] }
+        ]
+    }
+}
+)"));
+        QQuickItem* trigger = s.item(QStringLiteral("layoutPickerTrigger"));
+        QVERIFY(trigger);
+        s.click(trigger);
+        QTRY_VERIFY(!s.openPopups().isEmpty());
+        s.settle();
+        int shown = 0;
+        for (QObject* popup : s.openPopups()) {
+            auto* content = popup->property("contentItem").value<QQuickItem*>();
+            QVERIFY(content);
+            const int texts = plainTexts(content);
+            QVERIFY(texts >= 0);
+            shown += texts;
+        }
+        QCOMPARE(shown, 3);
     }
 };
 

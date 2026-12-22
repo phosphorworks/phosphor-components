@@ -60,16 +60,38 @@ private Q_SLOTS:
             "parameters: [{ id: \"speed\", name: \"Speed\", type: \"float\", group: \"Motion\", "
             "default: 1.0, min: 0, max: 2, step: 0.1 }]; currentValues: ({ speed: 1.0 })");
         static const QHash<QString, QString> requiredProperties{
+            {QStringLiteral("AlgorithmPreview"),
+             QStringLiteral("zones: [") + kZone + QStringLiteral("]; capabilities: ({ supportsMasterCount: true })")},
+            {QStringLiteral("AlgorithmPreviewCard"),
+             QStringLiteral("title: \"Columns\"; description: \"Side by side\"; zones: [") + kZone
+                 + QStringLiteral("]; capabilities: ({ supportsMemory: true, reflowsOnResize: true })")},
             {QStringLiteral("AxisChevron"),
              QStringLiteral("direction: 0; arm: 6; thickness: 1; strokeColor: \"white\"")},
             {QStringLiteral("CapabilityBadgeRow"),
              QStringLiteral("layoutData: ({ supportsMemory: true, reflowsOnResize: true, "
                             "supportsScriptState: true, supportsSingleWindow: true, reflowsOnFocus: true })")},
             {QStringLiteral("CategoryMenuButton"), QStringLiteral("items: [{ id: \"a\", name: \"Alpha\" }]")},
+            {QStringLiteral("CurveEditorPanel"),
+             QStringLiteral("curve: \"cubic-bezier(0.33, 1.00, 0.68, 1.00)\"; showDuration: true")},
+            {QStringLiteral("CurveThumbnail"),
+             QStringLiteral("curve: \"cubic-bezier(0.33, 1.00, 0.68, 1.00)\"; timingMode: 0")},
+            {QStringLiteral("DisplayMap"),
+             QStringLiteral("screens: [{ name: \"DP-1\", x: 0, y: 0, width: 1920, height: 1080, "
+                            "label: \"Primary\", overrideCount: 2, hasOverrides: true }]")},
+            {QStringLiteral("LayoutPicker"),
+             QStringLiteral("layouts: [{ id: \"halves\", name: \"Halves\", category: 0, zones: [") + kZone
+                 + QStringLiteral("] }]; showPreview: true")},
+            {QStringLiteral("LayoutThumbnail"),
+             QStringLiteral("layout: ({ displayName: \"Halves\", category: 0, zones: [") + kZone
+                 + QStringLiteral("] })")},
+            {QStringLiteral("PackPreview"), QStringLiteral("previewKind: \"zone\"; active: true")},
             {QStringLiteral("ParameterRow"),
              QStringLiteral("paramData: ({ id: \"p\", name: \"P\", type: \"float\" }); currentValues: ({ p: 0.5 })")},
             {QStringLiteral("ParameterSection"), QStringLiteral("title: \"Colours\"")},
             {QStringLiteral("ParameterEditor"), kParameters},
+            {QStringLiteral("ProfileDiffView"),
+             QStringLiteral("rows: [{ section: \"General\", label: \"Gap\", oldValue: \"4\", newValue: \"8\", "
+                            "source: ({ key: \"gap\" }) }]; revertable: true")},
             {QStringLiteral("ShaderErrorBanner"), QStringLiteral("errorLog: \"compile error\"")},
             {QStringLiteral("ShaderParamsEditor"), kParameters},
             {QStringLiteral("ZonePreview"), QStringLiteral("zones: [") + kZone + QStringLiteral("]")},

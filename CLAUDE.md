@@ -133,9 +133,9 @@ from an app is a relicense (see the conventions).
 
 ### QML
 
-- List every QML file in `_phosphor_components_qml`. The STATIC module, the installed plugin, the `install(FILES)`
-  rule, lupdate and `test_components_load` all read that one list. Each file gets `QT_RESOURCE_ALIAS` set to its
-  basename so the resource path matches the URI.
+- List every QML file in `_phosphor_components_qml` and shared JavaScript helper libraries in `_phosphor_components_js`.
+  The STATIC module, the installed plugin, lupdate and `test_components_load` read those lists. Each file gets
+  `QT_RESOURCE_ALIAS` set to its basename so the resource path matches the URI.
 - A singleton (`ZoneColorDefaults`) also needs `QT_QML_SINGLETON_TYPE TRUE` on its file.
 - Strings use `qsTr()`, so the file name is the context. Do not use `i18n()` here. After a string change, run
   `cmake --build build --target phosphor-components-update-ts` and commit the `.ts` files. `-no-obsolete` drops a
@@ -180,11 +180,14 @@ from an app is a relicense (see the conventions).
 | Area | Files |
 | --- | --- |
 | Design tokens, components and style | See `.claude/rules/design-language.md` for `libs/phosphor-design/` and `libs/phosphor-style/` |
-| Layout cards and previews | `LayoutCard.qml`, `ZonePreview.qml`, `ZoneColorDefaults.qml` |
+| Layout cards, thumbnails and pickers | `LayoutCard.qml`, `LayoutThumbnail.qml`, `LayoutPicker.qml`, `ZonePreview.qml`, `ZoneColorDefaults.qml` |
+| Display and algorithm previews | `DisplayMap.qml`, `AlgorithmPreview.qml`, `AlgorithmPreviewCard.qml` |
+| Curves and springs | `CurveThumbnail.qml`, `CurveEditorPanel.qml`, `CurveMath.js` |
+| Profile diffs | `ProfileDiffView.qml` |
 | Badges | `CategoryBadge.qml`, `CapabilityBadgeRow.qml`, `AspectRatioBadge.qml` |
 | Popup frame | `PopupFrame.qml` |
 | Shader parameter editor | `ParameterEditor.qml`, `ParameterSection.qml`, `ParameterRow.qml`, `ShaderParamsEditor.qml` |
-| Shader preview states | `ShaderErrorBanner.qml`, `ShaderPreviewPlaceholder.qml`, `DecorationPreviewCard.qml` |
+| Shader preview states | `PackPreview.qml`, `ShaderErrorBanner.qml`, `ShaderPreviewPlaceholder.qml`, `DecorationPreviewCard.qml` |
 | Small pieces | `StripEmptyState.qml`, `CategoryMenuButton.qml`, `AxisChevron.qml` |
 | Module, catalogs, install | `libs/phosphor-components/CMakeLists.txt` |
 | Tests | `libs/<library>/tests/`, and `cmake/PhosphorComponentsTesting.cmake` |

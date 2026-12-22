@@ -25,6 +25,15 @@ private Q_SLOTS:
         QCOMPARE(QCoreApplication::translate("ParameterSection", "%n parameter. Click to expand.",
                                              "@info:tooltip collapsed section", 1),
                  QStringLiteral("1 parameter. Click to expand."));
+        QCOMPARE(QCoreApplication::translate("DisplayMap", "%n override", "@label:badge", 1),
+                 QStringLiteral("1 override"));
+        QCOMPARE(QCoreApplication::translate("DisplayMap", "%n override", "@label:badge", 3),
+                 QStringLiteral("3 overrides"));
+        QCOMPARE(
+            QCoreApplication::translate("DisplayMap", "%1: %n override", "@label:badge", 2).arg(QStringLiteral("DP-1")),
+            QStringLiteral("DP-1: 2 overrides"));
+        QCOMPARE(QCoreApplication::translate("LayoutPicker", "%n zone", "@info:status", 1), QStringLiteral("1 zone"));
+        QCOMPARE(QCoreApplication::translate("LayoutPicker", "%n zone", "@info:status", 4), QStringLiteral("4 zones"));
         QCoreApplication::removeTranslator(&translator);
     }
 

@@ -26,8 +26,15 @@ the settings app and the editor shared them. They keep the behavior that they ha
 | Type | Purpose |
 |------|---------|
 | `LayoutCard` | One layout as a card in a grid or list, with its zone preview, name, category and state badges. It has no mouse handling. The parent supplies its own. |
+| `LayoutThumbnail` | Framed aspect-ratio layout thumbnail wrapping `ZonePreview`, with fit-bounds sizing and optional fixed-geometry normalization |
+| `LayoutPicker` | Data-driven layout picker button and popup built on `Phosphor.Design` and `LayoutThumbnail`, with category ordering and optional previews |
 | `ZonePreview` | The zones of a layout, drawn small from their relative geometry, with gaps, numbers, and active, hovered and selected states |
 | `ZoneColorDefaults` | A singleton with the default zone fill and border colors. `settingsSource` takes the settings object of a host. |
+| `DisplayMap` | Placement-aware display selector built on `Phosphor.Design.ScreenMap`, with an all-displays toggle and per-screen override pills |
+| `CurveThumbnail`, `CurveEditorPanel` | Compact clickable curve preview and interactive easing or damped-spring editor panel built on `Phosphor.Design.CurveEditor` |
+| `PackPreview` | Framed shader or effect pack preview built on `Phosphor.Design.PreviewFrame`, `ShaderPreviewPlaceholder` and `ShaderErrorBanner`, with an injectable live preview slot |
+| `AlgorithmPreview`, `AlgorithmPreviewCard` | Data-driven tiling algorithm zone preview and selectable card with capability badges |
+| `ProfileDiffView` | Grouped profile differences view with safe color swatches, plain-text rendering and optional per-row revert |
 | `CategoryBadge`, `CapabilityBadgeRow`, `AspectRatioBadge` | Badges for the category, the capabilities and the aspect ratio of a layout |
 | `PopupFrame` | The frame of a popup surface |
 | `ParameterEditor`, `ParameterSection`, `ParameterRow`, `ShaderParamsEditor` | The shader parameter editor. It shows parameters in groups, and the user can lock them, give them random values and pick colors and images. |
@@ -77,5 +84,5 @@ count. After you change a string, run `cmake --build build --target phosphor-com
 ## Dependencies
 
 - `QtCore`, `QtQml`, `QtQuick`, `PhosphorDesign::PhosphorDesignQml`, and the Qt Linguist tools for the catalogs
-- At run time: `Phosphor.Design`, QtQuick.Controls, QtQuick.Layouts, QtQuick.Dialogs and `org.phosphor.animation`
-  (phosphor-libs)
+- At run time: `Phosphor.Design`, QtQuick.Controls, QtQuick.Layouts, QtQuick.Dialogs, QtQuick.Shapes, QtQuick.Templates
+  and `org.phosphor.animation` (phosphor-libs)

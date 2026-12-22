@@ -36,6 +36,12 @@ if(TARGET PhosphorAnimationQmlplugin)
         PhosphorAnimationQmlplugin Qt6::QuickTest)
     target_include_directories(test_components_plain_text PRIVATE
         ${CMAKE_CURRENT_SOURCE_DIR}/../../phosphor-design/tests)
+
+    phosphorcomponents_add_test(test_placement_components
+        PhosphorComponentsQml PhosphorComponentsQmlplugin PhosphorDesignQmlplugin
+        PhosphorAnimationQmlplugin Qt6::QuickTest)
+    target_include_directories(test_placement_components PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/../../phosphor-design/tests)
 endif()
 
 # The catalogs resolve, the English plural forms included.

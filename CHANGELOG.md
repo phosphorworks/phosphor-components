@@ -44,6 +44,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
 - `Theme.glassOpacity` is the opacity of the glass. A host binds it to its own setting.
 - A `dark` key (a bool) in `Theme.palette` gives the mode of the palette. `Theme.dark` follows it, so that a mid-gray
   ground keeps the role names of its mode.
+- Placement components in `Phosphor.Components`, built on `Phosphor.Design`: `LayoutThumbnail`, `LayoutPicker`,
+  `DisplayMap`, `CurveThumbnail`, `CurveEditorPanel`, `PackPreview`, `AlgorithmPreview`, `AlgorithmPreviewCard` and
+  `ProfileDiffView`. Each takes plain data and reports user actions through signals, with plain-text rendering and
+  catalog translations.
 
 ### Changed
 
