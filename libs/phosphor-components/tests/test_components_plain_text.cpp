@@ -110,6 +110,44 @@ Window {
         const int shown = plainTexts(s.item(QStringLiteral("host")));
         QVERIFY2(shown >= labels, qPrintable(QStringLiteral("%1 texts show the label, not %2").arg(shown).arg(labels)));
     }
+
+    // The items of the menu of a CategoryMenuButton.
+    void categoryMenu()
+    {
+        QmlScene s;
+        QVERIFY(s.load(R"(
+import QtQuick
+import Phosphor.Components
+
+Window {
+    width: 600
+    height: 600
+
+    CategoryMenuButton {
+        objectName: "picker"
+        width: 300
+        items: [{ id: "a", name: "<b>x</b>" }, { id: "b", name: "<b>x</b>" }]
+    }
+}
+)"));
+        QQuickItem* picker = s.item(QStringLiteral("picker"));
+        QVERIFY(picker);
+        // The menu makes its items before it adds them, as it always did.
+        QTest::ignoreMessage(QtWarningMsg, QRegularExpression(QStringLiteral("not placed in the graphics scene")));
+        QTest::ignoreMessage(QtWarningMsg, QRegularExpression(QStringLiteral("not placed in the graphics scene")));
+        s.click(picker);
+        QTRY_VERIFY(!s.openPopups().isEmpty());
+        s.settle();
+        int shown = 0;
+        for (QObject* popup : s.openPopups()) {
+            auto* content = popup->property("contentItem").value<QQuickItem*>();
+            QVERIFY(content);
+            const int texts = plainTexts(content);
+            QVERIFY(texts >= 0);
+            shown += texts;
+        }
+        QCOMPARE(shown, 2);
+    }
 };
 
 QTEST_MAIN(TestComponentsPlainText)

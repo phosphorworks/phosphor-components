@@ -118,7 +118,7 @@ ComboBox {
     // MenuItem sizes its content icon from a fixed style metric (this exact
     // expression) and ignores `icon.width`, so the category-submenu checkmark
     // is that size no matter what. Mirror the expression here so the leaf
-    // ItemDelegates — whose IconLabel DOES honor `icon.width` — render their
+    // ItemDelegates — whose icon DOES honor `icon.width` — render their
     // checkmark at the identical size in both pointer and touch modes.
     readonly property real _menuIconSize: Kirigami.Settings.hasTransientTouchInput ? Kirigami.Units.iconSizes.smallMedium : Kirigami.Units.iconSizes.small
     /// Opacity for an item marked incompatible. Kirigami has no token for a
@@ -392,6 +392,8 @@ ComboBox {
         id: menuItemComponent
 
         ItemDelegate {
+            id: menuItem
+
             property string itemId
             property bool isSelected: false
             // Optional per-item "incompatible" state — dimmed + a warning icon
@@ -414,6 +416,36 @@ ComboBox {
             ToolTip.visible: itemDimmed && hovered && dimReason !== ""
             ToolTip.delay: Kirigami.Units.toolTipDelay
             onClicked: categoryMenu.selectItem(itemId)
+
+            // The name of an item comes from the host and can be user data. The label of an
+            // ItemDelegate of the desktop style reads markup, so this content item shows the name
+            // as plain text. It keeps the layout, the colors and the mirroring of that label.
+            contentItem: GridLayout {
+                LayoutMirroring.enabled: menuItem.mirrored
+                columns: 2
+                columnSpacing: menuItem.spacing
+
+                Kirigami.Icon {
+                    visible: menuItem.icon.name !== ""
+                    source: menuItem.icon.name
+                    selected: menuItem.highlighted || menuItem.down
+                    Layout.preferredWidth: menuItem.icon.width
+                    Layout.preferredHeight: menuItem.icon.height
+                    Layout.alignment: Qt.AlignVCenter | Qt.AlignHCenter
+                }
+
+                Label {
+                    text: menuItem.text
+                    textFormat: Text.PlainText
+                    font: menuItem.font
+                    color: menuItem.highlighted || menuItem.down ? Kirigami.Theme.highlightedTextColor : (menuItem.enabled ? Kirigami.Theme.textColor : Kirigami.Theme.disabledTextColor)
+                    elide: Text.ElideRight
+                    verticalAlignment: Text.AlignVCenter
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    Accessible.ignored: true
+                }
+            }
         }
     }
 
