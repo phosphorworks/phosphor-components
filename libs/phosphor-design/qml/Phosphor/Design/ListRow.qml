@@ -58,6 +58,7 @@ Column {
                 anchors.rightMargin: Metrics.space8
                 anchors.verticalCenter: parent.verticalCenter
                 text: root.text
+                textFormat: Text.PlainText
                 elide: Text.ElideRight
                 color: root._ink
                 font.family: Metrics.fontUi
@@ -81,6 +82,7 @@ Column {
                     anchors.verticalCenter: parent.verticalCenter
                     visible: root.value !== ""
                     text: root.value
+                    textFormat: Text.PlainText
                     color: Theme.muted
                     font.family: Metrics.fontMono
                     font.pixelSize: Metrics.textLabel

@@ -45,6 +45,7 @@ Item {
             width: parent.width
             horizontalAlignment: Text.AlignHCenter
             text: root.text
+            textFormat: Text.PlainText
             wrapMode: Text.Wrap
             color: Theme.muted
             font.family: Metrics.fontUi

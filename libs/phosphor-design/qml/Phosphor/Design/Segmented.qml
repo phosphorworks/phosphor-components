@@ -95,6 +95,7 @@ FocusScope {
 
                     anchors.centerIn: parent
                     text: option.modelData.text
+                    textFormat: Text.PlainText
                     color: option.on ? Theme.ink : Theme.muted
                     font.family: Metrics.fontUi
                     font.pixelSize: Metrics.textLabel

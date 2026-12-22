@@ -44,6 +44,7 @@ Column {
             anchors.rightMargin: Metrics.space16
             anchors.verticalCenter: parent.verticalCenter
             text: root.text
+            textFormat: Text.PlainText
             elide: Text.ElideRight
             color: Theme.text
             font.family: Metrics.fontUi
@@ -63,6 +64,7 @@ Column {
             width: visible ? implicitWidth : 0
             visible: root.source !== ""
             text: qsTr("From %1").arg(root.source)
+            textFormat: Text.PlainText
             color: Theme.muted
             font.family: Metrics.fontUi
             font.pixelSize: Metrics.textLabel

@@ -21,6 +21,7 @@ Rectangle {
 
         anchors.centerIn: parent
         text: parent.text
+        textFormat: Text.PlainText
         color: parent.lit ? Theme.ink : Theme.text
         font.family: Metrics.fontMono
         font.pixelSize: Metrics.textCaption

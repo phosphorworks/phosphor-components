@@ -150,6 +150,7 @@ Item {
                             anchors.right: parent.right
                             visible: !hover.hovered && !root._stacked
                             text: root.time
+                            textFormat: Text.PlainText
                             color: Theme.muted
                             font.family: Metrics.fontUi
                             font.pixelSize: Metrics.textCaption

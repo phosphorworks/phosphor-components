@@ -85,6 +85,7 @@ Row {
                     anchors.horizontalCenter: parent.horizontalCenter
                     visible: cell.caption !== ""
                     text: cell.caption
+                    textFormat: Text.PlainText
                     color: cell.selected ? Theme.text : Theme.muted
                     font.family: Metrics.fontUi
                     font.pixelSize: Metrics.textCaption

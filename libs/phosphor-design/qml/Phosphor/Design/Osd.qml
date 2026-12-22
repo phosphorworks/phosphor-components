@@ -96,6 +96,7 @@ Rectangle {
             anchors.verticalCenter: parent.verticalCenter
             width: text !== "" ? implicitWidth : 0
             text: root.text
+            textFormat: Text.PlainText
             color: Theme.text
             font.family: Metrics.fontUi
             font.pixelSize: Metrics.textRow

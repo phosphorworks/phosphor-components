@@ -82,6 +82,7 @@ Control {
                 // the full Control width would overflow past it.
                 width: errorScroll.availableWidth
                 text: root.errorLog
+                textFormat: Text.PlainText
                 wrapMode: Text.Wrap
                 font.family: Kirigami.Theme.fixedWidthFont.family
                 font.pixelSize: Kirigami.Theme.smallFont.pixelSize

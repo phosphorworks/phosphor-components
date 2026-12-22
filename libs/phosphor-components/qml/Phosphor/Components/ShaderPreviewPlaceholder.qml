@@ -65,5 +65,6 @@ Control {
         elide: Text.ElideRight
         color: Kirigami.Theme.disabledTextColor
         text: root.text
+        textFormat: Text.PlainText
     }
 }

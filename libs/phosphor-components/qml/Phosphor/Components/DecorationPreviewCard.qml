@@ -102,6 +102,7 @@ PopupFrame {
                 anchors.rightMargin: titleBar.height * 0.4
                 anchors.verticalCenter: parent.verticalCenter
                 text: root.title
+                textFormat: Text.PlainText
                 elide: Text.ElideRight
                 // Scales with the bar so the caption stays proportionate. Below
                 // a few pixels the glyphs are noise, so the text drops out

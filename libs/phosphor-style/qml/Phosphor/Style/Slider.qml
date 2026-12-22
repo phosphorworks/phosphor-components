@@ -78,6 +78,7 @@ T.Slider {
 
             visible: control.suffix !== "" && !control.format
             text: control.suffix
+            textFormat: Text.PlainText
             color: Theme.muted
             font: control.font
         }

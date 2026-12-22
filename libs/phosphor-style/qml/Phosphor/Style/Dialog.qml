@@ -48,6 +48,7 @@ T.Dialog {
     header: Text {
         visible: control.title !== ""
         text: control.title
+        textFormat: Text.PlainText
         leftPadding: Metrics.space20
         rightPadding: Metrics.space20
         topPadding: Metrics.space20

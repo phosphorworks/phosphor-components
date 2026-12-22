@@ -61,6 +61,7 @@ Rectangle {
         Text {
             anchors.verticalCenter: parent.verticalCenter
             text: root.text
+            textFormat: Text.PlainText
             color: Theme.text
             font.family: Metrics.fontUi
             font.pixelSize: Metrics.textBody
@@ -84,6 +85,7 @@ Rectangle {
                 id: actLabel
 
                 text: root.actionText
+                textFormat: Text.PlainText
                 color: Theme.accent
                 horizontalAlignment: Text.AlignHCenter
                 verticalAlignment: Text.AlignVCenter

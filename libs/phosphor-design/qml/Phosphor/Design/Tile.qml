@@ -80,6 +80,7 @@ Item {
                 anchors.rightMargin: Metrics.space8
                 anchors.verticalCenter: parent.verticalCenter
                 text: root.text
+                textFormat: Text.PlainText
                 elide: Text.ElideRight
                 color: root._ink
                 font.family: Metrics.fontUi

@@ -420,6 +420,7 @@ Item {
 
             anchors.verticalCenter: parent.verticalCenter
             text: root.layoutData ? (root.layoutData.displayName || "") : ""
+            textFormat: Text.PlainText
             font.pixelSize: Kirigami.Theme.smallFont.pixelSize + 1
             font.weight: root.isActive ? Font.Bold : Font.Normal
             color: {

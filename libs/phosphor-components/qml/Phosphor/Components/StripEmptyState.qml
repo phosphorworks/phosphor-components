@@ -133,6 +133,7 @@ Item {
             elide: Text.ElideRight
             maximumLineCount: 2
             text: root.caption
+            textFormat: Text.PlainText
             visible: root.caption !== ""
             // Every host folds this caption into its own Accessible.name for
             // the well. `Accessible.ignored` on an ancestor only drops that
