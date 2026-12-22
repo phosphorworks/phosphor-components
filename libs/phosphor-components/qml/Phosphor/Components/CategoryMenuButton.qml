@@ -419,7 +419,8 @@ ComboBox {
 
             // The name of an item comes from the host and can be user data. The label of an
             // ItemDelegate of the desktop style reads markup, so this content item shows the name
-            // as plain text. It keeps the layout, the colors and the mirroring of that label.
+            // as plain text. It keeps the layout and the mirroring of that label, and takes its
+            // colors from the palette of the style.
             contentItem: GridLayout {
                 LayoutMirroring.enabled: menuItem.mirrored
                 columns: 2
@@ -438,7 +439,7 @@ ComboBox {
                     text: menuItem.text
                     textFormat: Text.PlainText
                     font: menuItem.font
-                    color: menuItem.highlighted || menuItem.down ? Kirigami.Theme.highlightedTextColor : (menuItem.enabled ? Kirigami.Theme.textColor : Kirigami.Theme.disabledTextColor)
+                    color: menuItem.highlighted || menuItem.down ? menuItem.palette.highlightedText : menuItem.palette.text
                     elide: Text.ElideRight
                     verticalAlignment: Text.AlignVCenter
                     Layout.fillWidth: true

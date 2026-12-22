@@ -87,7 +87,7 @@ T.Button {
                 width: Math.min(implicitWidth, layout.parent.width - (layout.columns === 2 && glyph.visible ? glyph.width + layout.spacing : 0))
                 text: {
                     let marked = false;
-                    const escape = c => c === "<" ? "&lt;" : c === ">" ? "&gt;" : c === "&" ? "&amp;" : c === "\n" ? "<br>" : c === "\r" ? "" : /\s/.test(c) ? "&nbsp;" : c;
+                    const escape = c => c === "<" ? "&lt;" : c === ">" ? "&gt;" : c === "&" ? "&amp;" : c === "\n" || c === "\u2028" || c === "\u2029" ? "<br>" : c === "\r" ? "" : /\s/.test(c) ? "&nbsp;" : c;
                     return control.text.replace(/&([\s\S])?|[<>]|\s/g, (match, next) => {
                         if (match[0] !== "&")
                             return escape(match);
