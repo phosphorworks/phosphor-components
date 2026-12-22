@@ -45,14 +45,15 @@ The Foundations stories of the design-language repository contain the full guide
   `Theme.statusDistance` to the accent or the focus, the color keeps its brand hue. When the brand hue is also too
   near, its hue turns away from the accent. `SwatchPicker` is the one exception, because the brand colors are its
   content.
-- **A derived color keeps its contrast.** In every scheme, the focus keeps 3 to 1 on the desktop, the surface, the
-  card and the field. It keeps a distance of `Theme.focusDistance` from the accent and from the red of danger. The red
-  is `palette.danger`, else the error role, else rose. The target starts from the tertiary role or purple, with its
-  hue turned away from the accent. It keeps 3 to 1 on the surface and the card, the same distance from the accent
-  and twice that distance from the focus. A focus that fails moves its tone toward the text. A target that fails
-  moves the smallest step toward the text or the surface that passes. A status color keeps 4.5 to 1 on the surface
-  and the card, and a distance of `Theme.statusDistance` from the accent and the focus. A test with real matugen
-  palettes (`test_theme`) checks these bounds and the order of the grounds.
+- **A derived color keeps its contrast.** In every scheme, the focus keeps 3 to 1 on the desktop, the surface, the card
+  and the field. It keeps a distance of `Theme.focusDistance` from the accent and from the red of danger. The red is
+  `palette.danger`, else the error role, else the danger of the scheme (rose, or `#D80941` in the light scheme). The
+  target starts from the tertiary role or purple, with its hue turned away from the accent. It keeps 3 to 1 on the
+  surface and the card, the same distance from the accent and twice that distance from the focus. A focus that fails
+  moves its tone toward the text. A target that fails moves the smallest step toward the text or the surface that
+  passes. A status color keeps 4.5 to 1 on the surface and the card, and a distance of `Theme.statusDistance` from the
+  accent and the focus. A test with real matugen palettes (`test_theme`) checks these bounds and the order of the
+  grounds.
 - **An accent fill uses `Theme.ink`.** When a small control is on, its fill is the accent. The current row of a
   list has the `Theme.selected` tint and keeps `Theme.text`.
 - **Space is one ramp.** Each gap, inset and margin is a step of `Metrics.spaceRamp`. Use the name when a name
