@@ -76,9 +76,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
 - A palette maps each ground to a role for each mode, so that each ground in front is lighter. In the dark mode each
   ground is one step lighter than the role of its name, so that the hue of the palette shows: the desktop is
   `surface_container_low`, the sidebar `surface_container`, the surface `surface_container_high`, the card
-  `surface_container_highest`, the field `surface_bright` and the track `surface_variant`. In the light mode the
-  desktop is `surface_dim`, the surface `surface`, the card `surface_container_lowest` and the field
-  `surface_container`. A palette with a `background` role also sets `Theme.dark`.
+  `surface_container_highest`, the field `surface_bright` and the track `surface_variant`. The light mode also
+  reads one step higher: the sidebar is `surface_container_high`, the surface `surface_container`, the card `surface`
+  and the field `surface_container_highest` (the tones 92, 94, 98 and 90). The desktop stays `surface_dim` (87). The
+  light track is `surface_variant`. It is `surface_dim` when `surface_variant` is less than `Theme.trackDistance`
+  (0.025) from the field, and `surface_dim` is farther from it. A palette with a `background` role also sets
+  `Theme.dark`.
 - With `Theme.backdropLuminanceLow` and `Theme.backdropLuminanceHigh`, the luminance of the darkest and the lightest
   part of the wallpaper, `Theme.shellSurface` lets the wallpaper show through the glass. Its gray moves toward the
   wallpaper, at most 0.6 of the way in the dark mode and 0.12 in the light mode. The text and the muted text keep

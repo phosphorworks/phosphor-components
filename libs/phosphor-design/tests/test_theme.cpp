@@ -362,6 +362,53 @@ private Q_SLOTS:
         QVERIFY(contrast(target, s.value("card").value<QColor>()) >= 3.0);
     }
 
+    // In the light mode each ground reads the role one step higher than its name, as in the dark
+    // mode: the window is surface_container (tone 94), the sidebar surface_container_high (92),
+    // the card surface (98) and the field surface_container_highest (90). The desktop is
+    // surface_dim. A palette without a role takes the next one.
+    void aLightPaletteReadsTheLadder()
+    {
+        QmlScene s;
+        QVERIFY(s.load(kScene));
+        QVariantMap palette = matugenPalette(QStringLiteral("teal-tonal-spot"), QStringLiteral("light"));
+        palette[QStringLiteral("dark")] = false;
+        s.window()->setProperty("paletteOverrides", palette);
+        QCOMPARE(s.value("isDark").toBool(), false);
+        const struct
+        {
+            const char* ground;
+            const char* role;
+        } ladder[] = {{"desktop", "surface_dim"},
+                      {"sidebar", "surface_container_high"},
+                      {"surface", "surface_container"},
+                      {"card", "surface"},
+                      {"field", "surface_container_highest"}};
+        for (const auto& step : ladder)
+            QVERIFY2(s.value(step.ground).value<QColor>() == role(palette, step.role), step.ground);
+        // The track is surface_variant, or surface_dim when surface_variant is almost the field.
+        // Here the surface_variant of matugen is almost the field (0.012 apart in OKLab).
+        QCOMPARE(s.value("track").value<QColor>(), role(palette, "surface_dim"));
+        // A surface_variant that stands apart from the field is the track, also when surface_dim is
+        // farther: a palette that the shell moved from its first format has the old field (tone 94),
+        // surface_variant (90) and surface_dim (87).
+        palette[QStringLiteral("surface_container_highest")] = QStringLiteral("#ecf2f4");
+        palette[QStringLiteral("surface_variant")] = QStringLiteral("#dbe4e7");
+        palette[QStringLiteral("surface_dim")] = QStringLiteral("#d5dbdd");
+        s.window()->setProperty("paletteOverrides", palette);
+        QCOMPARE(s.value("track").value<QColor>(), QColor(QStringLiteral("#dbe4e7")));
+
+        // The fallbacks: the roles that a palette of fewer roles has.
+        for (const char* name : {"surface_container_high", "surface_container_highest", "surface_variant"})
+            palette.remove(QString::fromLatin1(name));
+        s.window()->setProperty("paletteOverrides", palette);
+        QCOMPARE(s.value("sidebar").value<QColor>(), role(palette, "surface_container_low"));
+        QCOMPARE(s.value("field").value<QColor>(), role(palette, "surface_container"));
+        QCOMPARE(s.value("track").value<QColor>(), role(palette, "surface_dim"));
+        palette.remove(QStringLiteral("surface_container"));
+        s.window()->setProperty("paletteOverrides", palette);
+        QCOMPARE(s.value("surface").value<QColor>(), role(palette, "surface"));
+    }
+
     // A palette that gives its mode decides `dark` with it. A mid-gray light
     // ground keeps the role names of the light mode.
     void aPaletteKeyDecidesTheMode()
@@ -376,8 +423,8 @@ private Q_SLOTS:
         palette[QStringLiteral("dark")] = false;
         s.window()->setProperty("paletteOverrides", palette);
         QCOMPARE(s.value("isDark").toBool(), false);
-        QCOMPARE(s.value("card").value<QColor>(), role(palette, "surface_container_lowest"));
-        QCOMPARE(s.value("surface").value<QColor>(), role(palette, "surface"));
+        QCOMPARE(s.value("card").value<QColor>(), role(palette, "surface"));
+        QCOMPARE(s.value("surface").value<QColor>(), role(palette, "surface_container"));
         palette[QStringLiteral("dark")] = true;
         palette[QStringLiteral("background")] = QStringLiteral("#f5fafc");
         s.window()->setProperty("paletteOverrides", palette);

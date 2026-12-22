@@ -205,19 +205,36 @@ QtObject {
     }
 
     // ── Grounds, from the back forward ──────────────────────────────────────
-    // Each ground in front is lighter. Matugen makes a container darker in the light mode, so a
-    // palette gives each ground a role for each mode.
+    // Each ground in front is lighter: desktop, sidebar, surface and card. A field and a track
+    // stand apart from the ground that they are on. Matugen makes a container darker in the light
+    // mode, so a palette gives each ground a role for each mode.
     // In the dark mode each ground is one step of the palette lighter than the role of its name
     // would be, so that the hue of the palette shows: the surface is surface_container_high.
+    // The light mode also reads one step higher. The surface is surface_container (tone 94), the
+    // sidebar surface_container_high (92), the card surface (98) and the field
+    // surface_container_highest (90). The desktop stays surface_dim (87).
     readonly property color desktop: _ground(["surface_container_low", "background"], ["surface_dim", "background"], _system ? _sysDesktop : _now.desktop) // behind everything
-    readonly property color sidebar: _ground(["surface_container"], ["surface_container_low"], _system ? _sysSidebar : _now.sidebar) // navigation columns
-    readonly property color surface: _ground(["surface_container_high", "surface_container"], ["surface", "background"], _system ? _sysSurface : _now.surface) // windows
+    readonly property color sidebar: _ground(["surface_container"], ["surface_container_high", "surface_container_low"], _system ? _sysSidebar : _now.sidebar) // navigation columns
+    readonly property color surface: _ground(["surface_container_high", "surface_container"], ["surface_container", "surface", "background"], _system ? _sysSurface : _now.surface) // windows
     // The opacity of the shell body in the glass material. A host with its own setting binds it.
     property real glassOpacity: 0.93
     readonly property color shellSurface: material === "glass" ? openGlassSurface(surface, glassOpacity) : surface // the shell body, panels
-    readonly property color card: _ground(["surface_container_highest", "surface_container_high"], ["surface_container_lowest"], _system ? _sysCard : _now.card) // a group of rows on a window
-    readonly property color field: _ground(["surface_bright", "surface_container_highest"], ["surface_container"], _system ? _sysField : _now.field) // fields, resting buttons
-    readonly property color track: _ground(["surface_variant", "surface_bright"], ["surface_variant", "surface_container_highest"], _system ? _sysTrack : _now.track) // the unlit part of a control
+    readonly property color card: _ground(["surface_container_highest", "surface_container_high"], ["surface", "surface_container_lowest"], _system ? _sysCard : _now.card) // a group of rows on a window
+    readonly property color field: _ground(["surface_bright", "surface_container_highest"], ["surface_container_highest", "surface_container"], _system ? _sysField : _now.field) // fields, resting buttons
+    // The light track is surface_variant. Matugen often makes surface_variant almost the color of
+    // surface_container_highest, the field. When the two are less than `trackDistance` apart and
+    // surface_dim is farther from the field, the track is surface_dim.
+    readonly property real trackDistance: 0.025
+    readonly property color track: {
+        const variant = _palette.surface_variant;
+        const dim = _palette.surface_dim;
+        if (!dark && variant !== undefined && dim !== undefined) {
+            const apart = difference(variant, field);
+            if (apart < trackDistance && difference(dim, field) > apart)
+                return dim;
+        }
+        return _ground(["surface_variant", "surface_bright"], ["surface_variant", "surface_dim"], _system ? _sysTrack : _now.track);
+    } // the unlit part of a control
 
     // ── Roles ───────────────────────────────────────────────────────────────
     readonly property color accent: _role("primary", _system ? _sysAccent : ({
