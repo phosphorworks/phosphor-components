@@ -161,6 +161,8 @@ Window {
                     << control << display << QStringLiteral("Two  spaces");
                 QTest::addRow("%s %s lines", qPrintable(control), qPrintable(display))
                     << control << display << QStringLiteral("Two\nlines");
+                QTest::addRow("%s %s separator", qPrintable(control), qPrintable(display))
+                    << control << display << QStringLiteral("Two\u2028lines");
             }
         }
     }
