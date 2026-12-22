@@ -48,7 +48,8 @@ T.Button {
 
     contentItem: Item {
         // IconLabel reads markup in the text. This label escapes the markup and, as IconLabel does,
-        // underlines the mnemonic that "&" marks and shows "&&" as "&".
+        // underlines the mnemonic that "&" marks and shows "&&" as "&". StyledText folds spaces and
+        // line breaks, so they become "&nbsp;" and "<br>".
         // From the implicit sizes, because the width of the label follows the width of this item.
         readonly property real _glyphWidth: glyph.visible ? glyph.implicitWidth : 0
         readonly property real _glyphHeight: glyph.visible ? glyph.implicitHeight : 0
@@ -76,6 +77,7 @@ T.Button {
                 source: control.icon.source
                 sourceSize: Qt.size(control.icon.width, control.icon.height)
                 color: control.icon.color
+                cache: control.icon.cache
             }
 
             Text {
@@ -85,8 +87,8 @@ T.Button {
                 width: Math.min(implicitWidth, layout.parent.width - (layout.columns === 2 && glyph.visible ? glyph.width + layout.spacing : 0))
                 text: {
                     let marked = false;
-                    const escape = c => c === "<" ? "&lt;" : c === ">" ? "&gt;" : c === "&" ? "&amp;" : c;
-                    return control.text.replace(/&([\s\S])?|[<>]/g, (match, next) => {
+                    const escape = c => c === "<" ? "&lt;" : c === ">" ? "&gt;" : c === "&" ? "&amp;" : c === " " ? "&nbsp;" : c === "\n" ? "<br>" : c;
+                    return control.text.replace(/&([\s\S])?|[<> \n]/g, (match, next) => {
                         if (match[0] !== "&")
                             return escape(match);
                         if (next === undefined || next === "&")

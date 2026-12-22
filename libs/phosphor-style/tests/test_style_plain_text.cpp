@@ -8,7 +8,9 @@
 
 #include "QmlScene.h"
 
+#include <QFile>
 #include <QFontMetricsF>
+#include <QTemporaryDir>
 #include <QtQml/QQmlExtensionPlugin>
 
 Q_IMPORT_QML_PLUGIN(Phosphor_StylePlugin)
@@ -135,8 +137,90 @@ Window {
             return QString();
         };
         QCOMPARE(shown(s.item(QStringLiteral("row"))), QStringLiteral("Tom & Jerry"));
-        QCOMPARE(shown(s.item(QStringLiteral("menu"))), QStringLiteral("<u>S</u>ave &amp; go"));
-        QCOMPARE(shown(s.item(QStringLiteral("button"))), QStringLiteral("<u>S</u>ave &amp; go"));
+        QCOMPARE(shown(s.item(QStringLiteral("menu"))), QStringLiteral("<u>S</u>ave&nbsp;&amp;&nbsp;go"));
+        QCOMPARE(shown(s.item(QStringLiteral("button"))), QStringLiteral("<u>S</u>ave&nbsp;&amp;&nbsp;go"));
+    }
+
+    // The label of a control has the size of the IconLabel that it replaces,
+    // in each display mode, with an icon. Two spaces stay two spaces.
+    void sameSizeAsIconLabel_data()
+    {
+        QTest::addColumn<QString>("control");
+        QTest::addColumn<QString>("display");
+
+        const QStringList controls = {QStringLiteral("Button"), QStringLiteral("ToolButton"),
+                                      QStringLiteral("TabButton"), QStringLiteral("MenuItem"),
+                                      QStringLiteral("ItemDelegate")};
+        const QStringList displays = {QStringLiteral("TextBesideIcon"), QStringLiteral("TextUnderIcon"),
+                                      QStringLiteral("IconOnly"), QStringLiteral("TextOnly")};
+        for (const QString& control : controls) {
+            for (const QString& display : displays) {
+                QTest::addRow("%s %s", qPrintable(control), qPrintable(display)) << control << display;
+            }
+        }
+    }
+
+    void sameSizeAsIconLabel()
+    {
+        QFETCH(QString, control);
+        QFETCH(QString, display);
+
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        QFile icon(dir.filePath(QStringLiteral("icon.svg")));
+        QVERIFY(icon.open(QIODevice::WriteOnly));
+        // A plain string: moc reads the "//" of a raw string as a comment.
+        icon.write(
+            "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"16\" height=\"16\">"
+            "<rect width=\"16\" height=\"16\"/></svg>");
+        icon.close();
+
+        QmlScene s;
+        QVERIFY(s.load(QStringLiteral(R"(
+import QtQuick
+import QtQuick.Controls.impl
+import QtQuick.Templates as T
+import Phosphor.Style as Style
+
+Window {
+    width: 600
+    height: 400
+
+    Style.%1 {
+        id: control
+
+        objectName: "control"
+        text: "Two  spaces"
+        icon.source: "%2"
+        display: T.AbstractButton.%3
+    }
+
+    IconLabel {
+        objectName: "reference"
+        icon: control.icon
+        text: control.text
+        font: control.font
+        spacing: control.spacing
+        display: control.display
+    }
+}
+)")
+                           .arg(control, QUrl::fromLocalFile(icon.fileName()).toString(), display)
+                           .toUtf8()));
+        s.settle();
+        auto* content = s.item(QStringLiteral("control"))->property("contentItem").value<QQuickItem*>();
+        QQuickItem* reference = s.item(QStringLiteral("reference"));
+        QVERIFY(content);
+        QVERIFY(reference);
+        QTRY_VERIFY(reference->implicitWidth() > 0);
+        QVERIFY2(qAbs(content->implicitWidth() - reference->implicitWidth()) <= 1,
+                 qPrintable(QStringLiteral("width %1, IconLabel %2")
+                                .arg(content->implicitWidth())
+                                .arg(reference->implicitWidth())));
+        QVERIFY2(qAbs(content->implicitHeight() - reference->implicitHeight()) <= 1,
+                 qPrintable(QStringLiteral("height %1, IconLabel %2")
+                                .arg(content->implicitHeight())
+                                .arg(reference->implicitHeight())));
     }
 
     // The options in the list of a ComboBox, and the text of a ToolTip and of

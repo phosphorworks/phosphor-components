@@ -118,7 +118,7 @@ ComboBox {
     // MenuItem sizes its content icon from a fixed style metric (this exact
     // expression) and ignores `icon.width`, so the category-submenu checkmark
     // is that size no matter what. Mirror the expression here so the leaf
-    // ItemDelegates — whose icon DOES honor `icon.width` — render their
+    // ItemDelegates — whose IconLabel DOES honor `icon.width` — render their
     // checkmark at the identical size in both pointer and touch modes.
     readonly property real _menuIconSize: Kirigami.Settings.hasTransientTouchInput ? Kirigami.Units.iconSizes.smallMedium : Kirigami.Units.iconSizes.small
     /// Opacity for an item marked incompatible. Kirigami has no token for a
@@ -392,8 +392,6 @@ ComboBox {
         id: menuItemComponent
 
         ItemDelegate {
-            id: menuItem
-
             property string itemId
             property bool isSelected: false
             // Optional per-item "incompatible" state — dimmed + a warning icon
@@ -416,27 +414,6 @@ ComboBox {
             ToolTip.visible: itemDimmed && hovered && dimReason !== ""
             ToolTip.delay: Kirigami.Units.toolTipDelay
             onClicked: categoryMenu.selectItem(itemId)
-
-            // The name of an item comes from the host and can be user data. The label of the style
-            // reads markup, so this label shows the name as plain text.
-            contentItem: RowLayout {
-                spacing: menuItem.spacing
-
-                Kirigami.Icon {
-                    visible: menuItem.icon.name !== ""
-                    source: menuItem.icon.name
-                    Layout.preferredWidth: menuItem.icon.width
-                    Layout.preferredHeight: menuItem.icon.height
-                }
-
-                Label {
-                    text: menuItem.text
-                    textFormat: Text.PlainText
-                    font: menuItem.font
-                    elide: Text.ElideRight
-                    Layout.fillWidth: true
-                }
-            }
         }
     }
 

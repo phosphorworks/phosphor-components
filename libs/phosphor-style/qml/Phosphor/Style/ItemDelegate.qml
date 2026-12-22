@@ -55,6 +55,7 @@ T.ItemDelegate {
                 source: control.icon.source
                 sourceSize: Qt.size(control.icon.width, control.icon.height)
                 color: control.icon.color
+                cache: control.icon.cache
             }
 
             Text {
