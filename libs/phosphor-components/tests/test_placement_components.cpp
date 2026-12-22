@@ -12,6 +12,7 @@
 #include <QVariantList>
 #include <QVariantMap>
 #include <QtQml/QQmlExtensionPlugin>
+#include <QtQml/QQmlProperty>
 
 #include <cmath>
 #include <limits>
@@ -117,6 +118,47 @@ Window {
             }
         }
         QVERIFY(stripEmpty && stripEmpty->isVisible());
+    }
+
+    void selectedZoneHasAnEdgeInTheHighlightColor()
+    {
+        QmlScene s;
+        QVERIFY(s.load(R"QML(
+import QtQuick
+import Phosphor.Components
+
+Window {
+    width: 200
+    height: 120
+
+    ZonePreview {
+        objectName: "preview"
+        anchors.fill: parent
+        animationDuration: 0
+        highlightColor: "#80336699"
+        borderColor: "#445566"
+        selectedZoneIndex: 1
+        zones: [
+            { relativeGeometry: { x: 0, y: 0, width: 0.5, height: 1 }, zoneNumber: 1 },
+            { relativeGeometry: { x: 0.5, y: 0, width: 0.5, height: 1 }, zoneNumber: 2 }
+        ]
+    }
+}
+)QML"));
+        s.settle();
+
+        QList<QQuickItem*> zones;
+        for (QQuickItem* item : QmlScene::descendants(s.item(QStringLiteral("preview")))) {
+            if (item->objectName() == QLatin1String("zonePreviewZone")) {
+                zones.append(item);
+            }
+        }
+        QCOMPARE(zones.size(), 2);
+        const auto edge = [](QQuickItem* zone) {
+            return QQmlProperty(zone, QStringLiteral("border.color")).read().value<QColor>();
+        };
+        QCOMPARE(edge(zones[0]), QColor(0x44, 0x55, 0x66));
+        QTRY_COMPARE(edge(zones[1]), QColor(0x33, 0x66, 0x99));
     }
 
     void layoutPickerSelectionFilteringKeyboardAndEmpty()

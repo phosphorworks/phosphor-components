@@ -56,7 +56,7 @@ Item {
     /// highlight.
     readonly property bool hasZoneSelection: root.selectedZoneIndex >= 0 || (root.highlightedZoneIds && root.highlightedZoneIds.length > 0)
     /// Zone fill opacity when not active/hovered
-    property real inactiveOpacity: 0.25
+    property real inactiveOpacity: 1
     /// Zone fill opacity when active/hovered
     property real activeOpacity: 0.45
     /// Highlight color for selected zones (default: shared View-set highlight)
@@ -231,9 +231,10 @@ Item {
                 var base = isZoneHighlighted ? root.highlightColor : root.inactiveColor;
                 return Qt.rgba(base.r, base.g, base.b, isZoneHighlighted ? root.activeOpacity : root.inactiveOpacity);
             }
-            border.color: root.borderColor
-            border.width: isZoneSelected ? 2 : 1
-            radius: Design.Metrics.space2
+            // The zone that gets the window has an edge in the highlight color.
+            border.color: isZoneSelected ? Qt.alpha(root.highlightColor, 1) : root.borderColor
+            border.width: 1
+            radius: root.width < 60 ? Design.Metrics.space2 : Design.Metrics.radiusInner
 
             // Zone number label
             Label {

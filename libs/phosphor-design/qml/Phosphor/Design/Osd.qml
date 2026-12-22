@@ -94,7 +94,6 @@ Rectangle {
 
             x: start > 0 ? start + row.gap : 0
             anchors.verticalCenter: parent.verticalCenter
-            width: text !== "" ? implicitWidth : 0
             text: root.text
             textFormat: Text.PlainText
             color: Theme.text
