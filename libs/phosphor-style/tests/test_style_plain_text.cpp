@@ -17,6 +17,9 @@ Q_IMPORT_QML_PLUGIN(Phosphor_DesignPlugin)
 namespace {
 
 const QString kMarkup = QStringLiteral("<b>x</b>");
+// The label as a button or a menu item shows it: StyledText with the markup
+// escaped, so that the control can underline its mnemonic.
+const QString kEscaped = QStringLiteral("&lt;b&gt;x&lt;/b&gt;");
 
 // The number of texts at `top` and below it that show kMarkup, or -1 when a
 // text shows it as markup.
@@ -24,8 +27,13 @@ int plainTexts(QQuickItem* top)
 {
     int shown = 0;
     for (QQuickItem* item : QList<QQuickItem*>{top} + QmlScene::descendants(top)) {
-        if (!item->inherits("QQuickText") || item->property("text").toString() != kMarkup) {
+        if (!item->inherits("QQuickText")
+            || (item->property("text").toString() != kMarkup && item->property("text").toString() != kEscaped)) {
             continue;
+        }
+        if (item->property("truncated").toBool()) {
+            qWarning("the scene is too narrow for the text");
+            return -1;
         }
         const QFontMetricsF metrics(item->property("font").value<QFont>());
         const qreal plain = metrics.horizontalAdvance(kMarkup);
@@ -62,6 +70,16 @@ private Q_SLOTS:
         QTest::newRow("Slider") << QByteArray(
             R"(Style.Slider { objectName: "control"; width: 300; suffix: "<b>x</b>" })")
                                 << 1;
+        QTest::newRow("Button") << QByteArray(R"(Style.Button { objectName: "control"; text: "<b>x</b>" })") << 1;
+        QTest::newRow("ToolButton") << QByteArray(R"(Style.ToolButton { objectName: "control"; text: "<b>x</b>" })")
+                                    << 1;
+        QTest::newRow("TabButton") << QByteArray(R"(Style.TabButton { objectName: "control"; text: "<b>x</b>" })") << 1;
+        QTest::newRow("ItemDelegate") << QByteArray(
+            R"(Style.ItemDelegate { objectName: "control"; width: 300; text: "<b>x</b>" })")
+                                      << 1;
+        QTest::newRow("MenuItem") << QByteArray(
+            R"(Style.MenuItem { objectName: "control"; width: 300; text: "<b>x</b>" })")
+                                  << 1;
         QTest::newRow("SpinBox") << QByteArray(R"(Style.SpinBox { objectName: "control"; suffix: "<b>x</b>" })") << 1;
     }
 
@@ -84,6 +102,41 @@ Window {
 )")));
         s.settle();
         QCOMPARE(plainTexts(s.item(QStringLiteral("control"))), labels);
+    }
+
+    // A row of a list shows each "&" of its text, because the text is often
+    // user data. A button and a menu item underline the mnemonic that "&"
+    // marks and show "&&" as "&", as the controls of Qt do.
+    void ampersands()
+    {
+        QmlScene s;
+        QVERIFY(s.load(R"(
+import QtQuick
+import Phosphor.Style as Style
+
+Window {
+    width: 600
+    height: 400
+
+    Column {
+        Style.ItemDelegate { objectName: "row"; width: 300; text: "Tom & Jerry" }
+        Style.MenuItem { objectName: "menu"; width: 300; text: "&Save && go" }
+        Style.Button { objectName: "button"; text: "&Save && go" }
+    }
+}
+)"));
+        s.settle();
+        const auto shown = [](QQuickItem* control) {
+            for (QQuickItem* item : QmlScene::descendants(control)) {
+                if (item->inherits("QQuickText") && item->isVisible()) {
+                    return item->property("text").toString();
+                }
+            }
+            return QString();
+        };
+        QCOMPARE(shown(s.item(QStringLiteral("row"))), QStringLiteral("Tom & Jerry"));
+        QCOMPARE(shown(s.item(QStringLiteral("menu"))), QStringLiteral("<u>S</u>ave &amp; go"));
+        QCOMPARE(shown(s.item(QStringLiteral("button"))), QStringLiteral("<u>S</u>ave &amp; go"));
     }
 
     // The options in the list of a ComboBox, and the text of a ToolTip and of

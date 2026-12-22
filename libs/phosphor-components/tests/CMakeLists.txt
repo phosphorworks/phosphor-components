@@ -24,6 +24,14 @@ if(TARGET PhosphorAnimationQmlplugin)
     find_package(Qt6 REQUIRED COMPONENTS QuickTest)
     phosphorcomponents_add_test(test_parameter_editor_layout PhosphorComponentsQmlplugin
         PhosphorAnimationQmlplugin Qt6::QuickTest)
+
+    # A component shows the text of its caller, such as a file name or a
+    # shader error log, as plain text. The scene helper is the one of the
+    # Phosphor.Design tests.
+    phosphorcomponents_add_test(test_components_plain_text PhosphorComponentsQmlplugin
+        PhosphorAnimationQmlplugin Qt6::QuickTest)
+    target_include_directories(test_components_plain_text PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/../../phosphor-design/tests)
 endif()
 
 # The catalogs resolve, the English plural forms included.

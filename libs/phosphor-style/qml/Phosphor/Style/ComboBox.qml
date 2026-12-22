@@ -20,25 +20,12 @@ T.ComboBox {
     font.weight: Metrics.weightStrong
 
     delegate: ItemDelegate {
-        id: option
-
         required property var model
         required property int index
 
         width: ListView.view.width
         text: model[control.textRole]
         highlighted: control.highlightedIndex === index
-
-        // An option is often user data, such as a folder name. The IconLabel of ItemDelegate
-        // reads markup, so a plain Text shows the option.
-        contentItem: Text {
-            text: option.text
-            textFormat: Text.PlainText
-            font: option.font
-            color: option.highlighted || option.hovered ? Theme.text : Theme.muted
-            elide: Text.ElideRight
-            verticalAlignment: Text.AlignVCenter
-        }
     }
 
     indicator: Icon {
