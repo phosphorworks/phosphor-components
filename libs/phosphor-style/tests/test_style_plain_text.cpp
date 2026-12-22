@@ -142,11 +142,13 @@ Window {
     }
 
     // The label of a control has the size of the IconLabel that it replaces,
-    // in each display mode, with an icon. Two spaces stay two spaces.
+    // in each display mode, with an icon. Two spaces stay two spaces, and a
+    // line break stays a line break.
     void sameSizeAsIconLabel_data()
     {
         QTest::addColumn<QString>("control");
         QTest::addColumn<QString>("display");
+        QTest::addColumn<QString>("text");
 
         const QStringList controls = {QStringLiteral("Button"), QStringLiteral("ToolButton"),
                                       QStringLiteral("TabButton"), QStringLiteral("MenuItem"),
@@ -155,7 +157,10 @@ Window {
                                       QStringLiteral("IconOnly"), QStringLiteral("TextOnly")};
         for (const QString& control : controls) {
             for (const QString& display : displays) {
-                QTest::addRow("%s %s", qPrintable(control), qPrintable(display)) << control << display;
+                QTest::addRow("%s %s spaces", qPrintable(control), qPrintable(display))
+                    << control << display << QStringLiteral("Two  spaces");
+                QTest::addRow("%s %s lines", qPrintable(control), qPrintable(display))
+                    << control << display << QStringLiteral("Two\nlines");
             }
         }
     }
@@ -164,6 +169,7 @@ Window {
     {
         QFETCH(QString, control);
         QFETCH(QString, display);
+        QFETCH(QString, text);
 
         QTemporaryDir dir;
         QVERIFY(dir.isValid());
@@ -190,7 +196,6 @@ Window {
         id: control
 
         objectName: "control"
-        text: "Two  spaces"
         icon.source: "%2"
         display: T.AbstractButton.%3
     }
@@ -207,6 +212,7 @@ Window {
 )")
                            .arg(control, QUrl::fromLocalFile(icon.fileName()).toString(), display)
                            .toUtf8()));
+        s.item(QStringLiteral("control"))->setProperty("text", text);
         s.settle();
         auto* content = s.item(QStringLiteral("control"))->property("contentItem").value<QQuickItem*>();
         QQuickItem* reference = s.item(QStringLiteral("reference"));
