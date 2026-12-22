@@ -10,6 +10,7 @@
 
 #include <memory>
 #include <optional>
+#include <vector>
 
 QT_BEGIN_NAMESPACE
 class QTimer;
@@ -43,7 +44,9 @@ namespace PhosphorDesign {
 /// the connection closes. The source keeps the last appearance of the path:
 /// the next connection starts with it, so a later user also has colors at
 /// once. The answer of the shell replaces it. When the socket file is gone
-/// (the shell ended), it goes, and a new run does not start with it.
+/// (the shell ended), it goes, and a new run does not start with it. A run
+/// for another path keeps it too: the source holds the last appearance of
+/// each of the last kMaxLastPaths paths.
 class DesktopAppearanceSource : public QObject
 {
     Q_OBJECT
@@ -66,6 +69,9 @@ public:
     /// The longest line that the reader takes from the shell. The appearance
     /// is a few kilobytes.
     static constexpr qint64 kMaxReplyLineBytes = 1024 * 1024;
+    /// The most socket paths that the source keeps a last appearance of. An
+    /// app changes its path rarely, if at all.
+    static constexpr int kMaxLastPaths = 4;
     /// Other paces, for a test that cannot wait kSlowRetryMs or kLingerMs.
     /// They count from the next start of a connection, and from the next
     /// release.
@@ -82,27 +88,32 @@ public:
 
     /// The source of the process, made at the first call. It ends with the
     /// application. Null after that end: a reader that comes so late
-    /// follows nothing, and no thread starts again.
+    /// follows nothing, and no thread starts again. Use the pointer only in
+    /// the thread of the application, as for existing().
     [[nodiscard]] static DesktopAppearanceSource* instance();
     /// The source of the process when it exists, else null. It never makes
-    /// one.
+    /// one. Use the pointer only in the thread of the application: the end
+    /// of the application destroys the source in that thread, and a pointer
+    /// that another thread holds can then point to freed memory.
     [[nodiscard]] static DesktopAppearanceSource* existing();
 
     ~DesktopAppearanceSource() override;
     Q_DISABLE_COPY_MOVE(DesktopAppearanceSource)
 
-    /// One more user, only when the process has a connection for the socket
-    /// path now: a user or a lingering run. It then has the state at once.
-    /// False, with no change, when the first user would have to start one.
-    /// Any thread.
+    /// One more user, only when the process has a run that the user can
+    /// join now. It then has the state at once. While the run has users, a
+    /// new user joins it whatever the socket path of now is. A run that
+    /// lingers is joined only for the same socket path. False, with no
+    /// change, when the first user would have to start a run. Any thread.
     [[nodiscard]] bool acquireIfRunning();
     /// The appearance that a new run for the socket path of now starts with:
     /// the last one of an earlier run of that path, or nothing. Any thread.
     [[nodiscard]] std::optional<DesktopAppearanceData> lastAppearance() const;
-    /// One more user. The first one resolves the socket path and starts the
-    /// connection, or keeps the one that lingers for the same path. A new
-    /// connection starts with the last appearance of the same path, until
-    /// the shell answers or the socket is gone. Any thread.
+    /// One more user. While the run has users, the new user joins it
+    /// whatever the socket path of now is. Else this first user resolves the
+    /// socket path. It keeps the run that lingers for the same path, or it
+    /// starts a new run. A new run starts with the last appearance of the
+    /// same path, until the shell answers or the socket is gone. Any thread.
     void acquire();
     /// One user less. After the last one the connection lingers, and then
     /// ends with the state. Any thread.
@@ -128,6 +139,8 @@ private:
     void endLinger(quint64 token);
     // Under the mutex: the state of the run becomes the last one of its path.
     void keepLast();
+    // Under the mutex: the last appearance of the path, or nothing.
+    [[nodiscard]] std::optional<DesktopAppearanceData> lastOf(const QString& path) const;
     void attempt();
     void scheduleRetry();
     void watch();
@@ -152,10 +165,15 @@ private:
     // linger ends the run only when no user came after its release.
     quint64 m_lingerToken = 0;
     State m_state;
-    // The last appearance of a run that ended, and the socket path of that
-    // run. The next run for the same path starts with it.
-    std::optional<DesktopAppearanceData> m_lastData;
-    QString m_lastPath;
+    // The last appearance of a run that ended, for each socket path, the
+    // newest first. The next run for the same path starts with it. A run
+    // that ended with no appearance leaves no entry for its path.
+    struct LastAppearance
+    {
+        QString path;
+        DesktopAppearanceData data;
+    };
+    std::vector<LastAppearance> m_last;
 
     // Of the thread of the source.
     std::unique_ptr<Connection> m_connection;

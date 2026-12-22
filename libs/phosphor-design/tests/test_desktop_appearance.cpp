@@ -33,6 +33,7 @@
 
 #include <atomic>
 #include <memory>
+#include <utility>
 #include <vector>
 
 #include <sys/socket.h>
@@ -1232,6 +1233,133 @@ private Q_SLOTS:
         QVERIFY(shell.start(path));
         QTRY_VERIFY(appearance.available());
         QVERIFY(!appearance.dark());
+    }
+
+    // A run that lingers is replaced by a run for another socket. Its colors
+    // stay as the last ones of its socket. A reader that comes back to that
+    // socket has them at once, and not the older colors of an earlier run.
+    void aReplacedRunKeepsItsColorsForItsSocket()
+    {
+        FakeShell shell;
+        shell.target.current = payload(QStringLiteral("light"), QStringLiteral("#ff336699"), 1);
+        QVERIFY(shell.start(m_path));
+        {
+            DesktopAppearance first;
+            first.setActive(true);
+            QTRY_VERIFY(first.available());
+        }
+        QTRY_COMPARE(shell.router->connectionCount(), 0);
+
+        // A later run of the same socket gets newer colors, and lingers.
+        DesktopAppearanceSource::setLingerForTest(2000);
+        shell.target.current = payload(QStringLiteral("dark"), QStringLiteral("#ff996633"), 2);
+        DesktopAppearance appearance;
+        appearance.setActive(true);
+        QTRY_VERIFY(appearance.available() && appearance.dark() && appearance.focusStop() == 2);
+        appearance.setActive(false);
+
+        // A run for another socket replaces it, and lingers too.
+        const QString other = m_dir->filePath(QStringLiteral("other.sock"));
+        qputenv("PHOSPHOR_APPEARANCE_SOCKET", other.toUtf8());
+        FakeShell second;
+        second.target.current = payload(QStringLiteral("light"), QStringLiteral("#ff112233"), 3);
+        QVERIFY(second.start(other));
+        appearance.setActive(true);
+        QTRY_VERIFY(appearance.available() && appearance.focusStop() == 3);
+        QTRY_COMPARE(shell.router->connectionCount(), 0);
+        appearance.setActive(false);
+
+        // Back to the first socket: the newer colors, from the first turn on.
+        qputenv("PHOSPHOR_APPEARANCE_SOCKET", m_path.toUtf8());
+        const DesktopAppearanceSource* source = DesktopAppearanceSource::existing();
+        QVERIFY(source);
+        const auto last = source->lastAppearance();
+        QVERIFY(last);
+        QVERIFY(last->dark);
+        QCOMPARE(last->focusStop, 2);
+        DesktopAppearance back;
+        QSignalSpy focusStop(&back, &DesktopAppearance::focusStopChanged);
+        back.setActive(true);
+        QVERIFY(back.available());
+        QVERIFY(back.dark());
+        QCOMPARE(back.focusStop(), 2);
+        // The new run starts with the same colors, and the shell confirms them.
+        QTRY_VERIFY(back.connected());
+        QVERIFY(back.dark());
+        QCOMPARE(back.focusStop(), 2);
+        QCOMPARE(focusStop.count(), 1);
+
+        DesktopAppearanceSource::setLingerForTest(0);
+        back.setActive(false);
+        QTRY_COMPARE(shell.router->connectionCount(), 0);
+        QTRY_COMPARE(second.router->connectionCount(), 0);
+    }
+
+    // A host that stops following in a slot of an early signal of a change.
+    // Each later signal tells a real change: none is left of the change that
+    // the stop undid.
+    void aStopInAnEarlySignalLeavesNoStaleSignal()
+    {
+        FakeShell shell;
+        shell.target.current = payload(QStringLiteral("light"), QStringLiteral("#ff336699"), 2);
+        QVERIFY(shell.start(m_path));
+        DesktopAppearance appearance;
+        // The value of each property at its last signal.
+        bool available = appearance.available();
+        bool dark = appearance.dark();
+        QVariantMap roles = appearance.roles();
+        int focusStop = appearance.focusStop();
+        bool connected = appearance.connected();
+        QStringList stale;
+        connect(&appearance, &DesktopAppearance::availableChanged, this, [&] {
+            const bool was = std::exchange(available, appearance.available());
+            if (was == available) {
+                stale << QStringLiteral("available");
+            }
+        });
+        connect(&appearance, &DesktopAppearance::darkChanged, this, [&] {
+            const bool was = std::exchange(dark, appearance.dark());
+            if (was == dark) {
+                stale << QStringLiteral("dark");
+            }
+            // The colors of the shell came: the host stops following.
+            if (!dark && appearance.active()) {
+                appearance.setActive(false);
+            }
+        });
+        connect(&appearance, &DesktopAppearance::rolesChanged, this, [&] {
+            const QVariantMap was = std::exchange(roles, appearance.roles());
+            if (was == roles) {
+                stale << QStringLiteral("roles");
+            }
+        });
+        connect(&appearance, &DesktopAppearance::focusStopChanged, this, [&] {
+            const int was = std::exchange(focusStop, appearance.focusStop());
+            if (was == focusStop) {
+                stale << QStringLiteral("focusStop");
+            }
+        });
+        connect(&appearance, &DesktopAppearance::connectedChanged, this, [&] {
+            const bool was = std::exchange(connected, appearance.connected());
+            if (was == connected) {
+                stale << QStringLiteral("connected");
+            }
+        });
+        appearance.setActive(true);
+        QTRY_VERIFY(!appearance.active());
+        QTRY_COMPARE(shell.router->connectionCount(), 0);
+        QCOMPARE(stale, QStringList());
+        // No signal is missing: the value of each last signal is the value now.
+        QCOMPARE(available, appearance.available());
+        QCOMPARE(dark, appearance.dark());
+        QCOMPARE(roles, appearance.roles());
+        QCOMPARE(focusStop, appearance.focusStop());
+        QCOMPARE(connected, appearance.connected());
+        QVERIFY(!appearance.available());
+        QVERIFY(appearance.dark());
+        QCOMPARE(appearance.roles(), QVariantMap());
+        QCOMPARE(appearance.focusStop(), -1);
+        QVERIFY(!appearance.connected());
     }
 };
 

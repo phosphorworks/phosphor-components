@@ -76,6 +76,12 @@ inline constexpr int kMaxDesktopRoles = 256;
 /// QCoreApplication to false before it loads QML:
 /// `app.setProperty("phosphorFollowDesktop", false)`. No reader of the
 /// process then opens a connection, whatever a `Theme` says.
+///
+/// An object of this type is for the thread of the application only: make
+/// it, use it and destroy it there, as a QML engine of the GUI thread does.
+/// The end of the application destroys the source of the process in that
+/// thread, and a reader in another thread could then use freed memory. A
+/// debug build asserts the thread.
 class DesktopAppearance : public QObject
 {
     Q_OBJECT
@@ -127,6 +133,18 @@ private:
     bool m_acquirePending = false;
     bool m_connected = false;
     std::optional<DesktopAppearanceData> m_data;
+    // The values that the last signal of each property told. A read tells
+    // only what differs from them, so a read in a slot of another read
+    // leaves the outer one no stale signal.
+    struct Told
+    {
+        bool connected = false;
+        bool available = false;
+        bool dark = true;
+        QVariantMap roles;
+        int focusStop = -1;
+    };
+    Told m_told;
 };
 
 } // namespace PhosphorDesign
