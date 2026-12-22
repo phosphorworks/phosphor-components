@@ -8,9 +8,13 @@
 #include <QColor>
 #include <QCoreApplication>
 #include <QJsonValue>
+#include <QLoggingCategory>
+#include <QThread>
 #include <QVariant>
 
 #include <utility>
+
+Q_DECLARE_LOGGING_CATEGORY(lcDesktopAppearance)
 
 namespace PhosphorDesign {
 
@@ -37,6 +41,15 @@ std::optional<QColor> parseColor(const QJsonValue& value)
         argb = (argb << 4) | quint32(digit);
     }
     return QColor::fromRgba(argb);
+}
+
+// A reader is of the thread of the application: the end of the application
+// destroys the source in that thread. With no application, there is no
+// source to use.
+bool inApplicationThread()
+{
+    const QCoreApplication* app = QCoreApplication::instance();
+    return !app || QThread::currentThread() == app->thread();
 }
 
 } // namespace
@@ -73,6 +86,7 @@ DesktopAppearance::DesktopAppearance(QObject* parent)
 
 DesktopAppearance::~DesktopAppearance()
 {
+    Q_ASSERT(inApplicationThread());
     if (m_holding) {
         // The source can be gone: the application ended before this object.
         if (DesktopAppearanceSource* source = DesktopAppearanceSource::existing()) {
@@ -104,6 +118,13 @@ void DesktopAppearance::hold(DesktopAppearanceSource* source)
 
 void DesktopAppearance::setActive(bool active)
 {
+    Q_ASSERT(inApplicationThread());
+    if (!inApplicationThread()) {
+        // A reader in another thread never holds the source: the end of the
+        // application could destroy it while that thread uses it.
+        qCWarning(lcDesktopAppearance) << "A DesktopAppearance outside the thread of the application follows nothing.";
+        return;
+    }
     if (m_active == active) {
         return;
     }
@@ -179,6 +200,7 @@ bool DesktopAppearance::connected() const
 
 void DesktopAppearance::read()
 {
+    Q_ASSERT(inApplicationThread());
     std::optional<DesktopAppearanceData> data;
     bool connected = false;
     if (m_holding) {
@@ -197,37 +219,39 @@ void DesktopAppearance::read()
     if (connected == m_connected && data == m_data) {
         return;
     }
+    m_connected = connected;
+    m_data = std::move(data);
     // The state first, then the signals: a slot reads the new values, and
     // the Theme recomputes only what changed. The Theme reads the roles only
     // while `available` is true. So on arrival the values come first and
     // `available` last, and on withdrawal `available` comes first:
     // `_palette` and `_focusStop` of the Theme then see one change, not two.
-    const bool availableNow = data.has_value();
-    const bool availableChange = availableNow != m_data.has_value();
-    const bool darkChange = (data ? data->dark : true) != dark();
-    const bool rolesChange = (data ? data->roles : QVariantMap()) != roles();
-    const bool focusStopChange = (data ? data->focusStop : -1) != focusStop();
-    const bool connectedChange = connected != m_connected;
-    m_connected = connected;
-    m_data = std::move(data);
-    if (connectedChange) {
+    //
+    // A signal tells a value that differs from the one that its last signal
+    // told. A slot can read again (it turns the follow off): that read tells
+    // the values of then, and this one then finds nothing more to tell.
+    if (m_told.connected != m_connected) {
+        m_told.connected = m_connected;
         Q_EMIT connectedChanged();
     }
-    if (availableChange && !availableNow) {
+    if (m_told.available && !available()) {
+        m_told.available = false;
         Q_EMIT availableChanged();
     }
-    if (darkChange) {
+    if (m_told.dark != dark()) {
+        m_told.dark = dark();
         Q_EMIT darkChanged();
     }
-    if (rolesChange) {
+    if (m_told.roles != roles()) {
+        m_told.roles = roles();
         Q_EMIT rolesChanged();
     }
-    if (focusStopChange) {
+    if (m_told.focusStop != focusStop()) {
+        m_told.focusStop = focusStop();
         Q_EMIT focusStopChanged();
     }
-    // A slot of an earlier signal can have read again: tell `available`
-    // only while it still holds.
-    if (availableChange && availableNow && m_data.has_value()) {
+    if (!m_told.available && available()) {
+        m_told.available = true;
         Q_EMIT availableChanged();
     }
 }

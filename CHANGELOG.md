@@ -17,10 +17,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
 - `DesktopAppearance`, the reader of that appearance, a C++ type that QML registers. A process has one connection to
   the shell for all its QML engines, in a thread of its own. The first connection starts when the theme first
   follows. The connection stays 2 s after the last reader goes, so a reader that comes back has the colors at once.
-  After that, the last colors of the socket stay until the shell answers again, or until its socket file is gone.
+  After that, the last colors of each socket stay until the shell answers again, or until its socket file is gone.
   It takes the first 256 roles in the order of their names and ignores the others. A reply line longer than 1 MiB
   ends the connection, the last colors stay, and the reader tries again later. A reader that is destroyed after the
-  application ends does no harm.
+  application ends does no harm. A program that exits while its application still lives does not abort.
 - `Theme.focusStop` selects the stop of the spectrum that shows focus. The default, -1, follows the theme.
 - `Theme.target` is the color of a second selection, such as a drop target. It starts from the tertiary role of a
   palette, or from purple. Its hue turns away from the accent by half the angle, 15 degrees at most. When the two hues

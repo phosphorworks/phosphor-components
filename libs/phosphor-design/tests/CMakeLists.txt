@@ -30,6 +30,10 @@ target_include_directories(test_desktop_appearance PRIVATE ${CMAKE_CURRENT_SOURC
 phosphorcomponents_add_test(test_desktop_appearance_late PhosphorDesignQml PhosphorIpc::PhosphorIpc)
 target_include_directories(test_desktop_appearance_late PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/../src)
 
+# A program that exits while the application lives: the exit does not abort.
+phosphorcomponents_add_test(test_desktop_appearance_exit PhosphorDesignQml PhosphorIpc::PhosphorIpc)
+target_include_directories(test_desktop_appearance_exit PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/../src)
+
 # Theme follows the appearance of the desktop shell, with the same stand-in
 # and the real matugen palettes of test_theme.
 phosphorcomponents_add_test(test_theme_desktop PhosphorDesignQml PhosphorDesignQmlplugin Qt6::QuickTest

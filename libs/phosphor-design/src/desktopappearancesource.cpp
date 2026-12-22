@@ -86,6 +86,11 @@ constexpr uint32_t kWatchMask =
 std::atomic<int> slowRetryMs{DesktopAppearanceSource::kSlowRetryMs};
 std::atomic<int> lingerMs{DesktopAppearanceSource::kLingerMs};
 
+// The most reads of the inotify instance in one activation of its notifier.
+// The notifier is level-triggered: events that still wait activate it again,
+// so a directory with many changes cannot hold the thread of the source.
+constexpr int kMaxWatchReads = 4;
+
 // The thread and the source, for the life of the application.
 struct Holder
 {
@@ -96,10 +101,19 @@ struct Holder
     bool ended = false;
 };
 
+// The holder is never destroyed. The end of the application stops the thread
+// and destroys the source (the post routine). A program can exit while the
+// application lives: std::exit(), or an application that it never destroys.
+// The thread then still runs at the destruction of the static objects. A
+// static holder would then destroy the source while its thread uses it, and
+// then the running thread: Qt aborts at that. The two end with the process.
+// The thread can still wake in that time, for a retry or for data of the
+// shell, and then it runs while the static objects of Qt are destroyed. That
+// risk stays, but it is smaller than the abort that came at each such exit.
 Holder& holder()
 {
-    static Holder instance;
-    return instance;
+    static Holder* const instance = new Holder;
+    return *instance;
 }
 
 } // namespace
@@ -241,24 +255,31 @@ DesktopAppearanceSource::~DesktopAppearanceSource() = default;
 
 void DesktopAppearanceSource::acquire()
 {
+    // The path is read here, in the thread of the user: the environment is
+    // not for another thread to read while the app may change it. The look
+    // at the socket file comes before the lock: the thread of the source
+    // does not wait for a stat().
+    const QString path = socketPath();
+    const bool socketThere = identityOf(path).has_value();
     const QMutexLocker lock(&m_mutex);
     if (m_users++ > 0) {
         return;
     }
     ++m_lingerToken; // a linger of the last run does not end it now
-    // The path is read here, in the thread of the user: the environment is
-    // not for another thread to read while the app may change it.
-    const QString path = socketPath();
     if (m_running && path == m_path) {
         return; // the run lingers: its connection and its state stay
     }
-    // A new run. A lingering run for another path ends with its state. The
-    // last appearance of this path is there until the shell answers.
+    // A new run. A lingering run for another path ends, and its appearance
+    // stays as the last one of its path. The last appearance of this path
+    // is there until the shell answers.
+    if (m_running) {
+        keepLast();
+    }
     m_running = true;
     m_path = path;
     m_state = State();
-    if (path == m_lastPath && identityOf(path)) {
-        m_state.data = m_lastData;
+    if (socketThere) {
+        m_state.data = lastOf(path);
     }
     const quint64 epoch = ++m_epoch;
     QMetaObject::invokeMethod(
@@ -286,13 +307,14 @@ bool DesktopAppearanceSource::acquireIfRunning()
 
 std::optional<DesktopAppearanceData> DesktopAppearanceSource::lastAppearance() const
 {
-    const QMutexLocker lock(&m_mutex);
     const QString path = socketPath();
+    const bool socketThere = identityOf(path).has_value();
+    const QMutexLocker lock(&m_mutex);
     if (m_running && path == m_path) {
         return m_state.data;
     }
     // The last colors of a shell whose socket file is gone are of no shell.
-    return path == m_lastPath && identityOf(path) ? m_lastData : std::nullopt;
+    return socketThere ? lastOf(path) : std::nullopt;
 }
 
 void DesktopAppearanceSource::release()
@@ -340,9 +362,26 @@ DesktopAppearanceSource::State DesktopAppearanceSource::state() const
 
 void DesktopAppearanceSource::keepLast()
 {
-    m_lastPath = m_path;
-    m_lastData = m_state.data;
+    std::erase_if(m_last, [this](const LastAppearance& last) {
+        return last.path == m_path;
+    });
+    if (m_state.data) {
+        m_last.insert(m_last.begin(), LastAppearance{m_path, *m_state.data});
+        if (m_last.size() > std::size_t(kMaxLastPaths)) {
+            m_last.pop_back();
+        }
+    }
     m_state = State();
+}
+
+std::optional<DesktopAppearanceData> DesktopAppearanceSource::lastOf(const QString& path) const
+{
+    for (const LastAppearance& last : m_last) {
+        if (last.path == path) {
+            return last.data;
+        }
+    }
+    return std::nullopt;
 }
 
 void DesktopAppearanceSource::start(const QString& path, quint64 epoch)
@@ -525,12 +564,13 @@ void DesktopAppearanceSource::watchEvents()
         return;
     }
     Connection& c = *m_connection;
-    // Read every event that waits. The watch is gone when the kernel says
-    // so (IN_IGNORED): the directory was deleted or moved away.
+    // Read the events that wait, kMaxWatchReads buffers at most. The watch
+    // is gone when the kernel says so (IN_IGNORED): the directory was
+    // deleted or moved away.
     alignas(inotify_event) std::array<char, 4096> buffer{};
     bool changed = false;
     bool lost = false;
-    for (;;) {
+    for (int reads = 0; reads < kMaxWatchReads; ++reads) {
         const ssize_t length = ::read(c.inotifyFd, buffer.data(), buffer.size());
         if (length <= 0) {
             break;
