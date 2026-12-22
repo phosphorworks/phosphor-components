@@ -284,6 +284,179 @@ Window {
                 ++markers;
         QCOMPARE(markers, 0);
     }
+
+    // highlightQuery underlines contiguous and fuzzy query matches safely with
+    // HTML escaping, matchRanges underlines explicit ranges, and highlightQuery
+    // defaults to false for backward compatibility.
+    void highlightQueryAndMatchRanges()
+    {
+        QmlScene s;
+        QVERIFY(s.load(R"(
+import QtQuick
+import Phosphor.Design
+
+Window {
+    width: 600
+    height: 800
+
+    Palette {
+        objectName: "palette"
+        width: 520
+        query: "<b>"
+        model: [
+            { text: "Run <b> & test" },
+            { text: "Split to right" },
+            { text: "Range <one> & two", matchRanges: [[6, 11]] },
+            { text: "Object range", matchRanges: [{ start: 0, length: 6 }, { start: 7, end: 12 }] },
+            { text: "Explicit marks win", marks: [0], matchRanges: [[9, 14]] },
+            { text: "Invalid range", matchRanges: [[-5, 3], [50, 60], { start: 99, length: 2 }] }
+        ]
+    }
+}
+)"));
+        QQuickItem* palette = s.item(QStringLiteral("palette"));
+        QVERIFY(palette);
+        s.settle();
+
+        auto readRows = [&] {
+            QList<QPair<QString, int>> out;
+            for (QQuickItem* item : QmlScene::descendants(palette)) {
+                if (item->objectName() == QLatin1String("itemText")) {
+                    out << qMakePair(item->property("text").toString(), item->property("textFormat").toInt());
+                }
+            }
+            return out;
+        };
+
+        // Default highlightQuery is false: row 0 stays PlainText, while explicit matchRanges / marks work.
+        auto rows = readRows();
+        QCOMPARE(rows.size(), 6);
+        QCOMPARE(rows[0].first, QStringLiteral("Run <b> & test"));
+        QCOMPARE(rows[0].second, 0); // Text.PlainText
+        QCOMPARE(rows[1].second, 0);
+        // Row 2: matchRanges [[6, 11]] underlines "<one>" with HTML escaping.
+        QCOMPARE(rows[2].second, 4); // Text.StyledText
+        QVERIFY(rows[2].first.contains(QLatin1String("&lt;one&gt;</font></u>")));
+        QVERIFY(rows[2].first.endsWith(QLatin1String("&nbsp;&amp;&nbsp;two")));
+        // Row 3: { start, length } and { start, end } produce two underlined runs.
+        QCOMPARE(rows[3].second, 4);
+        QCOMPARE(rows[3].first.count(QLatin1String("<u>")), 2);
+        // Row 4: explicit marks take precedence over matchRanges (only index 0 marked).
+        QCOMPARE(rows[4].second, 4);
+        QVERIFY(rows[4].first.startsWith(QLatin1String("<u><font color=")));
+        QVERIFY(rows[4].first.contains(QLatin1String("E</font></u>xplicit")));
+        // Row 5: negative start clamped to 0, out-of-range ignored.
+        QCOMPARE(rows[5].second, 4);
+        QVERIFY(rows[5].first.contains(QLatin1String("Inv</font></u>alid")));
+
+        // Turn on highlightQuery: row 0 now highlights "<b>" safely escaped.
+        palette->setProperty("highlightQuery", true);
+        s.settle();
+        rows = readRows();
+        QCOMPARE(rows.size(), 6);
+        QCOMPARE(rows[0].second, 4);
+        QVERIFY(rows[0].first.contains(QLatin1String("&lt;b&gt;</font></u>")));
+        QVERIFY(rows[0].first.endsWith(QLatin1String("&nbsp;&amp;&nbsp;test")));
+        // Row 1 does not match "<b>", stays PlainText.
+        QCOMPARE(rows[1].second, 0);
+
+        // Fuzzy subsequence query "str" highlights S, t, r in "Split to right".
+        palette->setProperty("query", QStringLiteral("str"));
+        s.settle();
+        rows = readRows();
+        QCOMPARE(rows.size(), 6);
+        QCOMPARE(rows[1].second, 4);
+        QCOMPARE(rows[1].first.count(QLatin1String("<u>")), 3);
+
+        // Overlapping ranges merge into one run, and C++ QVariantList ranges work.
+        const QVariantList cppRanges{QVariantList{0, 4}, QVariantList{2, 6}};
+        palette->setProperty("model",
+                             QVariantList{QVariantMap{{QStringLiteral("text"), QStringLiteral("Overlap")},
+                                                      {QStringLiteral("matchRanges"), cppRanges}}});
+        s.settle();
+        rows = readRows();
+        QCOMPARE(rows.size(), 1);
+        QCOMPARE(rows[0].second, 4);
+        QCOMPARE(rows[0].first.count(QLatin1String("<u>")), 1);
+        QVERIFY(rows[0].first.contains(QLatin1String("Overla</font></u>p")));
+    }
+
+    // footerHints stays hidden with zero height when empty. When populated, it
+    // renders keycaps and plain-text labels without overlapping the list.
+    void footerHints()
+    {
+        QmlScene s;
+        QVERIFY(s.load(R"(
+import QtQuick
+import Phosphor.Design
+
+Window {
+    width: 600
+    height: 800
+
+    Palette {
+        objectName: "palette"
+        width: 520
+        rows: 8
+        model: [
+            { text: "One" }, { text: "Two" }, { text: "Three" },
+            { text: "Four" }, { text: "Five" }, { text: "Six" }
+        ]
+    }
+}
+)"));
+        QQuickItem* palette = s.item(QStringLiteral("palette"));
+        QQuickItem* footer = s.item(QStringLiteral("paletteFooter"));
+        QVERIFY(palette && footer);
+        s.settle();
+
+        const qreal heightWithoutFooter = palette->implicitHeight();
+        QVERIFY(!footer->isVisible());
+        QCOMPARE(footer->implicitHeight(), 0.0);
+
+        palette->setProperty("footerHints",
+                             QVariantList{QVariantMap{{QStringLiteral("keys"),
+                                                       QStringList{QStringLiteral("Up"), QStringLiteral("Down")}},
+                                                      {QStringLiteral("label"), QStringLiteral("Navigate")}},
+                                          QVariantMap{{QStringLiteral("keys"), QStringList{QStringLiteral("Enter")}},
+                                                      {QStringLiteral("label"), QStringLiteral("<b>Run</b>")}}});
+        s.settle();
+
+        QVERIFY(footer->isVisible());
+        QVERIFY(footer->implicitHeight() > 0.0);
+        QVERIFY(palette->implicitHeight() > heightWithoutFooter);
+
+        QStringList labels;
+        for (QQuickItem* child : QmlScene::descendants(footer)) {
+            if (child->objectName() == QLatin1String("paletteFooterLabel")) {
+                labels << child->property("text").toString();
+                QCOMPARE(child->property("textFormat").toInt(), 0); // Text.PlainText
+            }
+        }
+        QCOMPARE(labels, (QStringList{QStringLiteral("Navigate"), QStringLiteral("<b>Run</b>")}));
+        QCOMPARE(QmlScene::withProperty(footer, "lit").size(), 3);
+
+        // Constrain height below implicitHeight: list shrinks so it never overlaps footer.
+        QVERIFY(palette->implicitHeight() > 220.0);
+        palette->setProperty("height", 220);
+        s.settle();
+        QQuickItem* list = nullptr;
+        for (QQuickItem* child : QmlScene::descendants(palette)) {
+            if (child->inherits("QQuickListView")) {
+                list = child;
+                break;
+            }
+        }
+        QVERIFY(list);
+        QVERIFY(list->y() + list->height() <= footer->y());
+        QVERIFY(footer->y() + footer->height() <= 220.0);
+
+        // Clearing footerHints hides the footer and restores original implicitHeight.
+        palette->setProperty("footerHints", QVariantList{});
+        s.settle();
+        QVERIFY(!footer->isVisible());
+        QCOMPARE(palette->implicitHeight(), heightWithoutFooter);
+    }
 };
 
 QTEST_MAIN(TestPalette)

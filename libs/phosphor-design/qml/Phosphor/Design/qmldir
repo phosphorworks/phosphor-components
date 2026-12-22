@@ -17,6 +17,7 @@ BigSlider 1.0 BigSlider.qml
 Chip 1.0 Chip.qml
 ColorButton 1.0 ColorButton.qml
 ColorPicker 1.0 ColorPicker.qml
+ContextMenu 1.0 ContextMenu.qml
 CurveEditor 1.0 CurveEditor.qml
 DialogCard 1.0 DialogCard.qml
 Dock 1.0 Dock.qml
@@ -55,6 +56,7 @@ ReleaseNotes 1.0 ReleaseNotes.qml
 ReorderList 1.0 ReorderList.qml
 ResizeHandles 1.0 ResizeHandles.qml
 ScreenMap 1.0 ScreenMap.qml
+Scrim 1.0 Scrim.qml
 SearchField 1.0 SearchField.qml
 Segmented 1.0 Segmented.qml
 SettingGroup 1.0 SettingGroup.qml
