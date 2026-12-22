@@ -36,6 +36,7 @@ Column {
         implicitHeight: Metrics.listRowHeight
 
         Accessible.name: root.text
+        Accessible.selected: root.selected
 
         onClicked: root.clicked()
 

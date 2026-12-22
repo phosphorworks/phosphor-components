@@ -31,8 +31,8 @@ The Foundations stories of the design-language repository contain the full guide
   error. `Theme.focus` shows keyboard focus: `FocusRing`, the cursor of the arrow keys, the cursor of the terminal,
   the text cursor of a field and the edge of a text field that has active focus. The ring is outside the control with
   a 2 px gap of the ground, never the border of a fill. Where a ring outside does not fit, the focus is inside the
-  item after a 2 px inset of the ground. A state that is not keyboard focus, such as the focused window or a
-  selection that stays when the cursor moves, takes the text role. A selection keeps its own border when it has
+  item after a 2 px inset of the ground. The edge of the focused window takes the accent. A selection that stays
+  when the cursor moves takes the text role. A selection keeps its own border when it has
   focus, and the ring goes outside it. A control with a ring of the selection keeps its focus ring outside the place
   of that ring, also when it is not chosen. `Theme.danger` shows an error, a destructive action or an unread item.
   `Theme.target` shows a second selection, such as a drop target. Use the spectrum only in `Visualizer`, on the edge
