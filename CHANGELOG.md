@@ -73,6 +73,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
 
 ### Fixed
 
+- The components show the text of a caller as plain text, so a name with "<" or "&", such as a folder name, shows as it
+  is. Before, a text that looked like HTML showed as rich text. This applies to the labels, titles, rows and captions
+  of `Phosphor.Design`, to the controls of `Phosphor.Style` and to the names, descriptions and error log of
+  `Phosphor.Components`. `PushButton`, `ToolButton`, `TabButton`, `MenuItem` and `ItemDelegate` no longer use
+  `IconLabel`. The buttons and `MenuItem` still underline the mnemonic of "&", and `ItemDelegate` shows each "&".
 - With a matugen palette, a card was darker than its window, and in the light mode each ground was in the wrong order.
 
 ## [0.3.0] - 2026-12-19
