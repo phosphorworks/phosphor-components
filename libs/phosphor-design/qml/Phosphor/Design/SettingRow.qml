@@ -47,6 +47,7 @@ Item {
         anchors.rightMargin: revert.visible ? Metrics.space8 : Metrics.space16
         anchors.verticalCenter: parent.verticalCenter
         text: root.text
+        textFormat: Text.PlainText
         elide: Text.ElideRight
         color: root.enabled ? Theme.text : Theme.muted
         font.family: Metrics.fontUi

@@ -287,6 +287,7 @@ Item {
 
                             Text {
                                 text: release.modelData.name !== "" ? release.modelData.name + " " + release.modelData.version : release.modelData.version
+                                textFormat: Text.PlainText
                                 color: Theme.text
                                 font.family: Metrics.fontUi
                                 font.pixelSize: Metrics.textHeading
@@ -352,6 +353,7 @@ Item {
                                     width: parent.width
                                     visible: noteCard.modelData.title !== ""
                                     text: noteCard.modelData.title
+                                    textFormat: Text.PlainText
                                     wrapMode: Text.Wrap
                                     color: Theme.text
                                     font.family: Metrics.fontUi
@@ -369,6 +371,7 @@ Item {
 
                                         width: noteCol.width
                                         text: modelData
+                                        textFormat: Text.PlainText
                                         wrapMode: Text.Wrap
                                         color: Theme.text
                                         font.family: Metrics.fontUi
@@ -416,6 +419,7 @@ Item {
                                 x: root._kindWidth
                                 width: parent.width - x - (reference.visible ? reference.width + Metrics.space12 : 0)
                                 text: row.modelData.text
+                                textFormat: Text.PlainText
                                 wrapMode: Text.Wrap
                                 color: Theme.text
                                 font.family: Metrics.fontUi

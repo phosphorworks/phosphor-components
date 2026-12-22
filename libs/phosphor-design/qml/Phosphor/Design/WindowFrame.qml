@@ -67,6 +67,7 @@ Rectangle {
             anchors.rightMargin: Metrics.space8
             anchors.verticalCenter: parent.verticalCenter
             text: root.title
+            textFormat: Text.PlainText
             elide: Text.ElideRight
             color: root.focused ? Theme.text : Theme.muted
             font.family: Metrics.fontUi

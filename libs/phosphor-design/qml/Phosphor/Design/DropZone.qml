@@ -65,6 +65,7 @@ Rectangle {
         Text {
             anchors.horizontalCenter: parent.horizontalCenter
             text: root.text
+            textFormat: Text.PlainText
             color: root._over ? Theme.text : Theme.muted
             font.family: Metrics.fontUi
             font.pixelSize: Metrics.textBody

@@ -79,6 +79,7 @@ Item {
                 anchors.rightMargin: trailingSlot.width + grip.width + Metrics.space16
                 anchors.verticalCenter: parent.verticalCenter
                 text: root.text
+                textFormat: Text.PlainText
                 elide: Text.ElideRight
                 color: Theme.text
                 font.family: Metrics.fontUi

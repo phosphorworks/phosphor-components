@@ -95,6 +95,7 @@ Column {
                     width: Math.max(0, root.labelWidth - row.depth * root.indent)
                     elide: Text.ElideMiddle
                     text: row.modelData.text ?? ""
+                    textFormat: Text.PlainText
                     color: Theme.text
                     font.family: Metrics.fontUi
                     font.pixelSize: Metrics.textBody
@@ -114,6 +115,7 @@ Column {
                             anchors.verticalCenter: parent.verticalCenter
                             visible: text !== ""
                             text: parent.modelData.caption ?? ""
+                            textFormat: Text.PlainText
                             color: Theme.muted
                             font.family: Metrics.fontUi
                             font.pixelSize: Metrics.textCaption
@@ -144,6 +146,7 @@ Column {
                                 Text {
                                     anchors.verticalCenter: parent.verticalCenter
                                     text: parent.parent.parent.modelData.value ?? ""
+                                    textFormat: Text.PlainText
                                     color: Theme.text
                                     font.family: Metrics.fontMono
                                     font.pixelSize: Metrics.textLabel

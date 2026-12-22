@@ -137,6 +137,7 @@ Rectangle {
             Text {
                 anchors.verticalCenter: parent.verticalCenter
                 text: root.moreText
+                textFormat: Text.PlainText
                 color: Theme.muted
                 font.family: Metrics.fontUi
                 font.pixelSize: Metrics.textLabel

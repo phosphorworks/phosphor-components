@@ -42,6 +42,7 @@ Rectangle {
             anchors.horizontalCenter: parent.horizontalCenter
             visible: root.label !== ""
             text: root.label
+            textFormat: Text.PlainText
             color: root.active ? Theme.text : Theme.muted
             font.family: Metrics.fontMono
             font.pixelSize: Math.max(Metrics.textHeading, Math.min(64, Math.min(root.width, root.height) * 0.22))
@@ -52,6 +53,7 @@ Rectangle {
             anchors.horizontalCenter: parent.horizontalCenter
             visible: root.text !== ""
             text: root.text
+            textFormat: Text.PlainText
             color: root.active ? Theme.text : Theme.muted
             font.family: Metrics.fontUi
             font.pixelSize: Metrics.textBody

@@ -107,6 +107,7 @@ Item {
                     width: parent.width - 2 * Metrics.space8 - (caption.visible ? caption.width + Metrics.space8 : 0)
                     elide: Text.ElideRight
                     text: screen.modelData.name
+                    textFormat: Text.PlainText
                     color: screen.on ? Theme.text : Theme.muted
                     font.family: Metrics.fontMono
                     font.pixelSize: Metrics.textCaption
@@ -122,6 +123,7 @@ Item {
                     anchors.bottomMargin: Metrics.space6
                     visible: !screen.small && text !== ""
                     text: screen.modelData.caption ?? ""
+                    textFormat: Text.PlainText
                     color: Theme.muted
                     font.family: Metrics.fontUi
                     font.pixelSize: Metrics.textCaption

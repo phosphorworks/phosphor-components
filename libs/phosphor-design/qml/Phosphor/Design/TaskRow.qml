@@ -204,6 +204,7 @@ Item {
                 anchors.verticalCenter: parent.verticalCenter
                 visible: root._level
                 text: root.rate
+                textFormat: Text.PlainText
                 color: Theme.muted
                 font.family: Metrics.fontMono
                 font.pixelSize: Metrics.textLabel

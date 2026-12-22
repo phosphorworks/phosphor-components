@@ -79,6 +79,7 @@ Item {
                 anchors.centerIn: parent
                 visible: root.width >= 60 && (parent.modelData.label ?? "") !== "" && parent.modelData.icon === undefined && parent.width >= 16 && parent.height >= 16
                 text: parent.modelData.label ?? ""
+                textFormat: Text.PlainText
                 color: parent.selected ? Theme.text : Theme.muted
                 font.family: Metrics.fontMono
                 font.pixelSize: Math.max(Metrics.textCaption, Math.min(Metrics.textTitle, Math.min(parent.width, parent.height) * 0.36))

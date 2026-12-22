@@ -58,6 +58,7 @@ T.SpinBox {
             x: (parent.width - parent.rightPadding + parent.contentWidth) / 2 + Metrics.space4
             anchors.verticalCenter: parent.verticalCenter
             text: control.suffix
+            textFormat: Text.PlainText
             color: Theme.muted
             font: control.font
         }

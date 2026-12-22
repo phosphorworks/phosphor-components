@@ -55,6 +55,7 @@ Rectangle {
             horizontalAlignment: Text.AlignHCenter
             wrapMode: Text.WordWrap
             text: root._text
+            textFormat: Text.PlainText
             color: Theme.muted
             font.family: Metrics.fontUi
             font.pixelSize: Metrics.textLabel

@@ -106,6 +106,7 @@ T.AbstractButton {
                 anchors.verticalCenter: parent.verticalCenter
                 width: Math.min(implicitWidth, parent.width - (mark.visible ? mark.width + parent.spacing : 0) - (kind.visible ? kind.width + parent.spacing : 0))
                 text: root.text
+                textFormat: Text.PlainText
                 elide: Text.ElideRight
                 color: root._usable ? Theme.text : Theme.muted
                 font.family: Metrics.fontUi

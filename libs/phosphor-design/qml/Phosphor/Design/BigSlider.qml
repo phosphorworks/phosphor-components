@@ -53,6 +53,7 @@ T.Slider {
             anchors.verticalCenter: parent.verticalCenter
             visible: control.label !== ""
             text: control.label
+            textFormat: Text.PlainText
             color: Theme.ink
             font.family: Metrics.fontUi
             font.pixelSize: Metrics.textBody

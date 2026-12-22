@@ -624,6 +624,7 @@ ColumnLayout {
                 Layout.preferredWidth: root.labelColumnWidth
                 Layout.alignment: Qt.AlignRight | Qt.AlignVCenter
                 text: modelData ? (modelData.name || modelData.id || "") : ""
+                textFormat: Text.PlainText
                 horizontalAlignment: Text.AlignRight
                 elide: Text.ElideRight
                 // Marked, not merely colored: a color alone says nothing to a
@@ -697,6 +698,7 @@ ColumnLayout {
 
                 Label {
                     text: modelData ? (modelData.name || modelData.id || "") : ""
+                    textFormat: Text.PlainText
                     Layout.fillWidth: true
                     elide: Text.ElideRight
                     // See the wide delegate's twin: bold plus an accessible
@@ -714,6 +716,7 @@ ColumnLayout {
                     readonly property string _description: (modelData && typeof modelData.description === "string") ? modelData.description : ""
 
                     text: _description
+                    textFormat: Text.PlainText
                     Layout.fillWidth: true
                     visible: _description.length > 0
                     font: Kirigami.Theme.smallFont

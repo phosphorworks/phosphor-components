@@ -73,6 +73,7 @@ Row {
             Text {
                 anchors.verticalCenter: parent.verticalCenter
                 text: step.modelData
+                textFormat: Text.PlainText
                 color: step.now ? Theme.text : Theme.muted
                 font.family: Metrics.fontUi
                 font.pixelSize: Metrics.textBody

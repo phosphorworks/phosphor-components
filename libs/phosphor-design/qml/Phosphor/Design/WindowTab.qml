@@ -95,6 +95,7 @@ T.AbstractButton {
             anchors.rightMargin: Metrics.space4
             anchors.verticalCenter: parent.verticalCenter
             text: root.text
+            textFormat: Text.PlainText
             elide: Text.ElideRight
             color: !root.dim && (root.current || root.hovered) ? Theme.text : Theme.muted
             font.family: Metrics.fontUi

@@ -155,6 +155,7 @@ Item {
                     anchors.rightMargin: Metrics.padRow
                     anchors.verticalCenter: parent.verticalCenter
                     text: row.modelData.text
+                    textFormat: Text.PlainText
                     elide: Text.ElideRight
                     color: Theme.text
                     font.family: Metrics.fontUi
