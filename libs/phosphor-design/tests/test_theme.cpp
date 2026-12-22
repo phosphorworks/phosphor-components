@@ -188,12 +188,30 @@ Window {
     property int focusStop: -1
     property string accentName: "blue"
     property real backdropLuminance: -1
+    property real backdropLuminanceLow: -1
+    property real backdropLuminanceHigh: -1
+    property real glassOpacity: 0.93
     property var paletteOverrides: ({})
 
     Binding {
         target: Theme
         property: "backdropLuminance"
         value: win.backdropLuminance
+    }
+    Binding {
+        target: Theme
+        property: "backdropLuminanceLow"
+        value: win.backdropLuminanceLow
+    }
+    Binding {
+        target: Theme
+        property: "backdropLuminanceHigh"
+        value: win.backdropLuminanceHigh
+    }
+    Binding {
+        target: Theme
+        property: "glassOpacity"
+        value: win.glassOpacity
     }
     Binding {
         target: Theme
@@ -909,6 +927,93 @@ private Q_SLOTS:
         QVERIFY2(std::abs(contrast(text, corrected) - opaque) / opaque < 0.02,
                  qPrintable(QStringLiteral("%1 vs %2").arg(contrast(text, corrected)).arg(opaque)));
         QVERIFY(contrast(text, corrected) >= 4.5);
+    }
+
+    // Glass that knows the lightest and the darkest part of the backdrop lets the backdrop show
+    // through, as far as the text and the muted text keep their contrast over the worst part.
+    void openGlassKeepsTheTextOverTheWorstPart_data()
+    {
+        QTest::addColumn<QString>("scheme");
+        QTest::addColumn<QString>("palette");
+        QTest::addColumn<double>("mean");
+        QTest::addColumn<double>("low");
+        QTest::addColumn<double>("high");
+        const struct
+        {
+            const char* scheme;
+            double mean, low, high;
+        } backdrops[] = {{"dark", 0.05, 0.001, 0.08}, {"dark", 0.25, 0.01, 0.72}, {"dark", 0.6, 0.2, 1.0},
+                         {"light", 0.85, 0.7, 0.95},  {"light", 0.5, 0.007, 0.9}, {"light", 0.05, 0.0, 0.3}};
+        for (const auto& b : backdrops) {
+            for (const auto& palette : {QString(), QStringLiteral("teal-tonal-spot"), QStringLiteral("red-content")}) {
+                const QString name = palette.isEmpty() ? QStringLiteral("built-in") : palette;
+                QTest::addRow("%s %s %.2f %.3f %.2f", qPrintable(name), b.scheme, b.mean, b.low, b.high)
+                    << QString::fromLatin1(b.scheme) << palette << b.mean << b.low << b.high;
+            }
+        }
+    }
+
+    void openGlassKeepsTheTextOverTheWorstPart()
+    {
+        QFETCH(QString, scheme);
+        QFETCH(QString, palette);
+        QFETCH(double, mean);
+        QFETCH(double, low);
+        QFETCH(double, high);
+        QmlScene s;
+        QVERIFY(s.load(kScene));
+        s.window()->setProperty("scheme", scheme);
+        if (!palette.isEmpty())
+            s.window()->setProperty("paletteOverrides", matugenPalette(palette, scheme));
+        s.window()->setProperty("glassOpacity", 0.78);
+        s.window()->setProperty("backdropLuminance", mean);
+        s.window()->setProperty("backdropLuminanceLow", low);
+        s.window()->setProperty("backdropLuminanceHigh", high);
+        const QColor glass = s.value("shellSurface").value<QColor>();
+        // Where no share of the backdrop keeps the contrast, the glass becomes more opaque.
+        QVERIFY(glass.alphaF() >= 0.78f - 1e-3f);
+        const auto gamma = [](double v) {
+            return v <= 0.0031308 ? 12.92 * v : 1.055 * std::pow(v, 1.0 / 2.4) - 0.055;
+        };
+        const auto shown = [&glass](double w) {
+            const double a = glass.alphaF();
+            return QColor::fromRgbF(float(a * glass.redF() + (1 - a) * w), float(a * glass.greenF() + (1 - a) * w),
+                                    float(a * glass.blueF() + (1 - a) * w));
+        };
+        const bool dark = scheme == QLatin1String("dark");
+        const QColor worst = shown(gamma(dark ? high : low));
+        for (const char* role : {"text", "muted"}) {
+            const QColor fg = s.value(role).value<QColor>();
+            QVERIFY2(contrast(fg, worst) >= 4.5,
+                     qPrintable(QStringLiteral("%1 %2").arg(QLatin1String(role)).arg(contrast(fg, worst))));
+        }
+        // With room for it, the glass over the mean backdrop moves toward that backdrop.
+        if (dark && high < 0.1) {
+            const QColor surface = s.value("surface").value<QColor>();
+            QVERIFY2(luminance(shown(gamma(mean))) > luminance(surface) * 1.05,
+                     qPrintable(QStringLiteral("%1 vs %2").arg(luminance(shown(gamma(mean)))).arg(luminance(surface))));
+        }
+    }
+
+    // Thin glass over a dark wallpaper with a white part: no share keeps the text, so the
+    // glass becomes more opaque until it does.
+    void openGlassBecomesOpaqueWhenNoShareIsEnough()
+    {
+        QmlScene s;
+        QVERIFY(s.load(kScene));
+        s.window()->setProperty("paletteOverrides",
+                                matugenPalette(QStringLiteral("teal-tonal-spot"), QStringLiteral("dark")));
+        s.window()->setProperty("glassOpacity", 0.5);
+        s.window()->setProperty("backdropLuminance", 0.02);
+        s.window()->setProperty("backdropLuminanceLow", 0.0);
+        s.window()->setProperty("backdropLuminanceHigh", 1.0);
+        const QColor glass = s.value("shellSurface").value<QColor>();
+        QVERIFY2(glass.alphaF() > 0.5f, qPrintable(QString::number(glass.alphaF())));
+        const double a = glass.alphaF();
+        const QColor shown = QColor::fromRgbF(float(a * glass.redF() + (1 - a)), float(a * glass.greenF() + (1 - a)),
+                                              float(a * glass.blueF() + (1 - a)));
+        for (const char* role : {"text", "muted"})
+            QVERIFY2(contrast(s.value(role).value<QColor>(), shown) >= 4.5, role);
     }
 
     void paletteBrandStopsWin()

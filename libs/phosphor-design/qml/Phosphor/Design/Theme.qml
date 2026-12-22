@@ -30,6 +30,11 @@ QtObject {
     // The mean relative luminance of what shows behind the glass (the wallpaper), 0 to 1, or -1
     // when it is not known. Glass then moves its lightness so that text keeps its contrast.
     property real backdropLuminance: -1
+    // The luminance of the darkest and the lightest parts of that backdrop (the 1st and the 99th
+    // percentiles), or -1 when they are not known. With them, glass lets the backdrop show
+    // through as far as text keeps its contrast over the worst part.
+    property real backdropLuminanceLow: -1
+    property real backdropLuminanceHigh: -1
 
     // A palette with the role names of matugen (background, surface_container, primary,
     // secondary, tertiary, error, on_surface, source_color) or Theme names (focus, target,
@@ -202,14 +207,16 @@ QtObject {
     // ── Grounds, from the back forward ──────────────────────────────────────
     // Each ground in front is lighter. Matugen makes a container darker in the light mode, so a
     // palette gives each ground a role for each mode.
-    readonly property color desktop: _ground(["background"], ["surface_dim", "background"], _system ? _sysDesktop : _now.desktop) // behind everything
-    readonly property color sidebar: _ground(["surface_container_low"], ["surface_container_low"], _system ? _sysSidebar : _now.sidebar) // navigation columns
-    readonly property color surface: _ground(["surface_container"], ["surface", "background"], _system ? _sysSurface : _now.surface) // windows
+    // In the dark mode each ground is one step of the palette lighter than the role of its name
+    // would be, so that the hue of the palette shows: the surface is surface_container_high.
+    readonly property color desktop: _ground(["surface_container_low", "background"], ["surface_dim", "background"], _system ? _sysDesktop : _now.desktop) // behind everything
+    readonly property color sidebar: _ground(["surface_container"], ["surface_container_low"], _system ? _sysSidebar : _now.sidebar) // navigation columns
+    readonly property color surface: _ground(["surface_container_high", "surface_container"], ["surface", "background"], _system ? _sysSurface : _now.surface) // windows
     // The opacity of the shell body in the glass material. A host with its own setting binds it.
     property real glassOpacity: 0.93
-    readonly property color shellSurface: material === "glass" ? glassSurface(surface, glassOpacity) : surface // the shell body, panels
-    readonly property color card: _ground(["surface_container_high"], ["surface_container_lowest"], _system ? _sysCard : _now.card) // a group of rows on a window
-    readonly property color field: _ground(["surface_container_highest"], ["surface_container"], _system ? _sysField : _now.field) // fields, resting buttons
+    readonly property color shellSurface: material === "glass" ? openGlassSurface(surface, glassOpacity) : surface // the shell body, panels
+    readonly property color card: _ground(["surface_container_highest", "surface_container_high"], ["surface_container_lowest"], _system ? _sysCard : _now.card) // a group of rows on a window
+    readonly property color field: _ground(["surface_bright", "surface_container_highest"], ["surface_container"], _system ? _sysField : _now.field) // fields, resting buttons
     readonly property color track: _ground(["surface_variant", "surface_bright"], ["surface_variant", "surface_container_highest"], _system ? _sysTrack : _now.track) // the unlit part of a control
 
     // ── Roles ───────────────────────────────────────────────────────────────
@@ -307,6 +314,46 @@ QtObject {
                 a = Math.max(alpha, Math.min(1, (g - w) / (g1 - w)));
         }
         return Qt.rgba(clamped[0], clamped[1], clamped[2], a);
+    }
+
+    // `c` at `alpha` that lets the backdrop show through. Over the mean backdrop gray w it shows
+    // the gray g of the opaque color moved a part k toward w. k is the largest from 0 to 0.6 (0.12
+    // in the light mode) with which the text and the muted text keep 4.7 to 1 over the worst
+    // backdrop: the lightest part behind light text, the darkest behind dark text. When no k
+    // passes, the glass keeps the lightness of `c` and becomes more opaque until the text passes.
+    // Without the luminance of that part, it is glassSurface(). WallpaperScheme::openGlassSurface()
+    // of phosphor-theme has the same steps and bounds: change the two together.
+    function openGlassSurface(c: color, alpha: real): color {
+        const worstLuminance = dark ? backdropLuminanceHigh : backdropLuminanceLow;
+        if (backdropLuminance < 0 || worstLuminance < 0 || alpha >= 1 || alpha <= 0)
+            return glassSurface(c, alpha);
+        const share = dark ? 0.6 : 0.12;
+        const g = _gamma(_luminance(c));
+        const w = _gamma(Math.min(1, backdropLuminance));
+        // A mean beyond the worst part (a few white pixels on black) is worse.
+        const lightText = _luminance(text) > _luminance(c);
+        const worst = _gamma(Math.min(1, lightText ? Math.max(worstLuminance, backdropLuminance) : Math.min(worstLuminance, backdropLuminance)));
+        const readable = gray => {
+            const shade = Qt.rgba(gray, gray, gray, 1);
+            return contrast(text, shade) >= 4.7 && contrast(muted, shade) >= 4.7;
+        };
+        let best = null;
+        for (let i = 0; i <= 60; ++i) {
+            const k = share * i / 60;
+            const d = (g + k * (w - g) - alpha * g - (1 - alpha) * w) / alpha;
+            const s = [c.r + d, c.g + d, c.b + d].map(v => Math.max(0, Math.min(1, v)));
+            const seen = alpha * _gamma(_luminance(Qt.rgba(s[0], s[1], s[2], 1))) + (1 - alpha) * worst;
+            if (readable(Math.max(0, Math.min(1, seen))))
+                best = s;
+        }
+        if (best)
+            return Qt.rgba(best[0], best[1], best[2], alpha);
+        for (let i = 0; i < 20; ++i) {
+            const glass = glassSurface(c, alpha + (1 - alpha) * i / 20);
+            if (readable(Math.max(0, Math.min(1, glass.a * _gamma(_luminance(_opaque(glass))) + (1 - glass.a) * worst))))
+                return glass;
+        }
+        return _opaque(c);
     }
 
     // The WCAG contrast ratio of two opaque colors, from 1 to 21. Text must have 4.5. The edge of a
