@@ -85,6 +85,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
   of `Phosphor.Design`, to the controls of `Phosphor.Style` and to the names, descriptions and error log of
   `Phosphor.Components`. `PushButton`, `ToolButton`, `TabButton`, `MenuItem` and `ItemDelegate` no longer use
   `IconLabel`. The buttons and `MenuItem` still underline the mnemonic of "&", and `ItemDelegate` shows each "&".
+- A color that Theme derives (the focus, the target, the stops, the status colors) keeps its contrast and its
+  distance with 8 bits for each channel. Before, the rounding of a reader could give 4.47:1 for a bound of 4.5:1.
+  When no candidate of a status color is `Theme.statusDistance` from the accent and the focus, the tone of the
+  candidate farthest from them moves until it is.
 - With a matugen palette, a card was darker than its window, and in the light mode each ground was in the wrong order.
 
 ## [0.3.0] - 2026-12-19

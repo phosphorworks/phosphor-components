@@ -263,7 +263,8 @@ QtObject {
     // harmonizes a color. Danger starts from the error role of the palette. When this color is not
     // `statusDistance` from the accent and the focus, the brand hue is the next candidate. Then
     // the brand hue turns away from the accent by the same angle. When no candidate passes, the
-    // candidate farthest from the accent and the focus stays.
+    // tone of the candidate farthest from the accent and the focus moves the smallest step that
+    // passes.
     readonly property real statusDistance: 0.08
     readonly property color danger: _status("danger", _palette.error, rose) // errors, destructive actions, unread
     readonly property color success: _status("success", undefined, green) // a result that went well, and nothing else
@@ -324,6 +325,14 @@ QtObject {
         return Qt.rgba(fg.r * a + bg.r * (1 - a), fg.g * a + bg.g * (1 - a), fg.b * a + bg.b * (1 - a), 1);
     }
 
+    // The opaque color with 8 bits for each channel, as a reader of the theme gets it. A color that
+    // must keep a bound (a contrast, a distance) is tested in this form, so that the rounding of
+    // the reader cannot break the bound.
+    function _byte(c: color): color {
+        const q = v => Math.round(Math.max(0, Math.min(1, v)) * 255) / 255;
+        return Qt.rgba(q(c.r), q(c.g), q(c.b), 1);
+    }
+
     function _blend(a: color, b: color, weight: real): color {
         const t = Math.max(0, Math.min(1, weight));
         return Qt.rgba(a.r + (b.r - a.r) * t, a.g + (b.g - a.g) * t, a.b + (b.b - a.b) * t, 1);
@@ -335,9 +344,10 @@ QtObject {
     }
 
     // Adjusts `fg` toward `preferred` (or white/black when `preferred` fails) until its WCAG
-    // contrast against every color in `bgs` is at least `minRatio`.
+    // contrast against every color in `bgs` is at least `minRatio`. The result has 8 bits for
+    // each channel.
     function _ensureContrast(fg: color, bgs: var, minRatio: real, preferred: color): color {
-        const base = fg.a < 0.999 ? _over(fg, bgs[0]) : _opaque(fg);
+        const base = _byte(fg.a < 0.999 ? _over(fg, bgs[0]) : fg);
         const ok = c => {
             for (let i = 0; i < bgs.length; ++i) {
                 if (contrast(c, bgs[i]) < minRatio)
@@ -355,7 +365,7 @@ QtObject {
         };
         const white = Qt.rgba(1, 1, 1, 1);
         const black = Qt.rgba(0, 0, 0, 1);
-        let target = _opaque(preferred);
+        let target = _byte(preferred);
         if (!ok(target))
             target = minOf(white) >= minOf(black) ? white : black;
         if (!ok(target))
@@ -364,12 +374,12 @@ QtObject {
         let hi = 1;
         for (let step = 0; step < 12; ++step) {
             const mid = (lo + hi) * 0.5;
-            if (ok(_blend(base, target, mid)))
+            if (ok(_byte(_blend(base, target, mid))))
                 hi = mid;
             else
                 lo = mid;
         }
-        return _blend(base, target, hi);
+        return _byte(_blend(base, target, hi));
     }
 
     // The distance of two colors in OKLab: 0 for the same color, about 0.02 for the smallest
@@ -402,36 +412,37 @@ QtObject {
     }
 
     // Moves `fg` toward `toward` until `ok` is true. When `toward` also fails, only the contrast
-    // on `bgs` is kept.
+    // on `bgs` is kept. The result has 8 bits for each channel.
     function _shiftUntil(fg: color, toward: color, ok: var, bgs: var, minRatio: real): color {
-        const base = _opaque(fg);
+        const base = _byte(fg);
         if (ok(base))
             return base;
-        if (!ok(_opaque(toward)))
+        if (!ok(_byte(toward)))
             return _ensureContrast(base, bgs, minRatio, toward);
         let lo = 0;
         let hi = 1;
         for (let step = 0; step < 12; ++step) {
             const mid = (lo + hi) * 0.5;
-            if (ok(_blend(base, toward, mid)))
+            if (ok(_byte(_blend(base, toward, mid))))
                 hi = mid;
             else
                 lo = mid;
         }
-        return _blend(base, toward, hi);
+        return _byte(_blend(base, toward, hi));
     }
 
     // The tone of `fg` nearest to it, toward the text or toward the surface, for which `ok` is
     // true. A pastel palette of the dark mode has its text near the focus: there the tone moves
-    // toward the ground. When no tone passes, only the contrast on `bgs` is kept.
+    // toward the ground. When no tone passes, only the contrast on `bgs` is kept. The result has
+    // 8 bits for each channel.
     function _nearestTone(fg: color, ok: var, bgs: var, minRatio: real): color {
-        const base = _opaque(fg);
+        const base = _byte(fg);
         if (ok(base))
             return base;
         const ends = [_opaque(text), _opaque(surface)];
         for (let step = 1; step <= 32; ++step) {
             for (let i = 0; i < ends.length; ++i) {
-                const c = _blend(base, ends[i], step / 32);
+                const c = _byte(_blend(base, ends[i], step / 32));
                 if (ok(c))
                     return c;
             }
@@ -460,7 +471,8 @@ QtObject {
                 bestDistance = distance;
             }
         }
-        return best;
+        const apart = c => _minContrast(c, grounds) >= 4.5 && Math.min(difference(c, keys[0]), difference(c, keys[1])) >= statusDistance;
+        return _nearestTone(best, apart, grounds, 4.5);
     }
 
     function _linear(v: real): real {

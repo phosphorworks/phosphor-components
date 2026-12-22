@@ -735,8 +735,10 @@ private Q_SLOTS:
         s.window()->setProperty("paletteOverrides", palette);
         QCOMPARE(s.value("isDark").toBool(), mode == QLatin1String("dark"));
 
+        // Each color as a reader of the theme gets it: 8 bits for each channel. The bounds
+        // hold after that rounding.
         const auto c = [&s](const char* name) {
-            return s.value(name).value<QColor>();
+            return QColor(s.value(name).value<QColor>().name(QColor::HexArgb));
         };
         const QColor accent = c("accent");
         QCOMPARE(accent, role(palette, "primary"));
