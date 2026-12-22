@@ -38,8 +38,8 @@ if(NOT PROJECT_VERSION)
 endif()
 
 # Qml and Quick build the module. The components import Phosphor.Design,
-# QtQuick.Controls, QtQuick.Layouts, QtQuick.Dialogs and org.phosphor.animation
-# (phosphor-libs).
+# QtQuick.Controls, QtQuick.Layouts, QtQuick.Dialogs, QtQuick.Shapes,
+# QtQuick.Templates and org.phosphor.animation (phosphor-libs).
 find_package(Qt6 ${PHOSPHORCOMPONENTS_QT_MIN} REQUIRED COMPONENTS Core Qml Quick)
 find_package(Qt6 ${PHOSPHORCOMPONENTS_QT_MIN} QUIET COMPONENTS LinguistTools)
 qt_policy(SET QTP0001 NEW)
@@ -67,17 +67,26 @@ endif()
 # ═══════════════════════════════════════════════════════════════════════════════
 
 set(_phosphor_components_qml
+    qml/Phosphor/Components/AlgorithmPreview.qml
+    qml/Phosphor/Components/AlgorithmPreviewCard.qml
     qml/Phosphor/Components/AspectRatioBadge.qml
     qml/Phosphor/Components/AxisChevron.qml
     qml/Phosphor/Components/CapabilityBadgeRow.qml
     qml/Phosphor/Components/CategoryBadge.qml
     qml/Phosphor/Components/CategoryMenuButton.qml
+    qml/Phosphor/Components/CurveEditorPanel.qml
+    qml/Phosphor/Components/CurveThumbnail.qml
     qml/Phosphor/Components/DecorationPreviewCard.qml
+    qml/Phosphor/Components/DisplayMap.qml
     qml/Phosphor/Components/LayoutCard.qml
+    qml/Phosphor/Components/LayoutPicker.qml
+    qml/Phosphor/Components/LayoutThumbnail.qml
+    qml/Phosphor/Components/PackPreview.qml
     qml/Phosphor/Components/ParameterEditor.qml
     qml/Phosphor/Components/ParameterRow.qml
     qml/Phosphor/Components/ParameterSection.qml
     qml/Phosphor/Components/PopupFrame.qml
+    qml/Phosphor/Components/ProfileDiffView.qml
     qml/Phosphor/Components/ShaderErrorBanner.qml
     qml/Phosphor/Components/ShaderParamsEditor.qml
     qml/Phosphor/Components/ShaderPreviewPlaceholder.qml
@@ -85,7 +94,10 @@ set(_phosphor_components_qml
     qml/Phosphor/Components/ZoneColorDefaults.qml
     qml/Phosphor/Components/ZonePreview.qml
 )
-foreach(_qml IN LISTS _phosphor_components_qml)
+set(_phosphor_components_js
+    qml/Phosphor/Components/CurveMath.js
+)
+foreach(_qml IN LISTS _phosphor_components_qml _phosphor_components_js)
     get_filename_component(_qml_basename ${_qml} NAME)
     set_source_files_properties(${_qml} PROPERTIES QT_RESOURCE_ALIAS ${_qml_basename})
 endforeach()
@@ -117,7 +129,7 @@ qt_add_qml_module(PhosphorComponentsQml
     VERSION 1.0
     STATIC
     IMPORT_PATH ${_phosphor_components_static_import_paths}
-    QML_FILES ${_phosphor_components_qml}
+    QML_FILES ${_phosphor_components_qml} ${_phosphor_components_js}
     OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/qml/Phosphor/Components
 )
 if(NOT COMMAND phosphor_install_qml_module)
@@ -153,7 +165,7 @@ if(PHOSPHOR_COMPONENTS_QML_INSTALL)
         VERSION 1.0
         SHARED
         IMPORT_PATH ${_phosphor_components_shared_import_paths}
-        QML_FILES ${_phosphor_components_qml}
+        QML_FILES ${_phosphor_components_qml} ${_phosphor_components_js}
         OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/qml_install/Phosphor/Components
     )
     target_link_libraries(PhosphorComponentsQmlShared
@@ -191,7 +203,7 @@ file(GLOB PHOSPHOR_COMPONENTS_TS_FILES CONFIGURE_DEPENDS
 if(TARGET Qt6::lupdate)
     add_custom_target(phosphor-components-update-ts
         COMMENT "Updating the phosphor-components catalogs from the QML (lupdate)"
-        COMMAND Qt6::lupdate -no-obsolete ${_phosphor_components_qml} -ts ${PHOSPHOR_COMPONENTS_TS_FILES}
+        COMMAND Qt6::lupdate -no-obsolete ${_phosphor_components_qml} ${_phosphor_components_js} -ts ${PHOSPHOR_COMPONENTS_TS_FILES}
         WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
     )
 endif()
