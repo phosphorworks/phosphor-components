@@ -30,8 +30,8 @@ phosphor-libs.
 | `Phosphor.Style` | A Qt Quick Controls style on `Phosphor.Design`. An app calls `QQuickStyle::setStyle("Phosphor.Style")` to use it |
 | `Phosphor.Components` | The components that came from an app: layout cards and zone previews, badges, popup frames and the shader parameter editor. They use Kirigami |
 
-The storybook of these modules is the design-language repository. It shows each component in each state. No app
-uses `Phosphor.Design` or `Phosphor.Style` at this time.
+The storybook of these modules is the design-language repository. It shows each component in each state. Downstream
+apps and shell libraries use `Phosphor.Design` and `Phosphor.Style`.
 
 ## Layout
 

@@ -1,0 +1,375 @@
+// SPDX-FileCopyrightText: 2026 Phosphor Works Team
+// SPDX-License-Identifier: LGPL-2.1-or-later
+
+// ContextMenu flips inside bounds and scrolls on overflow. It supports keyboard
+// navigation, single-level submenus, and Motion.reduced.
+
+#include "QmlScene.h"
+
+#include <QtGui/QAccessible>
+#include <QtGui/QColor>
+#include <QtQml/QQmlExtensionPlugin>
+#include <QtQml/QQmlProperty>
+
+Q_IMPORT_QML_PLUGIN(Phosphor_DesignPlugin)
+
+namespace {
+
+const char* const kScene = R"(
+import QtQuick
+import Phosphor.Design
+
+Window {
+    id: win
+
+    width: 640
+    height: 480
+
+    property var events: []
+    property int closedCount: 0
+    readonly property color dangerColor: Theme.danger
+
+    function setReduced(value) {
+        Motion.reduced = value;
+    }
+
+    ContextMenu {
+        id: menu
+
+        objectName: "menu"
+        anchors.fill: parent
+        items: [
+            { section: true, label: "Clipboard" },
+            { id: "copy", label: "Copy", icon: "copy", shortcut: "Ctrl+C" },
+            { id: "paste", label: "Paste", icon: "paste", shortcut: "Ctrl+V", enabled: false },
+            { separator: true },
+            {
+                actionId: "view",
+                label: "View",
+                icon: "layers",
+                submenu: [
+                    { id: "zoomIn", label: "Zoom In", shortcut: "Ctrl++", checkable: true, checked: true },
+                    { separator: true },
+                    { id: "zoomOff", label: "Disabled Zoom", enabled: false },
+                    { id: "zoomReset", label: "Reset Zoom", shortcut: ["Ctrl", "0"] }
+                ]
+            },
+            { id: "delete", label: "<b>Delete</b>", icon: "trash", danger: true }
+        ]
+
+        onTriggered: (id, item) => {
+            win.events = win.events.concat([id + ":" + (item.label ?? "")]);
+        }
+        onClosed: win.closedCount += 1
+    }
+}
+)";
+
+QList<QQuickItem*> visibleMenuItems(QQuickItem* panel)
+{
+    QList<QQuickItem*> out;
+    for (QQuickItem* child : QmlScene::descendants(panel)) {
+        if (child->objectName() == QLatin1String("menuItem") && child->isVisible()) {
+            out << child;
+        }
+    }
+    return out;
+}
+
+bool openMenu(QQuickItem* menu, qreal x, qreal y, const QVariant& items = QVariant())
+{
+    return QMetaObject::invokeMethod(menu, "open", Q_ARG(qreal, x), Q_ARG(qreal, y), Q_ARG(QVariant, items));
+}
+
+} // namespace
+
+class TestContextMenu : public QObject
+{
+    Q_OBJECT
+
+private Q_SLOTS:
+    void edgeFlippingAndOverflowScroll()
+    {
+        QmlScene s;
+        QVERIFY(s.load(kScene));
+        QQuickItem* menu = s.item(QStringLiteral("menu"));
+        QQuickItem* panel = s.item(QStringLiteral("menuPanel"));
+        QVERIFY(menu && panel);
+        QVERIFY(QMetaObject::invokeMethod(s.root(), "setReduced", Q_ARG(QVariant, true)));
+
+        // Normal placement inside bounds.
+        QVERIFY(openMenu(menu, 40, 50));
+        s.settle();
+        QCOMPARE(panel->x(), 40.0);
+        QCOMPARE(panel->y(), 50.0);
+
+        // Near right edge: flips horizontally left of anchor.
+        QVERIFY(openMenu(menu, 600, 50));
+        s.settle();
+        QVERIFY(panel->x() < 600.0);
+        QVERIFY(panel->x() + panel->width() <= 640.0);
+        QCOMPARE(panel->x(), 600.0 - panel->width());
+
+        // Near bottom edge: flips vertically above anchor.
+        QVERIFY(openMenu(menu, 40, 450));
+        s.settle();
+        QVERIFY(panel->y() < 450.0);
+        QVERIFY(panel->y() + panel->height() <= 480.0);
+        QCOMPARE(panel->y(), 450.0 - panel->height());
+
+        // Overflow scrolling when maxHeight is smaller than total items.
+        QVariantList many;
+        for (int i = 0; i < 20; ++i) {
+            many << QVariantMap{{QStringLiteral("id"), QStringLiteral("item%1").arg(i)},
+                                {QStringLiteral("label"), QStringLiteral("Action %1").arg(i)}};
+        }
+        menu->setProperty("maxHeight", 160);
+        QVERIFY(openMenu(menu, 20, 20, many));
+        s.settle();
+        QCOMPARE(panel->height(), 160.0);
+        QVERIFY(panel->property("scrollable").toBool());
+        QCOMPARE(panel->property("scrollY").toReal(), 0.0);
+
+        // End jumps to the last item and scrolls the panel down.
+        s.key(Qt::Key_End);
+        s.settle();
+        QCOMPARE(menu->property("currentIndex").toInt(), 19);
+        QVERIFY(panel->property("scrollY").toReal() > 0.0);
+
+        QVERIFY(QMetaObject::invokeMethod(s.root(), "setReduced", Q_ARG(QVariant, false)));
+    }
+
+    void keyboardNavigationAndTrigger()
+    {
+        QmlScene s;
+        QVERIFY(s.load(kScene));
+        QQuickItem* menu = s.item(QStringLiteral("menu"));
+        QVERIFY(menu);
+        QVERIFY(QMetaObject::invokeMethod(s.root(), "setReduced", Q_ARG(QVariant, true)));
+
+        QVERIFY(openMenu(menu, 20, 20));
+        s.settle();
+
+        // Down skips section header (0) -> lands on "copy" (1).
+        s.key(Qt::Key_Down);
+        QCOMPARE(menu->property("currentIndex").toInt(), 1);
+
+        // Down skips disabled "paste" (2) and separator (3) -> lands on "view" (4).
+        s.key(Qt::Key_Down);
+        QCOMPARE(menu->property("currentIndex").toInt(), 4);
+
+        // Down lands on "delete" (5).
+        s.key(Qt::Key_Down);
+        QCOMPARE(menu->property("currentIndex").toInt(), 5);
+
+        // Down wraps to first actionable item "copy" (1).
+        s.key(Qt::Key_Down);
+        QCOMPARE(menu->property("currentIndex").toInt(), 1);
+
+        // Up wraps back to last actionable item "delete" (5).
+        s.key(Qt::Key_Up);
+        QCOMPARE(menu->property("currentIndex").toInt(), 5);
+
+        // Home jumps to first actionable (1), End jumps to last actionable (5).
+        s.key(Qt::Key_Home);
+        QCOMPARE(menu->property("currentIndex").toInt(), 1);
+        s.key(Qt::Key_End);
+        QCOMPARE(menu->property("currentIndex").toInt(), 5);
+
+        // Space activates "delete", closes menu, and emits triggered + closed.
+        s.key(Qt::Key_Space);
+        s.settle();
+        QVERIFY(!menu->property("shown").toBool());
+        QCOMPARE(s.value("closedCount").toInt(), 1);
+        QCOMPARE(s.value("events").toStringList(), QStringList{QStringLiteral("delete:<b>Delete</b>")});
+
+        // Reopen and press Escape: closes without triggering.
+        QVERIFY(openMenu(menu, 20, 20));
+        s.settle();
+        s.key(Qt::Key_Escape);
+        s.settle();
+        QVERIFY(!menu->property("shown").toBool());
+        QCOMPARE(s.value("closedCount").toInt(), 2);
+        QCOMPARE(s.value("events").toStringList().size(), 1);
+
+        // Reopen and click outside the menu panel: closes without triggering.
+        QVERIFY(openMenu(menu, 20, 20));
+        s.settle();
+        QTest::mouseClick(s.window(), Qt::LeftButton, {}, QPoint(600, 440));
+        s.settle();
+        QVERIFY(!menu->property("shown").toBool());
+        QCOMPARE(s.value("closedCount").toInt(), 3);
+
+        QVERIFY(QMetaObject::invokeMethod(s.root(), "setReduced", Q_ARG(QVariant, false)));
+    }
+
+    void submenuKeyboardAndFlip()
+    {
+        QmlScene s;
+        QVERIFY(s.load(kScene));
+        QQuickItem* menu = s.item(QStringLiteral("menu"));
+        QQuickItem* panel = s.item(QStringLiteral("menuPanel"));
+        QQuickItem* subPanel = s.item(QStringLiteral("submenuPanel"));
+        QVERIFY(menu && panel && subPanel);
+        QVERIFY(QMetaObject::invokeMethod(s.root(), "setReduced", Q_ARG(QVariant, true)));
+
+        QVERIFY(openMenu(menu, 20, 20));
+        s.settle();
+
+        // Navigate to "view" (index 4) and press Right to open submenu.
+        s.key(Qt::Key_Down);
+        s.key(Qt::Key_Down);
+        QCOMPARE(menu->property("currentIndex").toInt(), 4);
+        s.key(Qt::Key_Right);
+        s.settle();
+        QCOMPARE(menu->property("openSubmenuIndex").toInt(), 4);
+        QVERIFY(subPanel->isVisible());
+        QCOMPARE(menu->property("submenuCurrentIndex").toInt(), 0);
+        QVERIFY(subPanel->x() > panel->x());
+
+        // Down inside submenu skips separator (1) and disabled (2) -> lands on "zoomReset" (3).
+        s.key(Qt::Key_Down);
+        QCOMPARE(menu->property("submenuCurrentIndex").toInt(), 3);
+
+        // Left closes submenu and keeps main menu open on "view".
+        s.key(Qt::Key_Left);
+        s.settle();
+        QCOMPARE(menu->property("openSubmenuIndex").toInt(), -1);
+        QVERIFY(!subPanel->isVisible());
+        QVERIFY(menu->property("shown").toBool());
+        QCOMPARE(menu->property("currentIndex").toInt(), 4);
+
+        // Enter on submenu parent opens it. Return triggers first submenu item.
+        s.key(Qt::Key_Return);
+        s.settle();
+        QCOMPARE(menu->property("openSubmenuIndex").toInt(), 4);
+        QCOMPARE(menu->property("submenuCurrentIndex").toInt(), 0);
+        s.key(Qt::Key_Return);
+        s.settle();
+        QVERIFY(!menu->property("shown").toBool());
+        QCOMPARE(s.value("events").toStringList(), QStringList{QStringLiteral("zoomIn:Zoom In")});
+
+        // When main menu is near the right edge, submenu flips to its left.
+        QVERIFY(openMenu(menu, 620, 20));
+        s.settle();
+        s.key(Qt::Key_Down);
+        s.key(Qt::Key_Down);
+        s.key(Qt::Key_Right);
+        s.settle();
+        QVERIFY(subPanel->isVisible());
+        QVERIFY(subPanel->x() < panel->x());
+        QVERIFY(subPanel->x() >= 0.0);
+
+        QVERIFY(QMetaObject::invokeMethod(s.root(), "setReduced", Q_ARG(QVariant, false)));
+    }
+
+    void rolesPlainTextAndShortcuts()
+    {
+        QmlScene s;
+        QVERIFY(s.load(kScene));
+        QQuickItem* menu = s.item(QStringLiteral("menu"));
+        QQuickItem* panel = s.item(QStringLiteral("menuPanel"));
+        QQuickItem* subPanel = s.item(QStringLiteral("submenuPanel"));
+        QVERIFY(menu && panel && subPanel);
+        QVERIFY(QMetaObject::invokeMethod(s.root(), "setReduced", Q_ARG(QVariant, true)));
+
+        QVERIFY(openMenu(menu, 20, 20));
+        s.settle();
+
+        QCOMPARE(QQmlProperty::read(panel, QStringLiteral("Accessible.role"), qmlContext(panel)).toInt(),
+                 int(QAccessible::PopupMenu));
+
+        const auto items = visibleMenuItems(panel);
+        QCOMPARE(items.size(), 4);
+        QCOMPARE(QQmlProperty::read(items[0], QStringLiteral("Accessible.role"), qmlContext(items[0])).toInt(),
+                 int(QAccessible::MenuItem));
+        QCOMPARE(
+            QQmlProperty::read(items[0], QStringLiteral("Accessible.description"), qmlContext(items[0])).toString(),
+            QStringLiteral("Ctrl+C"));
+        QCOMPARE(items[0]->property("keys").toStringList(), (QStringList{QStringLiteral("Ctrl"), QStringLiteral("C")}));
+
+        // Danger item uses Theme.danger and renders HTML-like text as PlainText.
+        QCOMPARE(items[3]->property("labelColor").value<QColor>(), s.value("dangerColor").value<QColor>());
+        int matchedLabels = 0;
+        for (QQuickItem* desc : QmlScene::descendants(items[3])) {
+            if (desc->property("text").toString() == QLatin1String("<b>Delete</b>")) {
+                QCOMPARE(desc->property("textFormat").toInt(), 0); // Text.PlainText
+                ++matchedLabels;
+            }
+        }
+        QCOMPARE(matchedLabels, 1);
+
+        // Open submenu to verify "Ctrl++" parses cleanly into ["Ctrl", "+"].
+        s.key(Qt::Key_Down);
+        s.key(Qt::Key_Down);
+        s.key(Qt::Key_Right);
+        s.settle();
+        const auto subItems = visibleMenuItems(subPanel);
+        QCOMPARE(subItems.size(), 3);
+        QCOMPARE(subItems[0]->property("keys").toStringList(),
+                 (QStringList{QStringLiteral("Ctrl"), QStringLiteral("+")}));
+        QCOMPARE(subItems[2]->property("keys").toStringList(),
+                 (QStringList{QStringLiteral("Ctrl"), QStringLiteral("0")}));
+        QCOMPARE(QQmlProperty::read(subItems[0], QStringLiteral("Accessible.description"), qmlContext(subItems[0]))
+                     .toString(),
+                 QStringLiteral("Ctrl++"));
+        QCOMPARE(
+            QQmlProperty::read(subItems[0], QStringLiteral("Accessible.checked"), qmlContext(subItems[0])).toBool(),
+            true);
+
+        // C++ QStringList shortcut sequences parse without joining into a single string.
+        const QVariantList cppItems{
+            QVariantMap{{QStringLiteral("id"), QStringLiteral("quit")},
+                        {QStringLiteral("label"), QStringLiteral("Quit")},
+                        {QStringLiteral("shortcut"), QStringList{QStringLiteral("Alt"), QStringLiteral("F4")}}}};
+        QVERIFY(openMenu(menu, 20, 20, cppItems));
+        s.settle();
+        const auto parsedCppItems = visibleMenuItems(panel);
+        QCOMPARE(parsedCppItems.size(), 1);
+        QCOMPARE(parsedCppItems[0]->property("keys").toStringList(),
+                 (QStringList{QStringLiteral("Alt"), QStringLiteral("F4")}));
+
+        QVERIFY(QMetaObject::invokeMethod(s.root(), "setReduced", Q_ARG(QVariant, false)));
+    }
+
+    void nonActionableClicksStayOpen()
+    {
+        QmlScene s;
+        QVERIFY(s.load(kScene));
+        QQuickItem* menu = s.item(QStringLiteral("menu"));
+        QQuickItem* panel = s.item(QStringLiteral("menuPanel"));
+        QVERIFY(menu && panel);
+        QVERIFY(QMetaObject::invokeMethod(s.root(), "setReduced", Q_ARG(QVariant, true)));
+
+        QVERIFY(openMenu(menu, 20, 20));
+        s.settle();
+
+        const auto items = visibleMenuItems(panel);
+        QCOMPARE(items.size(), 4);
+        QQuickItem* disabledItem = items[1]; // "Paste" (enabled: false)
+        QQuickItem* sectionItem = nullptr;
+        QQuickItem* separatorItem = nullptr;
+        for (QQuickItem* desc : QmlScene::descendants(panel)) {
+            if (desc->objectName() == QLatin1String("menuSection") && desc->isVisible()) {
+                sectionItem = desc;
+            } else if (desc->objectName() == QLatin1String("menuSeparator") && desc->isVisible()) {
+                separatorItem = desc;
+            }
+        }
+        QVERIFY(disabledItem && sectionItem && separatorItem);
+
+        // Clicking a disabled item, section header, or separator keeps the menu open.
+        s.click(disabledItem);
+        s.click(sectionItem);
+        s.click(separatorItem);
+        s.settle();
+        QVERIFY(menu->property("shown").toBool());
+        QCOMPARE(s.value("closedCount").toInt(), 0);
+        QVERIFY(s.value("events").toStringList().isEmpty());
+
+        QVERIFY(QMetaObject::invokeMethod(s.root(), "setReduced", Q_ARG(QVariant, false)));
+    }
+};
+
+QTEST_MAIN(TestContextMenu)
+#include "test_context_menu.moc"

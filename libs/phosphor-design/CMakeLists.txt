@@ -61,6 +61,7 @@ set(_phosphor_design_qml
     qml/Phosphor/Design/Chip.qml
     qml/Phosphor/Design/ColorButton.qml
     qml/Phosphor/Design/ColorPicker.qml
+    qml/Phosphor/Design/ContextMenu.qml
     qml/Phosphor/Design/CurveEditor.qml
     qml/Phosphor/Design/DialogCard.qml
     qml/Phosphor/Design/Dock.qml
@@ -102,6 +103,7 @@ set(_phosphor_design_qml
     qml/Phosphor/Design/ReorderList.qml
     qml/Phosphor/Design/ResizeHandles.qml
     qml/Phosphor/Design/ScreenMap.qml
+    qml/Phosphor/Design/Scrim.qml
     qml/Phosphor/Design/SearchField.qml
     qml/Phosphor/Design/Segmented.qml
     qml/Phosphor/Design/SettingGroup.qml

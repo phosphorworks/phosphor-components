@@ -19,8 +19,8 @@ These rules apply to `Phosphor.Design` (`libs/phosphor-design/`) and `Phosphor.S
   For example, a switch is 44 by 26. Keep such a dimension in the component.
 - **Each component has a story, and each state has a variant.** The stories are in the design-language repository.
   A component without a story is not complete. A change to a token also changes its guide page there.
-- **Do not write compatibility code.** No app uses the two modules. Rename a token or a component directly, and
-  change its users in the same commit.
+- **Keep existing defaults stable.** Downstream apps and shell libraries use both modules. Document any breaking
+  change in `CHANGELOG.md` and coordinate downstream updates when renaming a token or component.
 
 ## The design language
 

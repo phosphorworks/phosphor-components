@@ -9,11 +9,14 @@ import QtQuick.Templates as T
 // arrow keys and takes the current item with Enter.
 //
 // `model` is the list of items that match, in the order of their rank. The owner filters it when
-// `query` changes. An item is { text, icon, detail, keys, group, tone, marks }. `detail` is a second name
-// at the right, for example the group of a command. `keys` is the shortcut, one entry for each key.
-// `tone` colors the text: "muted", "accent", "success", "warning" or "danger". Another value, or
-// none, keeps the color of the text. `marks` lists the positions (UTF-16 units) of the characters of
-// `text` that matched the query. They show underlined in the accent color.
+// `query` changes. An item is { text, icon, detail, keys, group, tone, marks, matchRanges }.
+// `detail` is a second name at the right, for example the group of a command. `keys` is the
+// shortcut, one entry for each key. `tone` colors the text: "muted", "accent", "success",
+// "warning" or "danger". Another value, or none, keeps the color of the text. `marks` lists the
+// positions (UTF-16 units) of the characters of `text` that matched the query. `matchRanges` lists
+// matched ranges as [start, end] pairs or { start, length } objects. When `highlightQuery` is true
+// and an item gives no `marks` or `matchRanges`, the characters matching `query` highlight
+// automatically. Matched characters show underlined in the accent color.
 //
 // `group` puts the items in groups while the field is empty, for a user who opens the list with
 // the mouse and reads it. Give the items of a group one after the other. A heading with the
@@ -23,9 +26,10 @@ import QtQuick.Templates as T
 // With `marker`, the current item has a bar in the accent color at its left edge, so it shows also
 // where the selection color is close to the surface.
 //
-// The palette has no title, no count and no line of key hints. The list becomes shorter while the
-// user types. A search with no result is an icon. With no text and no item, the palette is the
-// field only.
+// `footerHints` is an optional list of { keys, label } entries rendered as a quiet key-hint bar
+// below the list. When empty, the footer is hidden and adds no height. The list becomes shorter
+// while the user types. A search with no result is an icon. With no text, no item and no footer
+// hints, the palette is the field only.
 //
 //   Palette {
 //       model: commands.matches(query)
@@ -42,6 +46,10 @@ Item {
     property int rows: 8
     // A bar in the accent color at the left edge of the current item.
     property bool marker: false
+    // Highlight matched query characters in item labels when an item provides no explicit marks.
+    property bool highlightQuery: false
+    // Optional key-hint bar below the list: array of { keys: [...], label: "..." }.
+    property var footerHints: []
     // What a screen reader calls the field. Give it when the placeholder does not say what the list is.
     property string accessibleName: placeholderText
 
@@ -57,6 +65,97 @@ Item {
     readonly property bool _grouped: query.trim() === "" && model.some(item => (item.group ?? "") !== "")
     readonly property int _headings: _grouped ? model.filter((item, index) => _heading(index) !== "").length : 0
     readonly property real _listHeight: Math.min(model.length * Metrics.listRowHeight + _headings * Metrics.navRowHeight, rows * Metrics.listRowHeight)
+    readonly property var _footerHints: footerHints && footerHints.length > 0 ? Array.from(footerHints) : []
+    readonly property bool _hasFooter: _footerHints.length > 0
+    readonly property real _footerReserve: _hasFooter ? Metrics.gap + footer.implicitHeight : 0
+
+    function _hintKeys(hint): var {
+        const raw = hint?.keys;
+        if (!raw)
+            return [];
+        if (Array.isArray(raw))
+            return raw.map(k => String(k)).filter(k => k !== "");
+        if (typeof raw === "string")
+            return raw === "" ? [] : [raw];
+        if (raw.length !== undefined)
+            return Array.from(raw).map(k => String(k)).filter(k => k !== "");
+        return [];
+    }
+
+    // Collects UTF-16 positions to underline from explicit `marks` or `matchRanges`.
+    // When `highlightQuery` is true, it matches `query` case-insensitively instead.
+    function _resolveMarks(text: string, marks: var, matchRanges: var, needle: string, highlight: bool): var {
+        if (marks !== undefined && marks !== null)
+            return marks;
+        if (matchRanges !== undefined && matchRanges !== null && matchRanges.length > 0) {
+            const positions = [];
+            for (let i = 0; i < matchRanges.length; ++i) {
+                const range = matchRanges[i];
+                if (!range)
+                    continue;
+                let start = -1;
+                let end = -1;
+                if (Array.isArray(range) || (typeof range.length === "number" && range.start === undefined)) {
+                    if (range.length >= 2 && Number.isInteger(range[0]) && Number.isInteger(range[1])) {
+                        start = range[0];
+                        end = range[1];
+                    }
+                } else if (Number.isInteger(range.start)) {
+                    start = range.start;
+                    if (Number.isInteger(range.length))
+                        end = start + range.length;
+                    else if (Number.isInteger(range.end))
+                        end = range.end;
+                }
+                if (start < 0)
+                    start = 0;
+                if (end > text.length)
+                    end = text.length;
+                for (let pos = start; pos < end; ++pos)
+                    positions.push(pos);
+            }
+            return positions;
+        }
+        if (!highlight)
+            return null;
+        const trimmed = (needle ?? "").trim();
+        if (trimmed === "" || text === "")
+            return null;
+        // Map each UTF-16 unit to lowercase individually so case folding never shifts indices.
+        const lowerChars = [];
+        for (let i = 0; i < text.length; ++i)
+            lowerChars.push(text[i].toLowerCase());
+        const queryLower = trimmed.toLowerCase();
+        if (queryLower.length <= text.length) {
+            for (let start = 0; start <= text.length - queryLower.length; ++start) {
+                let matched = true;
+                for (let j = 0; j < queryLower.length; ++j) {
+                    if (lowerChars[start + j] !== queryLower[j]) {
+                        matched = false;
+                        break;
+                    }
+                }
+                if (matched) {
+                    const out = [];
+                    for (let j = 0; j < queryLower.length; ++j)
+                        out.push(start + j);
+                    return out;
+                }
+            }
+        }
+        const compact = queryLower.replace(/\s+/g, "");
+        if (compact === "")
+            return null;
+        const sub = [];
+        let cursor = 0;
+        for (let i = 0; i < text.length && cursor < compact.length; ++i) {
+            if (lowerChars[i] === compact[cursor]) {
+                sub.push(i);
+                ++cursor;
+            }
+        }
+        return cursor === compact.length ? sub : null;
+    }
 
     // The text of an item as styled text: the characters at `marks` underlined in the accent color,
     // every other character escaped. Without a mark, no text: the item shows its plain text.
@@ -99,7 +198,7 @@ Item {
         return index === 0 || (model[index - 1].group ?? "") !== group ? group : "";
     }
 
-    implicitHeight: field.height + (model.length > 0 ? Metrics.gap + _listHeight : _nothing ? Metrics.gap + Metrics.rowHeight : 0)
+    implicitHeight: field.height + (model.length > 0 ? Metrics.gap + _listHeight : _nothing ? Metrics.gap + Metrics.rowHeight : 0) + _footerReserve
 
     onModelChanged: current = Math.max(0, Math.min(current, model.length - 1))
 
@@ -125,8 +224,8 @@ Item {
         y: field.height + Metrics.gap
         width: parent.width
         // A palette that its owner makes lower than its implicit height shows fewer rows, so the list never
-        // draws under what the owner puts below it.
-        height: Math.max(0, Math.min(root._listHeight, root.height - y))
+        // draws under what the owner puts below it or over the footer.
+        height: Math.max(0, Math.min(root._listHeight, root.height - y - root._footerReserve))
         clip: true
         // Only the rows in view exist, so a row below the list draws nothing.
         cacheBuffer: 0
@@ -214,7 +313,7 @@ Item {
 
                     Text {
                         // The text with its marks, or no text.
-                        readonly property string marked: root._marked(item.modelData.text ?? "", item.modelData.marks, Theme.accent)
+                        readonly property string marked: root._marked(item.modelData.text ?? "", root._resolveMarks(item.modelData.text ?? "", item.modelData.marks, item.modelData.matchRanges, root.query, root.highlightQuery), Theme.accent)
 
                         objectName: "itemText"
                         anchors.left: glyph.visible ? glyph.right : parent.left
@@ -281,5 +380,75 @@ Item {
         size: Metrics.iconLarge
         color: Theme.muted
         opacity: 0.5
+    }
+
+    Item {
+        id: footer
+
+        readonly property real _contentBottom: root.model.length > 0 && list.height > 0 ? list.y + list.height : root._nothing ? field.height + Metrics.gap + Metrics.rowHeight : field.height
+
+        objectName: "paletteFooter"
+        y: _contentBottom + Metrics.gap
+        width: parent.width
+        implicitHeight: root._hasFooter ? Metrics.lineWidth + Metrics.space8 + footerFlow.implicitHeight : 0
+        height: implicitHeight
+        visible: root._hasFooter
+
+        Rectangle {
+            width: parent.width
+            height: Metrics.lineWidth
+            color: Theme.line
+        }
+
+        Flow {
+            id: footerFlow
+
+            x: Metrics.padRow
+            y: Metrics.lineWidth + Metrics.space8
+            width: Math.max(0, parent.width - 2 * Metrics.padRow)
+            spacing: Metrics.space16
+
+            Repeater {
+                model: root._footerHints
+
+                Row {
+                    id: hintRow
+
+                    required property var modelData
+                    readonly property var keys: root._hintKeys(modelData)
+
+                    objectName: "paletteFooterHint"
+                    spacing: Metrics.space6
+
+                    Row {
+                        anchors.verticalCenter: parent.verticalCenter
+                        visible: hintRow.keys.length > 0
+                        spacing: Metrics.space4
+
+                        Repeater {
+                            model: hintRow.keys
+
+                            Keycap {
+                                required property string modelData
+
+                                text: modelData
+                            }
+                        }
+                    }
+
+                    Text {
+                        objectName: "paletteFooterLabel"
+                        anchors.verticalCenter: parent.verticalCenter
+                        visible: text !== ""
+                        text: hintRow.modelData?.label ?? ""
+                        textFormat: Text.PlainText
+                        color: Theme.muted
+                        font.family: Metrics.fontUi
+                        font.pixelSize: Metrics.textCaption
+                        font.weight: Metrics.weightBody
+                    }
+                }
+            }
+        }
     }
 }

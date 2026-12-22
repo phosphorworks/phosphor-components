@@ -12,6 +12,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
 
 ### Added
 
+- `Scrim`: a translucent overlay backdrop that uses `Theme.shade`. It blocks pointer, hover and wheel input behind an
+  overlay, follows `Motion.reduced` and emits `dismissed` on click or Escape.
+- `ContextMenu`: an in-scene context menu positioned inside container bounds with automatic horizontal and vertical
+  edge flipping and overflow scrolling. It supports actions, icons, shortcut keycaps, checkable items, danger items,
+  separators, section headers, single-level submenus and keyboard navigation.
+- `Palette`: `highlightQuery` underlines matched query characters in item labels, and `matchRanges` underlines explicit
+  character ranges. `footerHints` shows an optional key-hint bar below the list, and stays hidden when empty.
 - `Theme.followDesktop` makes the theme take the roles, the mode and the focus choice that a desktop shell publishes.
   `Theme.desktopActive` is true while the colors come from the shell. A `Theme.palette` of the app comes first.
 - `DesktopAppearance`, the reader of that appearance, a C++ type that QML registers. A process has one connection to

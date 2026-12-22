@@ -35,9 +35,9 @@ The module gives one appearance and one motion to each Phosphor app.
 | `ShellBody`, `Surface`, `PanelPage`, `PanelHeader` | The bar and its open panel as one shape, a shell surface that does not touch the bar, and the pages of a panel |
 | `BarChip`, `WorkspaceStrip`, `Tile`, `BigSlider`, `NotificationCard` | The controls of the bar and of the shell panels |
 | `AppButton`, `AppStrip`, `Dock` | The apps that the user pinned and the apps that run: one app, the row of apps for the bar, and the dock |
-| `Palette`, `FindBar`, `StatusMark` | The list of commands of an app, the bar that finds text and the mark for the state of a task. The list has groups while its field is empty |
+| `Palette`, `FindBar`, `StatusMark` | The list of commands of an app, the bar that finds text and the mark for the state of a task. The list supports groups, query or range match highlights and optional footer key hints |
 | `TabStrip`, `WindowTab`, `WindowRow` | The tabs of a window, one tab, and the row below the title bar. The row holds one or two strips and the controls of the app. The user can drag a tab to another strip |
-| `DialogCard`, `PushButton` | A question as an item in a pane, with the accent on the safe answer. `PushButton` is the button of the card and of the `Button` of `Phosphor.Style` |
+| `DialogCard`, `PushButton`, `Scrim`, `ContextMenu` | A question as an item in a pane, with the accent on the safe answer. `PushButton` is the button of the card and of the `Button` of `Phosphor.Style`. `Scrim` is a translucent overlay backdrop that blocks input and dismisses on click or Escape. `ContextMenu` is an in-scene context menu with edge flipping, scrolling and single-level submenus |
 | `TaskRow`, `PathList` | One task or transfer, as a queue row or a card. A list of paths that the user reads before an answer |
 | `PathBar`, `InputField`, `ListPopup` | The path of a folder as buttons or as text. `InputField` is the field with an error and completions, and the `TextField` of `Phosphor.Style` is this field. `ListPopup` is the list below them |
 | `FilePicker` | A model-driven file picker with open, save and folder modes, places, breadcrumbs, filters, search and a 4-column thumbnail grid |
@@ -73,7 +73,7 @@ A tool can also load the files from this source tree, as the storybook does. Add
 for this use. When you add a file, add it to that `qmldir` and to `_phosphor_design_qml` in `CMakeLists.txt`. The
 configure fails when the two lists differ.
 
-Eight strings go through `qsTr()`. The module has no catalog yet, so they show in English.
+Strings go through `qsTr()`. The module has no catalog yet, so they show in English.
 
 ## Follow the desktop
 
