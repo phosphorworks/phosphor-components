@@ -46,14 +46,63 @@ T.Button {
         }
     }
 
-    contentItem: IconLabel {
-        spacing: control.spacing
-        mirrored: control.mirrored
-        display: control.display
-        icon: control.icon
-        text: control.text
-        font: control.font
-        color: control._ink
+    contentItem: Item {
+        // IconLabel reads markup in the text. This label escapes the markup and, as IconLabel does,
+        // underlines the mnemonic that "&" marks and shows "&&" as "&".
+        // From the implicit sizes, because the width of the label follows the width of this item.
+        readonly property real _glyphWidth: glyph.visible ? glyph.implicitWidth : 0
+        readonly property real _glyphHeight: glyph.visible ? glyph.implicitHeight : 0
+        readonly property real _labelWidth: label.visible ? label.implicitWidth : 0
+        readonly property real _labelHeight: label.visible ? label.implicitHeight : 0
+
+        implicitWidth: layout.columns === 2 ? _glyphWidth + layout.spacing + _labelWidth : Math.max(_glyphWidth, _labelWidth)
+        implicitHeight: layout.columns === 2 ? Math.max(_glyphHeight, _labelHeight) : _glyphHeight + layout.spacing + _labelHeight
+
+        Grid {
+            id: layout
+
+            anchors.centerIn: parent
+            columns: control.display === T.AbstractButton.TextUnderIcon ? 1 : 2
+            spacing: glyph.visible && label.visible ? control.spacing : 0
+            horizontalItemAlignment: Grid.AlignHCenter
+            verticalItemAlignment: Grid.AlignVCenter
+            layoutDirection: control.mirrored ? Qt.RightToLeft : Qt.LeftToRight
+
+            IconImage {
+                id: glyph
+
+                visible: control.display !== T.AbstractButton.TextOnly && (control.icon.name !== "" || control.icon.source.toString() !== "")
+                name: control.icon.name
+                source: control.icon.source
+                sourceSize: Qt.size(control.icon.width, control.icon.height)
+                color: control.icon.color
+            }
+
+            Text {
+                id: label
+
+                visible: control.display !== T.AbstractButton.IconOnly && text !== ""
+                width: Math.min(implicitWidth, layout.parent.width - (layout.columns === 2 && glyph.visible ? glyph.width + layout.spacing : 0))
+                text: {
+                    let marked = false;
+                    const escape = c => c === "<" ? "&lt;" : c === ">" ? "&gt;" : c === "&" ? "&amp;" : c;
+                    return control.text.replace(/&([\s\S])?|[<>]/g, (match, next) => {
+                        if (match[0] !== "&")
+                            return escape(match);
+                        if (next === undefined || next === "&")
+                            return "&amp;";
+                        if (marked)
+                            return escape(next);
+                        marked = true;
+                        return "<u>" + escape(next) + "</u>";
+                    });
+                }
+                textFormat: Text.StyledText
+                font: control.font
+                color: control._ink
+                elide: Text.ElideRight
+            }
+        }
     }
 
     background: Rectangle {
