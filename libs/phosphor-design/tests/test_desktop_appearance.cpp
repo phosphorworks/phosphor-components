@@ -25,6 +25,7 @@
 #include <QLocalSocket>
 #include <QRegularExpression>
 #include <QScopeGuard>
+#include <QSemaphore>
 #include <QSignalSpy>
 #include <QTemporaryDir>
 #include <QTest>
@@ -753,16 +754,27 @@ private Q_SLOTS:
         QVERIFY(!appearance.available());
     }
 
-    // An acquire and a release in one turn: the thread of the source comes to
-    // the run when it has no user, and opens no connection for it.
+    // An acquire and a release before the thread of the source comes to the
+    // run: the run has no user then, and opens no connection for it.
     void anAcquireAndAReleaseInOneTurnOpenNoConnection()
     {
         FakeShell shell;
         shell.target.current = payload(QStringLiteral("dark"), QStringLiteral("#ff336699"));
         QVERIFY(shell.start(m_path));
         DesktopAppearanceSource* source = DesktopAppearanceSource::instance();
+        // The thread of the source runs beside this one. A gate holds it, so
+        // that it comes to the run only after the release.
+        // The thread holds its own reference to the gate.
+        const auto gate = std::make_shared<QSemaphore>();
+        QMetaObject::invokeMethod(
+            source,
+            [gate] {
+                gate->acquire();
+            },
+            Qt::QueuedConnection);
         source->acquire();
         source->release();
+        gate->release();
         QTest::qWait(200);
         QCOMPARE(shell.connections, 0);
 
