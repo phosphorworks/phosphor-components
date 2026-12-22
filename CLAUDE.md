@@ -20,8 +20,9 @@ fit each prompt.
 
 ## Overview
 
-The QML that the Phosphor apps share, as three modules. There is no C++ library. An app links a module as a static
-module, or uses the installed plugin. The tree builds on phosphor-libs.
+The QML that the Phosphor apps share, as three modules. There is no C++ library. `Phosphor.Design` has one C++ type
+that QML registers. An app links a module as a static module, or uses the installed plugin. The tree builds on
+phosphor-libs.
 
 | Module | What it holds |
 | --- | --- |
@@ -62,7 +63,9 @@ uses `Phosphor.Design` or `Phosphor.Style` at this time.
 | `phosphor_components_translations` | The compiled catalogs, installed to `share/phosphor-works/translations` |
 | `phosphor-components-update-ts` | Runs `lupdate -no-obsolete` over the module's QML into every `.ts` |
 
-There is no C++ namespace, public header, include path or export macro. The module has QML files only.
+There is no public header, include path or export macro. `Phosphor.Components` and `Phosphor.Style` have QML files
+only. `Phosphor.Design` also has `DesktopAppearance` (`libs/phosphor-design/src/`, namespace `PhosphorDesign`), which
+QML registers, and `DesktopAppearanceSource` behind it. Their headers are private to the module and its tests.
 
 ## Build and test
 
@@ -94,12 +97,19 @@ repository (`cpp-ci.yml`): the `dev` preset on Arch and on Fedora 44, with `QT_Q
 
 ### Layers
 
-- phosphor-libs is the only suite dependency, and only at run time: the files of `Phosphor.Components` import
-  `org.phosphor.animation`. Each module links Qt Qml and Quick only. `Phosphor.Components` also imports
-  QtQuick.Controls, QtQuick.Layouts, QtQuick.Dialogs and `org.kde.kirigami`, which the host engine resolves.
-- **`Phosphor.Design` and `Phosphor.Style` use only Qt.** A file there imports `QtQuick`, `QtQuick.Templates`,
-  `QtQuick.Shapes`, `QtQuick.Effects`, `QtQuick.Controls.impl` and these two modules. It does not import a phosphor
-  library, Kirigami or a KDE Framework. Thus the storybook can load the two modules with only Qt.
+- phosphor-libs is the only suite dependency. The files of `Phosphor.Components` import `org.phosphor.animation` at
+  run time, and `Phosphor.Design` links `PhosphorIpc` for `DesktopAppearance`. The other modules link Qt Qml and
+  Quick only. `Phosphor.Components` also imports QtQuick.Controls, QtQuick.Layouts, QtQuick.Dialogs and
+  `org.kde.kirigami`, which the host engine resolves.
+- **The QML files of `Phosphor.Design` and `Phosphor.Style` use only Qt.** A file there imports `QtQuick`,
+  `QtQuick.Templates`, `QtQuick.Shapes`, `QtQuick.Effects`, `QtQuick.Controls.impl` and these two modules. It does not
+  import a phosphor library, Kirigami or a KDE Framework. Thus the storybook can load the two modules with only Qt.
+- **`Phosphor.Design` has one C++ type that QML registers, `DesktopAppearance`.** It reads the appearance of the
+  desktop shell over phosphor-ipc. `DesktopAppearanceSource` holds the one connection of the process. It names no
+  app: the socket is `IpcRouter::socketPathForApp("phosphor-appearance")`. A QML file never names the type in a
+  declaration. `Theme` creates it with `Qt.createComponent` and keeps its own colors
+  when the type is not there, so the module still loads from its source files. `test_theme_source` checks this. Add
+  another C++ type only for what QML cannot do.
 - **`Phosphor.Design` does not import `QtQuick.Controls`.** Controls loads the style, and the style imports
   `Phosphor.Design`. Thus that import is a loop. For a button in a component, use `QtQuick.Templates`.
 - Nothing here links or imports phosphor-shell-libs, phosphor-engine-libs or an app. A component takes plain values

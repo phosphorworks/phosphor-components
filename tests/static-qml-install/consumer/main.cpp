@@ -46,6 +46,14 @@ int main(int argc, char* argv[])
         std::fprintf(stderr, "main.qml: %s\n", qPrintable(component.errorString()));
         return 1;
     }
-    std::printf("loaded %s\n", qPrintable(expected.join(QLatin1String(", "))));
+    // The one C++ type of Phosphor.Design. Without it Theme keeps its own
+    // colors with no warning, so the load above passes also when the
+    // registration of the type is missing from the installed module.
+    QQmlComponent desktop(&engine, QStringLiteral("Phosphor.Design"), QStringLiteral("DesktopAppearance"));
+    if (!desktop.isReady()) {
+        std::fprintf(stderr, "Phosphor.Design has no DesktopAppearance: %s\n", qPrintable(desktop.errorString()));
+        return 1;
+    }
+    std::printf("loaded %s, and DesktopAppearance\n", qPrintable(expected.join(QLatin1String(", "))));
     return 0;
 }

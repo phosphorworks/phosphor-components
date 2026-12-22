@@ -18,7 +18,7 @@
 
 # No include guard: the Qt targets that find_package makes belong to the
 # directory that includes this file.
-find_package(Qt6 REQUIRED COMPONENTS Test Quick QuickTest)
+find_package(Qt6 REQUIRED COMPONENTS Test Quick QuickTest Network)
 
 # In a build against an installed phosphor-libs, or a library configured on its
 # own, no other part of the tree finds PhosphorPaths.
@@ -37,7 +37,12 @@ else()
     # Stand-ins so the call sites below need no guard of their own.
     # phosphor_append_test_environment is reproduced EXACTLY, because callers
     # use it for QT_QPA_PLATFORM=offscreen, which the tests need to pass at all.
+    # The stand-in of the isolation gives each test an appearance socket where
+    # nothing listens, as the module does: a test that loads Theme never
+    # follows the desktop shell of the machine.
     function(phosphor_apply_test_isolation _target)
+        set_property(TEST ${_target} APPEND PROPERTY ENVIRONMENT
+            "PHOSPHOR_APPEARANCE_SOCKET=${CMAKE_CURRENT_BINARY_DIR}/${_target}-appearance.sock")
     endfunction()
     function(phosphor_append_test_environment _test_name)
         set_property(TEST ${_test_name} APPEND PROPERTY ENVIRONMENT ${ARGN})

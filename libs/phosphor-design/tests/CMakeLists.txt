@@ -20,3 +20,25 @@ endforeach()
 
 # The real matugen palettes that test_theme checks the roles with.
 target_compile_definitions(test_theme PRIVATE PHOSPHOR_DESIGN_TEST_DATA="${CMAKE_CURRENT_SOURCE_DIR}/data")
+
+# DesktopAppearance against a stand-in for the desktop shell: a phosphor-ipc
+# router on a private socket. The header of the type is private to the module.
+phosphorcomponents_add_test(test_desktop_appearance PhosphorDesignQml PhosphorIpc::PhosphorIpc)
+target_include_directories(test_desktop_appearance PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/../src)
+
+# A reader that outlives the application: no source is made after its end.
+phosphorcomponents_add_test(test_desktop_appearance_late PhosphorDesignQml PhosphorIpc::PhosphorIpc)
+target_include_directories(test_desktop_appearance_late PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/../src)
+
+# Theme follows the appearance of the desktop shell, with the same stand-in
+# and the real matugen palettes of test_theme.
+phosphorcomponents_add_test(test_theme_desktop PhosphorDesignQml PhosphorDesignQmlplugin Qt6::QuickTest
+    PhosphorIpc::PhosphorIpc)
+target_compile_definitions(test_theme_desktop PRIVATE PHOSPHOR_DESIGN_TEST_DATA="${CMAKE_CURRENT_SOURCE_DIR}/data")
+target_include_directories(test_theme_desktop PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/../src)
+
+# Theme from the source files with only Qt, as the storybook loads it. The
+# test links no module, so the C++ type of Phosphor.Design is not there.
+phosphorcomponents_add_test(test_theme_source Qt6::QuickTest Qt6::Network)
+target_compile_definitions(test_theme_source PRIVATE
+    PHOSPHOR_DESIGN_QML_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../qml")

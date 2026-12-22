@@ -4,7 +4,7 @@
 # phosphor-design
 
 The `Phosphor.Design` QML module holds the design language of the Phosphor suite. It has the tokens, the motion
-types and the components that Qt Quick Controls does not have. It uses only Qt. The storybook in the
+types and the components that Qt Quick Controls does not have. Its QML files use only Qt. The storybook in the
 [design-language](https://github.com/phosphorworks/design-language) repository shows each type in each state.
 
 ## Responsibility
@@ -17,14 +17,16 @@ The module gives one appearance and one motion to each Phosphor app.
   `TrailSpring`. A color uses `Tint`, and an opacity uses `Fade`.
 - **Data in, signals out.** A component takes plain values and reports the actions of the user as signals. It
   reads no application state.
-- **Only Qt.** The files import no phosphor library and no KDE Framework, so a tool can load them from the source
-  tree with only Qt.
+- **Only Qt in the QML files.** The files import no phosphor library and no KDE Framework, so a tool can load them
+  from the source tree with only Qt. The module has one C++ type that QML registers, `DesktopAppearance`, which
+  links phosphor-ipc. `Theme` loads it only when it is there.
 
 ## Key types
 
 | Type | Purpose |
 |------|---------|
-| `Theme` | A singleton with the colors: the dark, light and system schemes, the roles, the state colors, the accent and the material of the shell |
+| `Theme` | A singleton with the colors: the dark, light and system schemes, the roles, the state colors, the accent and the material of the shell. It follows the desktop shell when `followDesktop` is true |
+| `DesktopAppearance` | The reader of the appearance that the desktop shell publishes. `Theme` owns one. An app does not use it directly |
 | `Metrics` | A singleton with space, size, shape and type: the space ramp, the radii, the heights and the type scale |
 | `Motion` | A singleton with the values of the springs and the fades |
 | `SnapSpring`, `FlowSpring`, `TrailSpring`, `Fade`, `Tint` | The motion types. A component puts one in a `Behavior` |
@@ -73,7 +75,73 @@ configure fails when the two lists differ.
 
 Eight strings go through `qsTr()`. The module has no catalog yet, so they show in English.
 
+## Follow the desktop
+
+A desktop shell can publish its appearance: the mode, the role map of its palette and its focus choice. `Theme`
+follows it, so each app of the suite has the colors of the shell with no code of its own.
+
+| Property of `Theme` | What |
+|------|---------|
+| `followDesktop` | Follow the appearance of the desktop shell. The default is `true`. An app with colors of its own sets it to `false` |
+| `desktopActive` | Read-only. True while the colors come from the desktop shell |
+
+The order is:
+
+1. A `Theme.palette` of the app that is not empty.
+2. The roles, the mode and the focus choice of the desktop, when `followDesktop` is true and a shell publishes them.
+3. `Theme.scheme`, `Theme.accentName` and `Theme.focusStop` of the app.
+
+`Theme.material` and `Theme.backdropLuminance` stay the app's own. A shell that gives `Theme.palette` its own roles
+does not follow itself.
+
+`DesktopAppearance` reads the phosphor-ipc target `appearance` on the socket
+`IpcRouter::socketPathForApp("phosphor-appearance")`: `$PHOSPHOR_APPEARANCE_SOCKET`, else
+`$XDG_RUNTIME_DIR/phosphor-appearance.sock`. It subscribes to the event `changed` and then calls `get()`.
+
+- A process has one connection, in a thread of its own, for all its QML engines. The thread that draws never waits
+  for the shell.
+- The connection opens one turn of the event loop after the first `Theme` follows. Thus a host that turns the follow
+  off while it loads opens none.
+- A host that creates its scene with an asynchronous incubator sets `followDesktop` on the `Theme` singleton of its
+  engine before the incubation starts.
+- A `Theme` that starts while the process has the connection takes the colors that the process holds at once. Thus a
+  second window never shows the app's own colors first.
+- After the last `Theme` stops, the connection and the colors stay for 2 seconds. A host that turns the follow off
+  and on again in that time has the colors at once. Then the connection closes.
+- After that, the process keeps the last colors of the socket. A `Theme` that follows again shows them in its first
+  frame, until the shell answers on a new connection. They go when the socket file is gone.
+- While the socket is absent, the reader watches the directory of the socket. It runs no timer while it is connected
+  or while there is no socket.
+- A socket that gives no connection gets 4 quick attempts and then one every 30 seconds. This is the case for a shell
+  at its connection limit, and for the file that a killed shell left.
+
+```json
+{"version": 1, "mode": "dark", "roles": {"primary": "#ff8ab4f8", "background": "#ff101418"}, "focusStop": -1}
+```
+
+- `mode` is `dark` or `light`.
+- `roles` has the names that `Theme.palette` takes. Each value is a color as `#aarrggbb`: 9 characters, sRGB,
+  alpha first. A role in another form is ignored.
+- The reader takes the first 256 roles in the order of their names, and ignores the others. A line longer than
+  1 MiB ends the connection. The last colors then stay, and the reader tries again at the pace of a socket that
+  gives no connection.
+- `focusStop` is 0 to 3 for a stop of the spectrum, and -1 to follow the theme.
+- An empty object means that the shell publishes nothing (it shuts down), and the app uses its own colors.
+- The reader ignores a field or a role that it does not know. It uses its own colors when `version` is not 1.
+- When the connection ends with no empty object (the shell crashed), the last colors stay. The reader connects
+  again when the shell is back.
+
+With the files loaded from the source tree, the type is not there, and `Theme` keeps its own colors.
+
+A process that publishes the desktop appearance itself must never read its own socket. It sets the application
+property `phosphorFollowDesktop` to `false` before it loads QML. No `Theme` of the process then opens a connection.
+
+```cpp
+app.setProperty("phosphorFollowDesktop", false);
+```
+
 ## Dependencies
 
 - `QtCore`, `QtQml`, `QtQuick`
+- phosphor-ipc of phosphor-libs, and with it `QtNetwork`, for `DesktopAppearance`
 - At run time: QtQuick.Templates, QtQuick.Shapes and QtQuick.Effects

@@ -12,6 +12,10 @@ foreach(_pc_dir IN ITEMS CMAKE_INSTALL_LIBDIR CMAKE_INSTALL_INCLUDEDIR KDE_INSTA
     endif()
 endforeach()
 
+# The packages that the installed ones find (PhosphorIpc of phosphor-libs)
+# come from where this build found them. A ";" would split the argument.
+string(REPLACE ";" "|" _pc_dependency_prefix_path "${CMAKE_PREFIX_PATH}")
+
 add_test(NAME phosphor_components_static_qml_install
     COMMAND ${CMAKE_COMMAND}
         "-DPHOSPHOR_BUILD_DIR=${CMAKE_BINARY_DIR}"
@@ -24,6 +28,7 @@ add_test(NAME phosphor_components_static_qml_install
         "-DPHOSPHOR_CXX_COMPILER=${CMAKE_CXX_COMPILER}"
         "-DPHOSPHOR_CXX_FLAGS=${CMAKE_CXX_FLAGS}"
         "-DPHOSPHOR_BUILD_TYPE=${CMAKE_BUILD_TYPE}"
+        "-DPHOSPHOR_DEPENDENCY_PREFIX_PATH=${_pc_dependency_prefix_path}"
         -P "${CMAKE_CURRENT_SOURCE_DIR}/RunInstallTest.cmake"
 )
 set_tests_properties(phosphor_components_static_qml_install PROPERTIES

@@ -1,0 +1,235 @@
+// SPDX-FileCopyrightText: 2026 Phosphor Works Team
+// SPDX-License-Identifier: LGPL-2.1-or-later
+
+#include "DesktopAppearance.h"
+
+#include "DesktopAppearanceSource.h"
+
+#include <QColor>
+#include <QCoreApplication>
+#include <QJsonValue>
+#include <QVariant>
+
+#include <utility>
+
+namespace PhosphorDesign {
+
+namespace {
+
+// `#aarrggbb`, and nothing else: one form, so that no reader takes the
+// alpha for a color channel.
+std::optional<QColor> parseColor(const QJsonValue& value)
+{
+    const QString text = value.toString();
+    if (text.size() != 9 || text.at(0) != QLatin1Char('#')) {
+        return std::nullopt;
+    }
+    quint32 argb = 0;
+    for (const QChar character : QStringView(text).sliced(1)) {
+        const char16_t c = character.unicode();
+        const int digit = c >= u'0' && c <= u'9' ? c - u'0'
+            : c >= u'a' && c <= u'f'             ? c - u'a' + 10
+            : c >= u'A' && c <= u'F'             ? c - u'A' + 10
+                                                 : -1;
+        if (digit < 0) {
+            return std::nullopt;
+        }
+        argb = (argb << 4) | quint32(digit);
+    }
+    return QColor::fromRgba(argb);
+}
+
+} // namespace
+
+std::optional<DesktopAppearanceData> parseDesktopAppearance(const QJsonObject& payload)
+{
+    const QJsonValue version = payload.value(QLatin1String("version"));
+    if (!version.isDouble() || version.toDouble() != DesktopAppearanceVersion) {
+        return std::nullopt;
+    }
+    const QString mode = payload.value(QLatin1String("mode")).toString();
+    if (mode != QLatin1String("dark") && mode != QLatin1String("light")) {
+        return std::nullopt;
+    }
+    DesktopAppearanceData data;
+    data.dark = mode == QLatin1String("dark");
+    const QJsonObject roles = payload.value(QLatin1String("roles")).toObject();
+    for (auto it = roles.constBegin(); it != roles.constEnd() && data.roles.size() < kMaxDesktopRoles; ++it) {
+        if (const auto color = parseColor(it.value()); color && !it.key().isEmpty()) {
+            data.roles.insert(it.key(), *color);
+        }
+    }
+    data.roles.insert(QStringLiteral("dark"), data.dark);
+    const QJsonValue focus = payload.value(QLatin1String("focusStop"));
+    const double stop = focus.toDouble(-1);
+    data.focusStop = (stop == 0 || stop == 1 || stop == 2 || stop == 3) ? int(stop) : -1;
+    return data;
+}
+
+DesktopAppearance::DesktopAppearance(QObject* parent)
+    : QObject(parent)
+{
+}
+
+DesktopAppearance::~DesktopAppearance()
+{
+    if (m_holding) {
+        // The source can be gone: the application ended before this object.
+        if (DesktopAppearanceSource* source = DesktopAppearanceSource::existing()) {
+            source->release();
+        }
+    }
+}
+
+bool DesktopAppearance::active() const
+{
+    return m_active;
+}
+
+bool DesktopAppearance::followAllowed()
+{
+    // A process that turned the follow off never makes the source.
+    const QCoreApplication* app = QCoreApplication::instance();
+    const QVariant process = app ? app->property(kProcessProperty) : QVariant();
+    return !(process.isValid() && !process.toBool());
+}
+
+void DesktopAppearance::hold(DesktopAppearanceSource* source)
+{
+    m_holding = true;
+    // The source lives in its own thread: its signals come through the event
+    // loop of this object.
+    connect(source, &DesktopAppearanceSource::changed, this, &DesktopAppearance::read);
+}
+
+void DesktopAppearance::setActive(bool active)
+{
+    if (m_active == active) {
+        return;
+    }
+    m_active = active;
+    if (active && !m_holding && followAllowed()) {
+        // A connection of the process is there: take its appearance in this
+        // turn, so that a second window of an app has the colors of the
+        // desktop from its first frame. Else start one in the next turn, if
+        // the host still wants it then: a host that turns the follow off in
+        // the same turn (as one that sets the follow of a new Theme does)
+        // opens no connection, and starts no thread. Until then, the last
+        // appearance of the socket shows (read), so a host that follows again
+        // has the colors at once.
+        DesktopAppearanceSource* source = DesktopAppearanceSource::existing();
+        if (source && source->acquireIfRunning()) {
+            hold(source);
+        } else if (!std::exchange(m_acquirePending, true)) {
+            QMetaObject::invokeMethod(this, &DesktopAppearance::acquireLater, Qt::QueuedConnection);
+        }
+    } else if (!active && m_holding) {
+        m_holding = false;
+        if (DesktopAppearanceSource* source = DesktopAppearanceSource::existing()) {
+            disconnect(source, nullptr, this, nullptr);
+            source->release();
+        }
+    }
+    read();
+    Q_EMIT activeChanged();
+}
+
+void DesktopAppearance::acquireLater()
+{
+    m_acquirePending = false;
+    if (!m_active || m_holding || !followAllowed()) {
+        read();
+        return;
+    }
+    // The first reader that still follows makes the source and its thread.
+    DesktopAppearanceSource* source = DesktopAppearanceSource::instance();
+    if (!source) {
+        read();
+        return; // the application ended
+    }
+    hold(source);
+    source->acquire();
+    read();
+}
+
+bool DesktopAppearance::available() const
+{
+    return m_data.has_value();
+}
+
+bool DesktopAppearance::dark() const
+{
+    return m_data ? m_data->dark : true;
+}
+
+QVariantMap DesktopAppearance::roles() const
+{
+    return m_data ? m_data->roles : QVariantMap();
+}
+
+int DesktopAppearance::focusStop() const
+{
+    return m_data ? m_data->focusStop : -1;
+}
+
+bool DesktopAppearance::connected() const
+{
+    return m_connected;
+}
+
+void DesktopAppearance::read()
+{
+    std::optional<DesktopAppearanceData> data;
+    bool connected = false;
+    if (m_holding) {
+        if (const DesktopAppearanceSource* source = DesktopAppearanceSource::existing()) {
+            const auto state = source->state();
+            data = state.data;
+            connected = state.connected;
+        }
+    } else if (m_active && m_acquirePending) {
+        // The connection starts in the next turn: until then, the last
+        // appearance of the socket, which the new connection starts with.
+        if (const DesktopAppearanceSource* source = DesktopAppearanceSource::existing()) {
+            data = source->lastAppearance();
+        }
+    }
+    if (connected == m_connected && data == m_data) {
+        return;
+    }
+    // The state first, then the signals: a slot reads the new values, and
+    // the Theme recomputes only what changed. The Theme reads the roles only
+    // while `available` is true. So on arrival the values come first and
+    // `available` last, and on withdrawal `available` comes first:
+    // `_palette` and `_focusStop` of the Theme then see one change, not two.
+    const bool availableNow = data.has_value();
+    const bool availableChange = availableNow != m_data.has_value();
+    const bool darkChange = (data ? data->dark : true) != dark();
+    const bool rolesChange = (data ? data->roles : QVariantMap()) != roles();
+    const bool focusStopChange = (data ? data->focusStop : -1) != focusStop();
+    const bool connectedChange = connected != m_connected;
+    m_connected = connected;
+    m_data = std::move(data);
+    if (connectedChange) {
+        Q_EMIT connectedChanged();
+    }
+    if (availableChange && !availableNow) {
+        Q_EMIT availableChanged();
+    }
+    if (darkChange) {
+        Q_EMIT darkChanged();
+    }
+    if (rolesChange) {
+        Q_EMIT rolesChanged();
+    }
+    if (focusStopChange) {
+        Q_EMIT focusStopChanged();
+    }
+    // A slot of an earlier signal can have read again: tell `available`
+    // only while it still holds.
+    if (availableChange && availableNow && m_data.has_value()) {
+        Q_EMIT availableChanged();
+    }
+}
+
+} // namespace PhosphorDesign
