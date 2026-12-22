@@ -7,9 +7,10 @@
 # tree pins its own third-party sources (Luau, jsoncons) in its
 # cmake/PhosphorDependencies.cmake, at the commit pinned here.
 #
-# The components import org.phosphor.animation from phosphor-libs at run time,
-# and the tests load every component, so the tree builds phosphor-libs with
-# them. An app that adds this tree as a subproject has added
+# The components import org.phosphor.animation from phosphor-libs at run time.
+# Phosphor.Design links PhosphorIpc of phosphor-libs to read the appearance of
+# the desktop shell. The tests load every component, so the tree builds
+# phosphor-libs with them. An app that adds this tree as a subproject has added
 # phosphor-libs already, from its own pin, and
 # phosphor_components_add_phosphor_libs() then uses that tree and fetches
 # nothing. The app's pin wins.

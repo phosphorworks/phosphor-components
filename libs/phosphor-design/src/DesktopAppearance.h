@@ -1,0 +1,132 @@
+// SPDX-FileCopyrightText: 2026 Phosphor Works Team
+// SPDX-License-Identifier: LGPL-2.1-or-later
+#pragma once
+
+#include <QJsonObject>
+#include <QObject>
+#include <QString>
+#include <QVariantMap>
+#include <QtQmlIntegration/qqmlintegration.h>
+
+#include <optional>
+
+namespace PhosphorDesign {
+
+class DesktopAppearanceSource;
+
+/// The appearance that the desktop shell publishes, as plain data.
+struct DesktopAppearanceData
+{
+    /// The mode of the roles.
+    bool dark = true;
+    /// The input of `Theme.palette`: role name to QColor, and the key
+    /// `dark` (a bool) with the mode, which `Theme.dark` follows.
+    QVariantMap roles;
+    /// The focus choice: 0 to 3 is a spectrum stop, -1 follows the theme.
+    int focusStop = -1;
+
+    bool operator==(const DesktopAppearanceData&) const = default;
+};
+
+/// The version of the wire format that this reader knows.
+inline constexpr int DesktopAppearanceVersion = 1;
+/// The most roles that the reader takes from one appearance. A palette has
+/// some dozens.
+inline constexpr int kMaxDesktopRoles = 256;
+
+/// Reads the wire form `{"version":1,"mode":"dark"|"light","roles":{..},"focusStop":n}`.
+///
+/// Nothing for an empty object (the shell publishes nothing), for a version
+/// that this reader does not know, and for a mode that is not "dark" or
+/// "light": the app then keeps its own colors. A field or a role that the
+/// reader does not know is ignored. A role is a color as `#aarrggbb`: 9
+/// characters, sRGB, alpha first. A role in another form is ignored. The
+/// reader adds the key `dark` from the mode after the roles, so a role of
+/// that name cannot replace the mode. At most kMaxDesktopRoles roles are
+/// read. A focus choice outside -1 to 3 is -1.
+[[nodiscard]] std::optional<DesktopAppearanceData> parseDesktopAppearance(const QJsonObject& payload);
+
+/// Follows the appearance of the desktop shell.
+///
+/// The shell serves the IPC target `appearance` on the socket
+/// `IpcRouter::socketPathForApp("phosphor-appearance")`:
+/// `$PHOSPHOR_APPEARANCE_SOCKET`, else
+/// `$XDG_RUNTIME_DIR/phosphor-appearance.sock`. A process has one connection
+/// to it (DesktopAppearanceSource), which every object of this type shares,
+/// and which is open while one of them is `active`. An object that becomes
+/// active takes the appearance that the process holds in the same turn: the
+/// one of the open connection, or the last one of the same socket until the
+/// shell answers again. The first one starts the connection one turn of the
+/// event loop later, and only when it is still active then: a host that
+/// turns the follow off in the same turn opens no connection.
+///
+/// `available` is true while the object is active and the process holds an
+/// appearance. It becomes false when the shell withdraws (a clean shutdown)
+/// or sends a version that this reader does not know. When the connection
+/// ends without a withdrawal (the shell crashed), the last appearance stays.
+///
+/// `Theme` creates one, and reads it when `Theme.followDesktop` is true.
+/// A host whose QML loads over several turns (an asynchronous incubation)
+/// sets `followDesktop` on the `Theme` singleton of its engine before it
+/// creates the scene: a binding in the scene comes only at the end of the
+/// incubation, after the turn in which the reader connects.
+///
+/// A process that publishes the desktop appearance itself (the shell) must
+/// never read its own socket. It sets the property `kProcessProperty` of its
+/// QCoreApplication to false before it loads QML:
+/// `app.setProperty("phosphorFollowDesktop", false)`. No reader of the
+/// process then opens a connection, whatever a `Theme` says.
+class DesktopAppearance : public QObject
+{
+    Q_OBJECT
+    QML_ELEMENT
+    /// The host wants to follow the desktop. False (the default) holds no
+    /// connection and no watch, and `available` is false.
+    Q_PROPERTY(bool active READ active WRITE setActive NOTIFY activeChanged)
+    Q_PROPERTY(bool available READ available NOTIFY availableChanged)
+    Q_PROPERTY(bool dark READ dark NOTIFY darkChanged)
+    Q_PROPERTY(QVariantMap roles READ roles NOTIFY rolesChanged)
+    Q_PROPERTY(int focusStop READ focusStop NOTIFY focusStopChanged)
+public:
+    /// The property of the application that turns the follow off for the
+    /// whole process when it is false.
+    static constexpr const char* kProcessProperty = "phosphorFollowDesktop";
+
+    explicit DesktopAppearance(QObject* parent = nullptr);
+    ~DesktopAppearance() override;
+    Q_DISABLE_COPY_MOVE(DesktopAppearance)
+
+    [[nodiscard]] bool active() const;
+    void setActive(bool active);
+    [[nodiscard]] bool available() const;
+    [[nodiscard]] bool dark() const;
+    [[nodiscard]] QVariantMap roles() const;
+    [[nodiscard]] int focusStop() const;
+
+    /// True while the object is active and the connection of the process to
+    /// the shell is open. For tests.
+    [[nodiscard]] bool connected() const;
+
+Q_SIGNALS:
+    void activeChanged();
+    void availableChanged();
+    void darkChanged();
+    void rolesChanged();
+    void focusStopChanged();
+    void connectedChanged();
+
+private:
+    [[nodiscard]] static bool followAllowed();
+    void hold(DesktopAppearanceSource* source);
+    void acquireLater();
+    void read();
+    bool m_active = false;
+    // The object holds the source of the process (acquire).
+    bool m_holding = false;
+    // The first acquire of the process waits for the next turn.
+    bool m_acquirePending = false;
+    bool m_connected = false;
+    std::optional<DesktopAppearanceData> m_data;
+};
+
+} // namespace PhosphorDesign

@@ -7,12 +7,13 @@ import QtQuick
 
 // Color. A surface is dark and does not move. Color shows a state.
 //
-// A component reads the roles below and does not contain a color value. The values are in
-// `palettes`, one table for each scheme, or read from the active Qt platform palette when
-// `scheme` is "system", or from `palette`, the roles of a theme. Thus the guide can show each
-// scheme, and a component does not know its scheme. The brand colors are the colors in
-// branding/palette/phosphor.toml. The brand is the built-in theme: with a palette, every role
-// follows the palette, the focus and the spectrum included.
+// A component reads the roles below and does not contain a color value. The values come from
+// one of three sources, in this order: `palette`, the roles of a theme of the app; the
+// appearance that the desktop shell publishes, while `followDesktop` is true; else `palettes`,
+// one table for each scheme, or the active Qt platform palette when `scheme` is "system". Thus
+// the guide can show each scheme, and a component does not know its scheme. The brand colors are
+// the colors in branding/palette/phosphor.toml. The brand is the built-in theme: with a palette,
+// every role follows the palette, the focus and the spectrum included.
 QtObject {
     id: theme
 
@@ -39,20 +40,48 @@ QtObject {
     // a mid-gray ground does not pick the role names of the other mode. The default is empty:
     // the brand theme.
     property var palette: ({})
+    // Follow the appearance of the desktop shell: its roles, its mode and its focus choice, when
+    // a shell publishes them (DesktopAppearance). An app that has colors of its own turns it off.
+    // The order: a `palette` of the app that is not empty comes first, then the desktop, then
+    // `scheme`, `accentName` and `focusStop`.
+    property bool followDesktop: true
+    // True while the colors come from the desktop shell. The reader below is active only while
+    // the theme follows and the app has no palette, and it holds an appearance only while active.
+    readonly property bool desktopActive: _desktop !== null && _desktop.available // qmllint disable missing-property
+
+    // An app can bind `palette` to null: that is no palette.
+    readonly property bool _ownPalette: Object.keys(palette ?? {}).length > 0
+    // The roles and the focus choice in use. The roles of the desktop have the `dark` key.
+    readonly property var _palette: desktopActive ? _desktop.roles : (palette ?? {}) // qmllint disable missing-property
+    readonly property int _focusStop: desktopActive ? _desktop.focusStop : focusStop // qmllint disable missing-property
+    // The reader of the desktop appearance, the one type of the module that is not QML. Null
+    // where the module is loaded from its source files with only Qt (the storybook): the type is
+    // not there, and the theme keeps its own colors.
+    property QtObject _desktop: null
+    Component.onCompleted: {
+        const component = Qt.createComponent("Phosphor.Design", "DesktopAppearance", Component.PreferSynchronous, theme);
+        if (component.status === Component.Ready)
+            _desktop = component.createObject(theme, {
+                "active": Qt.binding(() => theme.followDesktop && !theme._ownPalette)
+            });
+        component.destroy();
+    }
 
     readonly property SystemPalette _sys: SystemPalette {
         colorGroup: SystemPalette.Active
     }
-    readonly property bool _system: scheme === "system"
+    // The desktop comes before the scheme of the app: a role that the desktop does not give takes
+    // the built-in table of the mode of the desktop, not the Qt palette of the system.
+    readonly property bool _system: scheme === "system" && !desktopActive
 
     // A palette with roles: the accent, the focus, the spectrum and the status colors follow it.
-    readonly property bool _themed: palette.primary !== undefined
+    readonly property bool _themed: _palette.primary !== undefined
 
     readonly property bool dark: {
-        if (typeof palette.dark === "boolean")
-            return palette.dark;
-        if (palette.background !== undefined)
-            return _luminance(palette.background) < 0.5;
+        if (typeof _palette.dark === "boolean")
+            return _palette.dark;
+        if (_palette.background !== undefined)
+            return _luminance(_palette.background) < 0.5;
         if (scheme === "light")
             return false;
         if (_system) {
@@ -161,10 +190,10 @@ QtObject {
     // to 1 on the surface. brand_stop_0 to brand_stop_3 in the palette replace a stop as it is.
     readonly property list<color> _brandStops: ["#22D3EE", "#3B82F6", "#A855F7", "#F43F5E"]
     readonly property list<color> spectrum: {
-        const from = _themed ? [palette.primary, palette.secondary ?? palette.primary, palette.tertiary ?? palette.primary, palette.source_color ?? palette.primary] : null;
+        const from = _themed ? [_palette.primary, _palette.secondary ?? _palette.primary, _palette.tertiary ?? _palette.primary, _palette.source_color ?? _palette.primary] : null;
         const stops = [];
         for (let i = 0; i < 4; ++i) {
-            const own = palette["brand_stop_" + i];
+            const own = _palette["brand_stop_" + i];
             stops.push(own !== undefined ? own : from ? _ensureContrast(from[i], [surface], 3.0, text) : _brandStops[i]);
         }
         return stops;
@@ -200,13 +229,13 @@ QtObject {
     readonly property real focusDistance: 0.05
     readonly property list<color> _focusGrounds: [desktop, surface, card, field]
     readonly property color focus: {
-        const own = palette.focus;
+        const own = _palette.focus;
         if (own !== undefined)
             return own;
         const accentNow = accent;
-        const red = palette.danger ?? (_themed ? palette.error ?? rose : rose);
+        const red = _palette.danger ?? (_themed ? _palette.error ?? rose : rose);
         const apart = c => _minContrast(c, _focusGrounds) >= 3.0 && difference(c, accentNow) >= focusDistance && difference(c, red) >= focusDistance;
-        const start = focusStop >= 0 && focusStop < 4 ? spectrum[focusStop] : _themed ? palette.secondary ?? accentNow : _system ? _sysFocus : cyan;
+        const start = _focusStop >= 0 && _focusStop < 4 ? spectrum[_focusStop] : _themed ? _palette.secondary ?? accentNow : _system ? _sysFocus : cyan;
         return _shiftUntil(start, text, apart, _focusGrounds, 3.0);
     }
 
@@ -217,13 +246,13 @@ QtObject {
     // from the accent and twice that distance from the focus. When the color fails, its tone
     // moves the smallest step toward the text or toward the surface that passes.
     readonly property color target: {
-        const own = palette.target;
+        const own = _palette.target;
         if (own !== undefined)
             return own;
         const accentNow = accent;
         const focusNow = focus;
         const grounds = [surface, card];
-        const start = _harmonize(_themed ? palette.tertiary ?? purple : purple, accentNow, -1, 30);
+        const start = _harmonize(_themed ? _palette.tertiary ?? purple : purple, accentNow, -1, 30);
         const apart = c => _minContrast(c, grounds) >= 3.0 && difference(c, accentNow) >= focusDistance && difference(c, focusNow) >= 2 * focusDistance;
         return _nearestTone(start, apart, grounds, 3.0);
     }
@@ -236,7 +265,7 @@ QtObject {
     // the brand hue turns away from the accent by the same angle. When no candidate passes, the
     // candidate farthest from the accent and the focus stays.
     readonly property real statusDistance: 0.08
-    readonly property color danger: _status("danger", palette.error, rose) // errors, destructive actions, unread
+    readonly property color danger: _status("danger", _palette.error, rose) // errors, destructive actions, unread
     readonly property color success: _status("success", undefined, green) // a result that went well, and nothing else
     readonly property color warning: _status("warning", undefined, amber) // a state that needs a look: caps lock, low battery
 
@@ -351,14 +380,14 @@ QtObject {
     }
 
     function _role(name: string, fallback: color): color {
-        const value = palette[name];
+        const value = _palette[name];
         return value !== undefined ? value : fallback;
     }
 
     function _ground(darkRoles: list<string>, lightRoles: list<string>, fallback: color): color {
         const names = dark ? darkRoles : lightRoles;
         for (let i = 0; i < names.length; ++i) {
-            const value = palette[names[i]];
+            const value = _palette[names[i]];
             if (value !== undefined)
                 return value;
         }
@@ -411,7 +440,7 @@ QtObject {
     }
 
     function _status(name: string, start: var, brand: color): color {
-        const own = palette[name];
+        const own = _palette[name];
         if (own !== undefined)
             return own;
         if (!_themed)

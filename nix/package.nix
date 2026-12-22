@@ -117,8 +117,9 @@ stdenv.mkDerivation {
     kdePackages.kirigami
   ];
 
-  # The test of the components links the org.phosphor.animation module of
-  # phosphor-libs, and the components import it at run time.
+  # Phosphor.Design links PhosphorIpc of phosphor-libs, and its installed
+  # package finds it. The components import the org.phosphor.animation module
+  # of phosphor-libs at run time, and their test links it.
   propagatedBuildInputs = [ phosphorLibs ];
 
   # dbus-run-session gives each test a private session bus

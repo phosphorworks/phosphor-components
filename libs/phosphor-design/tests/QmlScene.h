@@ -50,6 +50,12 @@ public:
         return m_window;
     }
 
+    // The engine of the scene, for an import path that load() needs.
+    QQmlEngine& engine()
+    {
+        return m_engine;
+    }
+
     QObject* root() const
     {
         return m_root.get();

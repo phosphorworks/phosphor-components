@@ -74,6 +74,9 @@ The Foundations stories of the design-language repository contain the full guide
 - **Empty is a state.** Show it with one dim icon in the position of the content. Do not write a sentence.
 - **A palette replaces roles, not components.** A preset or a wallpaper sets `Theme.palette` with the role names of
   matugen. A component reads only `Theme`, so it needs no change for a new palette.
+- **The source of the roles has a fixed order.** First comes a `Theme.palette` of the app that is not empty. Then
+  comes the appearance that the desktop shell publishes, while `Theme.followDesktop` is true. Last come
+  `Theme.scheme`, `Theme.accentName` and `Theme.focusStop` of the app.
 - **The shell has a material.** A surface of the shell uses `Theme.shellSurface`, which is glass or solid
   (`Theme.material`). A window of an app uses `Theme.surface` and is always solid. Do not put an opacity on a
   surface in a component.
@@ -126,5 +129,6 @@ The Foundations stories of the design-language repository contain the full guide
 | Motion tokens | `Motion.qml` in that directory, and the types `SnapSpring`, `FlowSpring`, `TrailSpring`, `Fade` and `Tint` |
 | Icons | `Icons.qml` in that directory: the icons as path data |
 | Design components | The other files of `libs/phosphor-design/qml/Phosphor/Design/`, in the list of its `qmldir` |
+| Desktop appearance | `libs/phosphor-design/src/`: `DesktopAppearance`, the one C++ type of `Phosphor.Design`, and `DesktopAppearanceSource`, the connection of the process to the shell |
 | Controls style | `libs/phosphor-style/qml/Phosphor/Style/*.qml`, one file for each Qt Quick Controls type. A type with no file uses the Basic style |
 | Targets of the two modules | `cmake/PhosphorComponentsQmlModule.cmake`, `libs/phosphor-design/CMakeLists.txt`, `libs/phosphor-style/CMakeLists.txt` |

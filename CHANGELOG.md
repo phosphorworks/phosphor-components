@@ -12,6 +12,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
 
 ### Added
 
+- `Theme.followDesktop` makes the theme take the roles, the mode and the focus choice that a desktop shell publishes.
+  `Theme.desktopActive` is true while the colors come from the shell. A `Theme.palette` of the app comes first.
+- `DesktopAppearance`, the reader of that appearance, a C++ type that QML registers. A process has one connection to
+  the shell for all its QML engines, in a thread of its own. The first connection starts when the theme first
+  follows. The connection stays 2 s after the last reader goes, so a reader that comes back has the colors at once.
+  After that, the last colors of the socket stay until the shell answers again, or until its socket file is gone.
+  It takes the first 256 roles in the order of their names and ignores the others. A reply line longer than 1 MiB
+  ends the connection, the last colors stay, and the reader tries again later. A reader that is destroyed after the
+  application ends does no harm.
 - `Theme.focusStop` selects the stop of the spectrum that shows focus. The default, -1, follows the theme.
 - `Theme.target` is the color of a second selection, such as a drop target. It starts from the tertiary role of a
   palette, or from purple. Its hue turns away from the accent by half the angle, 15 degrees at most. When the two hues
@@ -41,6 +50,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
   ring. A ring in the focus color then means focus only, also on the cyan swatch. The focus ring keeps this place on
   a swatch that is not chosen, so it does not move when the selection changes. The swatches are 16 px apart, so that
   the rings of two swatches do not touch.
+- **Breaking:** An app that uses `Theme` follows the desktop shell by default (`Theme.followDesktop` is `true`). An
+  app with colors of its own sets it to `false`.
+- **Breaking:** `Phosphor.Design` links `PhosphorIpc` of phosphor-libs, and its package finds it. A test that loads
+  `Theme` needs an appearance socket where nothing listens, so that it never follows the shell of the machine. The
+  test isolation of phosphor-libs gives one.
 - The brand is a part of the theme. With a palette, the focus is the secondary role of the palette, the spectrum is
   its primary, secondary, tertiary and key color. Danger, success and warning turn toward its primary, by half the
   angle and 15 degrees at most. When that hue comes nearer than `Theme.statusDistance` to the accent or the focus, the

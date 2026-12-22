@@ -6,10 +6,12 @@
 #     LIBRARY_VERSION <version>
 #     QML_FILES <file>...
 #     [SINGLETONS <file>...]
-#     [USES <Name>...])
+#     [USES <Name>...]
+#     [SOURCES <file>...]
+#     [LIBRARIES <target>...]
+#     [PACKAGES <package>...])
 #
-# Makes a module of this repository that has only QML files, in the two forms
-# that an app uses:
+# Makes a module of this repository, in the two forms that an app uses:
 #
 #   Phosphor<Name>Qml (alias Phosphor<Name>::Phosphor<Name>Qml) and
 #   Phosphor<Name>Qmlplugin
@@ -23,6 +25,11 @@
 #
 # USES names the modules of this function that the QML files import. The static
 # module links them, and the compiler of the QML files finds their types.
+#
+# SOURCES names the C++ files of the types that the module registers. Their
+# directories are private include directories of the module. LIBRARIES names
+# the targets that this code links, and PACKAGES the packages that the
+# installed static module finds for them (find_dependency).
 #
 # The directory of the QML files also holds a qmldir that a person writes. A
 # tool that loads the files from the source tree reads it. The storybook of the
@@ -79,11 +86,37 @@ function(_phosphor_components_check_qmldir directory files singletons)
     endif()
 endfunction()
 
+# The C++ side of a module target: moc for its types, the directories of its
+# sources as private include directories (the type registration that Qt
+# generates includes each header by its name), and the libraries it links.
+function(_phosphor_components_module_sources target sources libraries)
+    if(NOT sources)
+        return()
+    endif()
+    set_target_properties(${target} PROPERTIES AUTOMOC ON)
+    set(_directories)
+    foreach(_source IN LISTS sources)
+        get_filename_component(_directory "${_source}" ABSOLUTE)
+        get_filename_component(_directory "${_directory}" DIRECTORY)
+        list(APPEND _directories "${_directory}")
+    endforeach()
+    list(REMOVE_DUPLICATES _directories)
+    target_include_directories(${target} PRIVATE ${_directories})
+    if(libraries)
+        target_link_libraries(${target} PRIVATE ${libraries})
+    endif()
+endfunction()
+
 function(phosphor_components_add_qml_module name)
-    cmake_parse_arguments(PARSE_ARGV 1 arg "" "URI;LIBRARY_VERSION" "QML_FILES;SINGLETONS;USES")
+    cmake_parse_arguments(PARSE_ARGV 1 arg "" "URI;LIBRARY_VERSION"
+                          "QML_FILES;SINGLETONS;USES;SOURCES;LIBRARIES;PACKAGES")
     if(arg_UNPARSED_ARGUMENTS OR NOT arg_URI OR NOT arg_LIBRARY_VERSION OR NOT arg_QML_FILES)
         message(FATAL_ERROR "phosphor_components_add_qml_module(${name}): URI, LIBRARY_VERSION and QML_FILES "
                             "are necessary, got: ${ARGN}")
+    endif()
+    if((arg_LIBRARIES OR arg_PACKAGES) AND NOT arg_SOURCES)
+        message(FATAL_ERROR "phosphor_components_add_qml_module(${name}): LIBRARIES and PACKAGES are for the C++ "
+                            "code of SOURCES, and there are no SOURCES")
     endif()
 
     string(REPLACE "." "/" _path "${arg_URI}")
@@ -109,12 +142,14 @@ function(phosphor_components_add_qml_module name)
         VERSION 1.0
         STATIC
         QML_FILES ${arg_QML_FILES}
+        SOURCES ${arg_SOURCES}
         IMPORT_PATH ${CMAKE_BINARY_DIR}/qml
         OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/qml/${_path}
     )
     add_library(Phosphor${name}::${_static} ALIAS ${_static})
     target_link_libraries(${_static} PUBLIC Qt6::Qml Qt6::Quick)
-    set(_pc_packages)
+    _phosphor_components_module_sources(${_static} "${arg_SOURCES}" "${arg_LIBRARIES}")
+    set(_pc_packages ${arg_PACKAGES})
     foreach(_use IN LISTS arg_USES)
         target_link_libraries(${_static} PUBLIC Phosphor${_use}::Phosphor${_use}Qml)
         list(APPEND _pc_packages "Phosphor${_use}")
@@ -174,10 +209,12 @@ function(phosphor_components_add_qml_module name)
         VERSION 1.0
         SHARED
         QML_FILES ${arg_QML_FILES}
+        SOURCES ${arg_SOURCES}
         IMPORT_PATH ${CMAKE_BINARY_DIR}/qml_install
         OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/qml_install/${_path}
     )
     target_link_libraries(${_shared} PUBLIC Qt6::Qml Qt6::Quick)
+    _phosphor_components_module_sources(${_shared} "${arg_SOURCES}" "${arg_LIBRARIES}")
     foreach(_use IN LISTS arg_USES)
         # The installed plugin finds the other module at run time. The compiler
         # of the QML files needs its type information first.

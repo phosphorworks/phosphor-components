@@ -21,6 +21,20 @@ set(ENV{DESTDIR} "${destdir}")
 run_step("install" ${CMAKE_COMMAND} --install "${PHOSPHOR_BUILD_DIR}")
 unset(ENV{DESTDIR})
 
+# The installed tree first, then where the build found its dependencies. The
+# dependencies go in the environment, which CMake searches after the cache
+# variable: a list in an argument of run_step would split into arguments. The
+# build can have found a dependency through the environment variable itself
+# (a Nix shell sets it), so its value stays, after the paths of the build.
+string(REPLACE "|" ":" dependency_prefix_path "${PHOSPHOR_DEPENDENCY_PREFIX_PATH}")
+if(DEFINED ENV{CMAKE_PREFIX_PATH} AND NOT "$ENV{CMAKE_PREFIX_PATH}" STREQUAL "")
+    if(dependency_prefix_path STREQUAL "")
+        set(dependency_prefix_path "$ENV{CMAKE_PREFIX_PATH}")
+    else()
+        string(APPEND dependency_prefix_path ":$ENV{CMAKE_PREFIX_PATH}")
+    endif()
+endif()
+set(ENV{CMAKE_PREFIX_PATH} "${dependency_prefix_path}")
 run_step("configure the consumer" ${CMAKE_COMMAND}
     -S "${PHOSPHOR_CONSUMER_DIR}" -B "${consumer_build}"
     -G "${PHOSPHOR_GENERATOR}"
@@ -39,6 +53,8 @@ run_step("build the consumer" ${CMAKE_COMMAND} --build "${consumer_build}")
 set(ENV{QT_QPA_PLATFORM} "offscreen")
 set(ENV{LD_LIBRARY_PATH} "${prefix}/${PHOSPHOR_INSTALL_LIBDIR}")
 set(ENV{DBUS_SESSION_BUS_ADDRESS} "unix:path=${PHOSPHOR_WORK_DIR}/no-bus")
+# The consumer loads Theme, which follows the desktop shell: no shell here.
+set(ENV{PHOSPHOR_APPEARANCE_SOCKET} "${PHOSPHOR_WORK_DIR}/no-appearance.sock")
 unset(ENV{QML_IMPORT_PATH})
 unset(ENV{QML2_IMPORT_PATH})
 foreach(program IN ITEMS static_qml_direct_link static_qml_import_scan)

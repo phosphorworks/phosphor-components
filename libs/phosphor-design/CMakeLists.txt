@@ -136,6 +136,15 @@ set(_phosphor_design_qml
     qml/Phosphor/Design/ZoneFrame.qml
 )
 
+# DesktopAppearance, the one C++ type of the module, reads the appearance of
+# the desktop shell over phosphor-ipc. A phosphor-libs subproject makes the
+# target. With an installed phosphor-libs, or a library configured on its own,
+# the package is found here. The static module passes the link on, so each
+# directory that links the module must see the target: it is global.
+if(NOT TARGET PhosphorIpc::PhosphorIpc)
+    find_package(PhosphorIpc CONFIG REQUIRED)
+    set_target_properties(PhosphorIpc::PhosphorIpc PROPERTIES IMPORTED_GLOBAL TRUE)
+endif()
 phosphor_components_add_qml_module(Design
     URI Phosphor.Design
     LIBRARY_VERSION ${PHOSPHORDESIGN_VERSION}
@@ -145,6 +154,13 @@ phosphor_components_add_qml_module(Design
         qml/Phosphor/Design/Metrics.qml
         qml/Phosphor/Design/Motion.qml
         qml/Phosphor/Design/Theme.qml
+    SOURCES
+        src/DesktopAppearance.h
+        src/desktopappearance.cpp
+        src/DesktopAppearanceSource.h
+        src/desktopappearancesource.cpp
+    LIBRARIES PhosphorIpc::PhosphorIpc
+    PACKAGES PhosphorIpc
 )
 
 # ═══════════════════════════════════════════════════════════════════════════════
