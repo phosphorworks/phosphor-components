@@ -3,7 +3,8 @@
 
 import QtQuick
 import QtQuick.Controls
-import org.kde.kirigami as Kirigami
+import QtQuick.Controls.impl
+import Phosphor.Design as Design
 import org.phosphor.animation
 
 /**
@@ -17,10 +18,6 @@ import org.phosphor.animation
  */
 Item {
     id: root
-
-    // Card grid is embedded in settings pages — use View roles for surfaces
-    Kirigami.Theme.colorSet: Kirigami.Theme.View
-    Kirigami.Theme.inherit: false
 
     // Data
     property var layoutData: ({})
@@ -84,9 +81,9 @@ Item {
     /// algorithms; the popups keep the default of 1).
     property int masterCount: 1
     // Theme colors
-    property color highlightColor: Kirigami.Theme.highlightColor
-    property color textColor: Kirigami.Theme.textColor
-    property color backgroundColor: Kirigami.Theme.backgroundColor
+    property color highlightColor: Design.Theme.accent
+    property color textColor: Design.Theme.text
+    property color backgroundColor: Design.Theme.surface
     // Font passthrough
     property string fontFamily: ""
     property real fontSizeScale: 1
@@ -94,40 +91,39 @@ Item {
     property bool fontItalic: false
     property bool fontUnderline: false
     property bool fontStrikeout: false
-    // Kirigami-duration passthroughs bound to `durationOverride` on this
-    // file's Behavior animations (see usages below). The profile registry
-    // supplies the curve shape; these supply the theme-scaled timing so
-    // Plasma's system animation-speed preference still applies. Consumers
+    // Duration passthroughs bound to `durationOverride` on this file's
+    // Behavior animations (see usages below). The profile registry supplies
+    // the curve shape; these supply the design motion timing. Consumers
     // (`LayoutPickerContent.qml`, `ZoneSelectorContent.qml`) override per-instance.
-    property int animationDuration: Kirigami.Units.longDuration
-    property int shortAnimationDuration: Kirigami.Units.shortDuration
+    property int animationDuration: Design.Motion.fade
+    property int shortAnimationDuration: Design.Motion.fadeFast
     // Label
-    property real labelTopMargin: Kirigami.Units.smallSpacing * 2
+    property real labelTopMargin: Design.Metrics.space8
     // Computed state colors — single source of truth for both rects
     readonly property color stateHighlightFill: {
         if (root.isActive)
-            return Qt.rgba(root.highlightColor.r, root.highlightColor.g, root.highlightColor.b, style.fillActive);
+            return Design.Theme.tint(root.highlightColor, style.fillActive);
 
         if (root.isSelected)
-            return Qt.rgba(root.highlightColor.r, root.highlightColor.g, root.highlightColor.b, style.fillSelected);
+            return Design.Theme.tint(root.highlightColor, style.fillSelected);
 
         if (root.isHovered)
-            return Qt.alpha(Kirigami.Theme.hoverColor, style.hoverTint);
+            return Design.Theme.hover;
 
         // Alpha-0 version of the adjacent hover tint (not "transparent",
         // which is alpha-0 BLACK and drags the fade's RGB toward black).
-        return Qt.alpha(Kirigami.Theme.hoverColor, 0);
+        return Design.Theme.tint(Design.Theme.hover, 0);
     }
     readonly property color stateBorderColor: {
         if (root.isActive)
-            return Qt.rgba(root.highlightColor.r, root.highlightColor.g, root.highlightColor.b, style.borderActive);
+            return Design.Theme.tint(root.highlightColor, style.borderActive);
 
         if (root.isSelected)
-            return Qt.rgba(root.highlightColor.r, root.highlightColor.g, root.highlightColor.b, style.borderSelected);
+            return Design.Theme.tint(root.highlightColor, style.borderSelected);
 
         // Alpha-0 version of the highlight hue both branches above fade
         // from (not "transparent", which interpolates RGB toward black).
-        return Qt.rgba(root.highlightColor.r, root.highlightColor.g, root.highlightColor.b, 0);
+        return Design.Theme.tint(root.highlightColor, 0);
     }
     readonly property int stateBorderWidth: root.isActive ? style.borderWide : (root.isSelected ? style.borderNarrow : 0)
 
@@ -144,7 +140,6 @@ Item {
         // Unified state-based fill alphas (same palette for both modes)
         readonly property real fillActive: 0.12
         readonly property real fillSelected: 0.1
-        readonly property real hoverTint: 0.2
         // Unified state-based border alphas
         readonly property real borderActive: 0.5
         readonly property real borderSelected: 0.4
@@ -156,8 +151,8 @@ Item {
         // Badge ratios
         readonly property real checkmarkFontRatio: 0.6
         // Radii
-        readonly property real cardRadius: Kirigami.Units.gridUnit
-        readonly property real previewRadius: Kirigami.Units.smallSpacing * 1.5
+        readonly property real cardRadius: Design.Metrics.radiusCard
+        readonly property real previewRadius: Design.Metrics.radiusInner
     }
 
     // Card background (visible in card mode — tints whole card)
@@ -223,7 +218,7 @@ Item {
         readonly property real fittedHeight: layoutAR > boundsAR ? Math.round(root.previewWidth / layoutAR) : root.previewHeight
 
         anchors.top: parent.top
-        anchors.topMargin: root.showCardBackground ? Kirigami.Units.gridUnit : 0
+        anchors.topMargin: root.showCardBackground ? Design.Metrics.padCard : 0
         anchors.horizontalCenter: parent.horizontalCenter
         width: root.previewWidth
         height: root.previewHeight
@@ -236,7 +231,7 @@ Item {
             width: previewArea.fittedWidth
             height: previewArea.fittedHeight
             radius: style.previewRadius
-            color: root.showCardBackground ? Kirigami.Theme.alternateBackgroundColor : root.stateHighlightFill
+            color: root.showCardBackground ? Design.Theme.card : root.stateHighlightFill
             border.color: root.showCardBackground ? "transparent" : root.stateBorderColor
             border.width: root.showCardBackground ? 0 : root.stateBorderWidth
 
@@ -266,17 +261,30 @@ Item {
         // to fill. Sized off the well rather than the card so it scales with
         // the preview like the zones it stands in for, and tinted with the
         // card's own text color at reduced opacity so it reads as a
-        // placeholder rather than as content.
-        Kirigami.Icon {
+        // placeholder rather than as content. Accepts either a Phosphor.Design
+        // Icons name or a freedesktop icon theme name.
+        Design.Icon {
+            objectName: "placeholderDesignIcon"
             anchors.centerIn: previewBackground
             // The caption wins the well. The two are documented as mutually
             // exclusive on stripEmptyCaption above; enforcing it here means a
             // host that set both stacks nothing, rather than drawing the icon
             // through the empty state's arrow.
-            visible: root.placeholderIcon !== "" && root.stripEmptyCaption === ""
-            source: root.placeholderIcon
+            visible: root.placeholderIcon !== "" && root.stripEmptyCaption === "" && Design.Icons.has(root.placeholderIcon)
+            name: root.placeholderIcon
+            size: Math.round(Math.min(previewBackground.width, previewBackground.height) * 0.4)
+            color: root.textColor
+            opacity: 0.7
+        }
+
+        IconImage {
+            objectName: "placeholderThemeIcon"
+            anchors.centerIn: previewBackground
+            visible: root.placeholderIcon !== "" && root.stripEmptyCaption === "" && !Design.Icons.has(root.placeholderIcon)
+            name: visible ? root.placeholderIcon : ""
             width: Math.round(Math.min(previewBackground.width, previewBackground.height) * 0.4)
             height: width
+            sourceSize: Qt.size(width, height)
             color: root.textColor
             opacity: 0.7
         }
@@ -285,16 +293,16 @@ Item {
         Rectangle {
             id: activeBadge
 
-            readonly property int badgeSize: root.showCardBackground ? Math.round(root.previewWidth * 0.14) : Math.round(Kirigami.Units.gridUnit * 2.5)
+            readonly property int badgeSize: root.showCardBackground ? Math.round(root.previewWidth * 0.14) : Math.round(Design.Metrics.lineBody * 2.5)
 
             anchors.right: previewBackground.right
             anchors.top: previewBackground.top
-            anchors.rightMargin: Kirigami.Units.smallSpacing
-            anchors.topMargin: Kirigami.Units.smallSpacing
+            anchors.rightMargin: Design.Metrics.space4
+            anchors.topMargin: Design.Metrics.space4
             width: root.isActive ? badgeSize : 0
             height: root.isActive ? badgeSize : 0
             radius: badgeSize / 2
-            color: Kirigami.Theme.highlightColor
+            color: Design.Theme.accent
             opacity: root.isActive ? 1 : 0
             z: 10
 
@@ -303,7 +311,7 @@ Item {
                 text: "\u2713"
                 font.pixelSize: Math.round(activeBadge.badgeSize * style.checkmarkFontRatio)
                 font.bold: true
-                color: Kirigami.Theme.highlightedTextColor
+                color: Design.Theme.ink
                 visible: root.isActive
             }
 
@@ -336,7 +344,7 @@ Item {
             id: zonePreview
 
             anchors.fill: previewBackground
-            anchors.margins: root.showCardBackground ? Kirigami.Units.smallSpacing : 0
+            anchors.margins: root.showCardBackground ? Design.Metrics.space4 : 0
             // Hidden rather than fed an empty list: an empty ZonePreview still
             // draws its own axis ticks, which would double up with the empty
             // state's arrow in the same well.
@@ -372,7 +380,7 @@ Item {
         // The empty strip, in the same well the zones would have filled.
         StripEmptyState {
             anchors.fill: previewBackground
-            anchors.margins: root.showCardBackground ? Kirigami.Units.smallSpacing : 0
+            anchors.margins: root.showCardBackground ? Design.Metrics.space4 : 0
             // Safe to clip only because the component drops its arrow rather
             // than truncating the caption on a well too short for both.
             clip: true
@@ -390,7 +398,7 @@ Item {
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.top: previewArea.bottom
         anchors.topMargin: root.labelTopMargin
-        spacing: Kirigami.Units.smallSpacing
+        spacing: Design.Metrics.space4
 
         CategoryBadge {
             id: categoryBadge
@@ -421,7 +429,8 @@ Item {
             anchors.verticalCenter: parent.verticalCenter
             text: root.layoutData ? (root.layoutData.displayName || "") : ""
             textFormat: Text.PlainText
-            font.pixelSize: Kirigami.Theme.smallFont.pixelSize + 1
+            font.family: Design.Metrics.fontUi
+            font.pixelSize: Design.Metrics.textBody
             font.weight: root.isActive ? Font.Bold : Font.Normal
             color: {
                 // Strip the pipeline color's carried alpha — a 50%-alpha
@@ -432,7 +441,7 @@ Item {
                 if (root.isSelected || root.isHovered)
                     return root.textColor;
 
-                return Kirigami.Theme.disabledTextColor;
+                return Design.Theme.muted;
             }
             // Width the visible badge siblings occupy in the Row, including
             // the Row spacing each contributes before the label. Row only
@@ -454,7 +463,7 @@ Item {
             // Cap against the preview width minus the badges sharing the Row,
             // so the horizontalCenter-anchored row can't spill past the card
             // edges when badges are visible.
-            width: Math.min(implicitWidth, Math.max(0, root.previewWidth - Kirigami.Units.gridUnit - badgesWidth))
+            width: Math.min(implicitWidth, Math.max(0, root.previewWidth - Design.Metrics.lineBody - badgesWidth))
 
             Behavior on color {
                 PhosphorMotionAnimation {

@@ -22,7 +22,7 @@ Each library is in `libs/`.
 
 ## Build
 
-The build needs the packages that phosphor-libs needs, and also KF6 Kirigami and the Qt Linguist tools:
+The build needs the packages that phosphor-libs needs, and also the Qt Linguist tools:
 
 - CMake 3.23, or 3.25 for the presets below
 - Qt 6.11 with its private headers

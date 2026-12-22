@@ -4,8 +4,8 @@
 # phosphor-components
 
 The `Phosphor.Components` QML module holds the components that the Phosphor apps share. These include layout cards,
-zone previews, badges, popup frames and the shader parameter editor. Kirigami gives them their theme now. The tokens
-of `Phosphor.Design` (the `phosphor-design` library) will replace it.
+zone previews, badges, popup frames and the shader parameter editor. They draw through the tokens and icons of
+`Phosphor.Design` (the `phosphor-design` library).
 
 ## Responsibility
 
@@ -15,8 +15,8 @@ the settings app and the editor shared them. They keep the behavior that they ha
 - **Data in, signals out.** A component takes plain values, for example the zones of a layout in relative geometry,
   or the description and current value of a parameter. It reports the actions of the user as signals. It reads no
   application state of its own, so each host can control it.
-- **Hosts inject settings.** `ZoneColorDefaults` gets the default zone colors from the Kirigami palette. A host with
-  its own settings object assigns that object to `settingsSource`, so the previews show the colors of the user.
+- **Hosts inject settings.** `ZoneColorDefaults` reads the default zone colors from `Phosphor.Design`'s `Theme`. A host
+  with its own settings object assigns that object to `settingsSource`, so the previews show the colors of the user.
 - **Translated by their own catalog.** The strings go through `qsTr()`, so the file name of each component is its
   translation context. The strings go into `translations/phosphor-components_<lang>.ts`. A host installs the catalog
   for its locale (see "Use").
@@ -36,14 +36,20 @@ the settings app and the editor shared them. They keep the behavior that they ha
 
 ## Use
 
-An app that builds this tree with its own tree links the static module and imports its plugin:
+An app that builds this tree with its own tree links the static module and imports its plugin, together with
+`Phosphor.Design`:
 
 ```cmake
-target_link_libraries(myapp PRIVATE PhosphorComponents::PhosphorComponentsQml PhosphorComponentsQmlplugin)
+target_link_libraries(myapp PRIVATE
+    PhosphorComponents::PhosphorComponentsQml
+    PhosphorComponentsQmlplugin
+    PhosphorDesignQmlplugin
+)
 ```
 
 ```cpp
 Q_IMPORT_QML_PLUGIN(Phosphor_ComponentsPlugin)
+Q_IMPORT_QML_PLUGIN(Phosphor_DesignPlugin)
 ```
 
 A program that loads plugins links no QML module, so that each plugin imports the same copy by URI. It loads the
@@ -51,7 +57,7 @@ shared module from an import directory. An app that embeds phosphor-libs install
 directory:
 
 ```cmake
-phosphor_install_embedded(FOR myapp QML_MODULES Phosphor.Components)
+phosphor_install_embedded(FOR myapp QML_MODULES Phosphor.Components Phosphor.Design)
 ```
 
 An installed build puts the module into the QML directory of Qt. In each case, QML imports the module with
@@ -70,6 +76,6 @@ count. After you change a string, run `cmake --build build --target phosphor-com
 
 ## Dependencies
 
-- `QtCore`, `QtQml`, `QtQuick`, and the Qt Linguist tools for the catalogs
-- At run time: QtQuick.Controls, QtQuick.Layouts, QtQuick.Dialogs, `org.kde.kirigami` and `org.phosphor.animation`
+- `QtCore`, `QtQml`, `QtQuick`, `PhosphorDesign::PhosphorDesignQml`, and the Qt Linguist tools for the catalogs
+- At run time: `Phosphor.Design`, QtQuick.Controls, QtQuick.Layouts, QtQuick.Dialogs and `org.phosphor.animation`
   (phosphor-libs)

@@ -54,9 +54,6 @@ if(PHOSPHOR_COMPONENTS_TOP_LEVEL)
         ${CMAKE_CURRENT_SOURCE_DIR}/libs/*.h
     )
     kde_clang_format(${PHOSPHOR_COMPONENTS_CLANG_FORMAT_FILES})
-
-    # The components draw through Kirigami's theme and controls.
-    find_package(KF6 ${KF_MIN_VERSION} REQUIRED COMPONENTS Kirigami)
 endif()
 
 # The libraries' tests build only in this repository's own build, or in a

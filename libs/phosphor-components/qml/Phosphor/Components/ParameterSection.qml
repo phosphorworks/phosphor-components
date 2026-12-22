@@ -4,7 +4,7 @@
 import QtQuick
 import QtQuick.Controls as QQC
 import QtQuick.Layouts
-import org.kde.kirigami as Kirigami
+import Phosphor.Design as Design
 import org.phosphor.animation
 
 /**
@@ -70,9 +70,9 @@ ColumnLayout {
     property Component contentComponent: null
     /// Width of the group lock and randomize buttons. A host sets the width
     /// that its rows use, so the buttons line up in one column.
-    property real actionButtonWidth: Kirigami.Units.iconSizes.smallMedium + Kirigami.Units.largeSpacing
+    property real actionButtonWidth: Design.Metrics.iconLarge + Design.Metrics.space8
     /// Space right of the randomize button: the right margin of the rows.
-    property real trailingInset: Kirigami.Units.largeSpacing
+    property real trailingInset: Design.Metrics.space8
     property var lockedParams: ({})
     property bool enableLocking: true
     /// Show the group-level randomize button (right of the group lock),
@@ -109,7 +109,7 @@ ColumnLayout {
         id: headerDelegate
 
         Layout.fillWidth: true
-        Layout.preferredHeight: Kirigami.Units.gridUnit * 2.5
+        Layout.preferredHeight: Math.round(Design.Metrics.lineBody * 2.5)
         // The style pads the delegate. Zero here, so that `trailingInset` alone
         // sets where the buttons end, as the right margin of a row does.
         leftPadding: 0
@@ -124,7 +124,7 @@ ColumnLayout {
         onClicked: root.toggled()
 
         contentItem: Item {
-            implicitWidth: paramHeaderRow.implicitWidth + Kirigami.Units.largeSpacing + root.trailingInset
+            implicitWidth: paramHeaderRow.implicitWidth + Design.Metrics.space8 + root.trailingInset
             implicitHeight: paramHeaderRow.implicitHeight
 
             // Inset with margins inside contentItem, so the header content does
@@ -133,15 +133,14 @@ ColumnLayout {
                 id: paramHeaderRow
 
                 anchors.fill: parent
-                anchors.leftMargin: Kirigami.Units.largeSpacing
+                anchors.leftMargin: Design.Metrics.space8
                 anchors.rightMargin: root.trailingInset
-                spacing: Kirigami.Units.smallSpacing
+                spacing: Design.Metrics.space4
 
-                Kirigami.Icon {
-                    source: "arrow-right"
-                    implicitWidth: Kirigami.Units.iconSizes.small
-                    implicitHeight: Kirigami.Units.iconSizes.small
-                    color: Kirigami.Theme.textColor
+                Design.Icon {
+                    name: "chevronRight"
+                    size: Design.Metrics.iconSmall
+                    color: Design.Theme.text
                     rotation: root.expanded ? 90 : 0
 
                     Behavior on rotation {
@@ -149,7 +148,7 @@ ColumnLayout {
                             // Direction-bound: profile reads root.expanded after the
                             // flip — true is the expand direction, false is collapse.
                             profile: root.expanded ? "widget.accordionExpand" : "widget.accordionCollapse"
-                            durationOverride: Kirigami.Units.longDuration
+                            durationOverride: Design.Motion.fade
                         }
                     }
                 }
@@ -166,18 +165,19 @@ ColumnLayout {
 
                 Rectangle {
                     Layout.alignment: Qt.AlignVCenter
-                    implicitWidth: countLabel.implicitWidth + Kirigami.Units.smallSpacing * 2
-                    implicitHeight: Kirigami.Units.gridUnit
+                    implicitWidth: countLabel.implicitWidth + Design.Metrics.space8
+                    implicitHeight: Design.Metrics.lineBody
                     radius: height / 2
-                    color: Qt.rgba(Kirigami.Theme.highlightColor.r, Kirigami.Theme.highlightColor.g, Kirigami.Theme.highlightColor.b, 0.2)
+                    color: Design.Theme.selected
 
                     QQC.Label {
                         id: countLabel
 
                         anchors.centerIn: parent
                         text: root.paramCount
-                        font: Kirigami.Theme.smallFont
-                        color: Kirigami.Theme.textColor
+                        font.family: Design.Metrics.fontUi
+                        font.pixelSize: Design.Metrics.textCaption
+                        color: Design.Theme.text
                     }
                 }
 
@@ -192,13 +192,13 @@ ColumnLayout {
                     visible: root.enableLocking && root.paramCount > 0
                     Layout.preferredWidth: root.actionButtonWidth
                     icon.name: root.allLocked ? "object-locked" : "object-unlocked"
-                    icon.width: Kirigami.Units.iconSizes.small
-                    icon.height: Kirigami.Units.iconSizes.small
+                    icon.width: Design.Metrics.iconSmall
+                    icon.height: Design.Metrics.iconSmall
                     opacity: root.allLocked ? 1 : 0.4
                     display: QQC.ToolButton.IconOnly
                     QQC.ToolTip.text: root.allLocked ? qsTr("Unlock all in %1", "@info:tooltip").arg(root.title) : qsTr("Lock all in %1", "@info:tooltip").arg(root.title)
                     QQC.ToolTip.visible: hovered
-                    QQC.ToolTip.delay: Kirigami.Units.toolTipDelay
+                    QQC.ToolTip.delay: 700
                     Accessible.name: root.allLocked ? qsTr("Unlock all in %1", "@action:button").arg(root.title) : qsTr("Lock all in %1", "@action:button").arg(root.title)
                     onClicked: root.groupLockToggled(!root.allLocked)
                 }
@@ -210,12 +210,12 @@ ColumnLayout {
                     Layout.preferredWidth: root.actionButtonWidth
                     enabled: !root.allLocked
                     icon.name: "roll"
-                    icon.width: Kirigami.Units.iconSizes.small
-                    icon.height: Kirigami.Units.iconSizes.small
+                    icon.width: Design.Metrics.iconSmall
+                    icon.height: Design.Metrics.iconSmall
                     display: QQC.ToolButton.IconOnly
                     QQC.ToolTip.text: qsTr("Randomize all in %1", "@info:tooltip").arg(root.title)
                     QQC.ToolTip.visible: hovered
-                    QQC.ToolTip.delay: Kirigami.Units.toolTipDelay
+                    QQC.ToolTip.delay: 700
                     Accessible.name: qsTr("Randomize all in %1", "@action:button").arg(root.title)
                     onClicked: root.groupRandomizeRequested()
                 }
@@ -223,8 +223,8 @@ ColumnLayout {
         }
 
         background: Rectangle {
-            color: headerDelegate.hovered ? Kirigami.Theme.hoverColor : "transparent"
-            radius: Kirigami.Units.smallSpacing
+            color: headerDelegate.hovered ? Design.Theme.hover : "transparent"
+            radius: Design.Metrics.space4
 
             Rectangle {
                 anchors.bottom: parent.bottom
@@ -233,10 +233,9 @@ ColumnLayout {
                 // Hairline divider: 1 device-independent px. Qt scales DIPs
                 // to physical pixels itself; multiplying by devicePixelRatio
                 // here would double-scale into a thicker, not crisper, line.
-                height: 1
-                color: Kirigami.ColorUtils.linearInterpolation(Kirigami.Theme.backgroundColor, Kirigami.Theme.textColor, Kirigami.Theme.frameContrast)
+                height: Design.Metrics.lineWidth
+                color: Design.Theme.line
                 visible: root.expanded
-                opacity: 0.5
             }
         }
     }
@@ -259,19 +258,18 @@ ColumnLayout {
         // A collapsed body takes no keyboard focus and no pointer input.
         enabled: root.expanded
         opacity: root.expanded ? 1 : 0
-        Kirigami.Theme.inherit: true
 
         Behavior on Layout.preferredHeight {
             PhosphorMotionAnimation {
                 profile: root.expanded ? "widget.accordionExpand" : "widget.accordionCollapse"
-                durationOverride: Kirigami.Units.longDuration
+                durationOverride: Design.Motion.fade
             }
         }
 
         Behavior on opacity {
             PhosphorMotionAnimation {
                 profile: root.expanded ? "widget.accordionExpand" : "widget.accordionCollapse"
-                durationOverride: Kirigami.Units.longDuration
+                durationOverride: Design.Motion.fade
             }
         }
 

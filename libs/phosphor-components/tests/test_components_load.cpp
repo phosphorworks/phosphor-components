@@ -1,19 +1,28 @@
 // SPDX-FileCopyrightText: 2026 Phosphor Works Team
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
-// Every component of Phosphor.Components loads and instantiates. In this
-// repository's tree org.phosphor.animation (phosphor-libs) is linked in, so
-// every load error fails. Only a configure of this library on its own, without
-// phosphor-libs, skips the components that import it.
+// Every component of Phosphor.Components loads and instantiates with no QML
+// warnings and no org.kde.kirigami imports. In this repository's tree
+// org.phosphor.animation (phosphor-libs) is linked in, so every load error
+// fails. Only a configure of this library on its own, without phosphor-libs,
+// skips the components that import it.
 
+#include <QColor>
+#include <QDir>
+#include <QFile>
 #include <QFileInfo>
 #include <QHash>
 #include <QQmlComponent>
 #include <QQmlEngine>
+#include <QQuickItem>
+#include <QRegularExpression>
 #include <QTest>
 #include <QtQml/QQmlExtensionPlugin>
 
+#include <memory>
+
 Q_IMPORT_QML_PLUGIN(Phosphor_ComponentsPlugin)
+Q_IMPORT_QML_PLUGIN(Phosphor_DesignPlugin)
 #ifdef PHOSPHOR_COMPONENTS_WITH_ANIMATION
 Q_IMPORT_QML_PLUGIN(org_phosphor_animationPlugin)
 #endif
@@ -37,6 +46,10 @@ private Q_SLOTS:
     void load()
     {
         QFETCH(QString, name);
+        // A QML warning names its file and line. A binding that reads a name
+        // that does not exist gives one.
+        QTest::failOnWarning(QRegularExpression(QStringLiteral("\\.qml:\\d+")));
+
         QQmlEngine engine;
         QQmlComponent component(&engine);
         // Components with required properties get what a host passes: real
@@ -49,11 +62,15 @@ private Q_SLOTS:
         static const QHash<QString, QString> requiredProperties{
             {QStringLiteral("AxisChevron"),
              QStringLiteral("direction: 0; arm: 6; thickness: 1; strokeColor: \"white\"")},
-            {QStringLiteral("CategoryMenuButton"), QStringLiteral("items: []")},
+            {QStringLiteral("CapabilityBadgeRow"),
+             QStringLiteral("layoutData: ({ supportsMemory: true, reflowsOnResize: true, "
+                            "supportsScriptState: true, supportsSingleWindow: true, reflowsOnFocus: true })")},
+            {QStringLiteral("CategoryMenuButton"), QStringLiteral("items: [{ id: \"a\", name: \"Alpha\" }]")},
             {QStringLiteral("ParameterRow"),
              QStringLiteral("paramData: ({ id: \"p\", name: \"P\", type: \"float\" }); currentValues: ({ p: 0.5 })")},
             {QStringLiteral("ParameterSection"), QStringLiteral("title: \"Colours\"")},
             {QStringLiteral("ParameterEditor"), kParameters},
+            {QStringLiteral("ShaderErrorBanner"), QStringLiteral("errorLog: \"compile error\"")},
             {QStringLiteral("ShaderParamsEditor"), kParameters},
             {QStringLiteral("ZonePreview"), QStringLiteral("zones: [") + kZone + QStringLiteral("]")},
             {QStringLiteral("LayoutCard"),
@@ -78,6 +95,85 @@ private Q_SLOTS:
         }
         std::unique_ptr<QObject> object(component.create());
         QVERIFY2(object, qPrintable(component.errorString()));
+        if (name == QLatin1String("ZoneColorDefaults")) {
+            auto* defaults = object->property("c").value<QObject*>();
+            QVERIFY2(defaults, "ZoneColorDefaults singleton did not load");
+            QVERIFY(defaults->property("activeZoneColor").value<QColor>().isValid());
+            QVERIFY(defaults->property("inactiveZoneColor").value<QColor>().isValid());
+            QVERIFY(defaults->property("zoneBorderColor").value<QColor>().isValid());
+            QVERIFY(defaults->property("previewActiveZoneColor").value<QColor>().isValid());
+            QVERIFY(defaults->property("previewInactiveZoneColor").value<QColor>().isValid());
+            QVERIFY(defaults->property("previewZoneBorderColor").value<QColor>().isValid());
+            QVERIFY(defaults->property("tabActiveColor").value<QColor>().isValid());
+            QVERIFY(defaults->property("tabInactiveBarColor").value<QColor>().isValid());
+            QVERIFY(defaults->property("tabUrgentColor").value<QColor>().isValid());
+        }
+    }
+
+    // LayoutCard accepts both a Phosphor.Design Icons name and a freedesktop
+    // theme icon name for placeholderIcon without QML warnings, dispatching
+    // each to its corresponding renderer.
+    void layoutCardPlaceholderIcon_data()
+    {
+        QTest::addColumn<QString>("iconName");
+        QTest::addColumn<bool>("expectDesignIcon");
+        QTest::newRow("design-icon") << QStringLiteral("zones") << true;
+        QTest::newRow("freedesktop-icon") << QStringLiteral("edit-none") << false;
+    }
+
+    void layoutCardPlaceholderIcon()
+    {
+        QFETCH(QString, iconName);
+        QFETCH(bool, expectDesignIcon);
+        QTest::failOnWarning(QRegularExpression(QStringLiteral("\\.qml:\\d+")));
+
+        QQmlEngine engine;
+        QQmlComponent component(&engine);
+        const QString source = QStringLiteral(
+                                   "import QtQuick\nimport Phosphor.Components\n"
+                                   "LayoutCard { previewWidth: 160; previewHeight: 90; "
+                                   "placeholderIcon: \"%1\"; layoutData: ({ displayName: \"None\", zones: [] }) }\n")
+                                   .arg(iconName);
+        component.setData(source.toUtf8(), QUrl(QStringLiteral("placeholder.qml")));
+#ifndef PHOSPHOR_COMPONENTS_WITH_ANIMATION
+        if (component.isError() && component.errorString().contains(QLatin1String("org.phosphor.animation"))
+            && !animationAvailable(engine)) {
+            QSKIP("needs org.phosphor.animation (phosphor-libs), which this build does not have");
+        }
+#endif
+        QVERIFY2(!component.isError(), qPrintable(component.errorString()));
+        std::unique_ptr<QObject> object(component.create());
+        QVERIFY2(object, qPrintable(component.errorString()));
+
+        auto* designIcon = object->findChild<QQuickItem*>(QStringLiteral("placeholderDesignIcon"));
+        auto* themeIcon = object->findChild<QQuickItem*>(QStringLiteral("placeholderThemeIcon"));
+        QVERIFY2(designIcon, "placeholderDesignIcon child not found");
+        QVERIFY2(themeIcon, "placeholderThemeIcon child not found");
+        QCOMPARE(designIcon->property("visible").toBool(), expectDesignIcon);
+        QCOMPARE(themeIcon->property("visible").toBool(), !expectDesignIcon);
+        if (expectDesignIcon) {
+            QCOMPARE(designIcon->property("name").toString(), iconName);
+            QCOMPARE(themeIcon->property("name").toString(), QString());
+        } else {
+            QCOMPARE(themeIcon->property("name").toString(), iconName);
+        }
+    }
+
+    // No QML file in Phosphor.Components imports org.kde.kirigami.
+    void noKirigamiImports()
+    {
+        const QDir sourceDir(QString::fromUtf8(PHOSPHOR_COMPONENTS_SOURCE_DIR));
+        const QStringList files = QString::fromUtf8(PHOSPHOR_COMPONENTS_QML_FILES).split(QLatin1Char('|'));
+        QVERIFY(files.size() > 1);
+        for (const QString& relPath : files) {
+            QFile file(sourceDir.filePath(relPath));
+            QVERIFY2(file.open(QIODevice::ReadOnly | QIODevice::Text), qPrintable(file.fileName()));
+            const QString content = QString::fromUtf8(file.readAll());
+            QVERIFY2(!content.contains(QLatin1String("org.kde.kirigami"), Qt::CaseInsensitive),
+                     qPrintable(relPath + QStringLiteral(" still imports org.kde.kirigami")));
+            QVERIFY2(!content.contains(QLatin1String("Kirigami.")),
+                     qPrintable(relPath + QStringLiteral(" still references Kirigami")));
+        }
     }
 
     // A mark of true says "Changed here". A string mark is the text the row says

@@ -47,6 +47,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
 
 ### Changed
 
+- **Breaking:** `Phosphor.Components` uses `Phosphor.Design` (`Theme`, `Metrics`, `Motion`, `Icon` and `Icons`) and no
+  longer imports `org.kde.kirigami`. `PhosphorComponentsQml` links `PhosphorDesign::PhosphorDesignQml`, and a host that
+  links `PhosphorComponentsQmlplugin` must also link `PhosphorDesignQmlplugin` and call
+  `Q_IMPORT_QML_PLUGIN(Phosphor_DesignPlugin)`. KF6 Kirigami is no longer a build or runtime dependency.
 - `Theme.focus` shows keyboard focus: `FocusRing`, the cursor of the arrow keys, the cursor of the terminal, the text
   cursor of a field and the edge of a text field that has active focus. `WindowFrame` and `LayoutPreview` show the
   focused window in the text role, because it is a state of the window. `WindowThumb` keeps its hover border with

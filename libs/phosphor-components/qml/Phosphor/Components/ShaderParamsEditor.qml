@@ -5,7 +5,7 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Dialogs
 import QtQuick.Layouts
-import org.kde.kirigami as Kirigami
+import Phosphor.Design as Design
 
 /**
  * @brief Shader parameter editor bundled with its color-picker dialog
@@ -79,7 +79,7 @@ ColumnLayout {
     /// ownership stays at page level). No-op for packs without image params.
     signal requestImagePicker(string paramId)
 
-    spacing: Kirigami.Units.smallSpacing
+    spacing: Design.Metrics.space4
 
     ParameterEditor {
         id: editor

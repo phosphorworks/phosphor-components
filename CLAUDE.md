@@ -28,7 +28,7 @@ phosphor-libs.
 | --- | --- |
 | `Phosphor.Design` | The tokens (`Theme`, `Metrics`, `Motion`, `Icons`), the motion types and the components of the design language |
 | `Phosphor.Style` | A Qt Quick Controls style on `Phosphor.Design`. An app calls `QQuickStyle::setStyle("Phosphor.Style")` to use it |
-| `Phosphor.Components` | The components that came from an app: layout cards and zone previews, badges, popup frames and the shader parameter editor. They use Kirigami |
+| `Phosphor.Components` | The components that came from an app: layout cards and zone previews, badges, popup frames and the shader parameter editor. They use `Phosphor.Design` |
 
 The storybook of these modules is the design-language repository. It shows each component in each state. Downstream
 apps and shell libraries use `Phosphor.Design` and `Phosphor.Style`.
@@ -55,7 +55,7 @@ apps and shell libraries use `Phosphor.Design` and `Phosphor.Style`.
 | Target | What it is |
 | --- | --- |
 | `PhosphorComponentsQml` (alias `PhosphorComponents::PhosphorComponentsQml`) | The STATIC module, URI `Phosphor.Components`, version 1.0 |
-| `PhosphorComponentsQmlplugin` | Its generated static plugin. A host links it and calls `Q_IMPORT_QML_PLUGIN(Phosphor_ComponentsPlugin)` |
+| `PhosphorComponentsQmlplugin` | Its generated static plugin. A host links it together with `PhosphorDesignQmlplugin` and calls `Q_IMPORT_QML_PLUGIN(Phosphor_ComponentsPlugin)` and `Q_IMPORT_QML_PLUGIN(Phosphor_DesignPlugin)` |
 | `PhosphorComponentsQmlShared` and `PhosphorComponentsQmlSharedplugin` | The same module as a plugin that a program loads from an import directory, built when `PHOSPHOR_COMPONENTS_QML_INSTALL` is ON (the default). phosphor-libs' `phosphor_install_qml_module()` installs it to `${KDE_INSTALL_QMLDIR}/Phosphor/Components`, or into the import directory of an app that embeds the libraries and names the module |
 | `PhosphorDesignQml` (alias `PhosphorDesign::PhosphorDesignQml`) and `PhosphorDesignQmlplugin` | The STATIC module `Phosphor.Design` and its plugin, installed and exported as `PhosphorDesignConfig.cmake`. A host calls `Q_IMPORT_QML_PLUGIN(Phosphor_DesignPlugin)` |
 | `PhosphorStyleQml` (alias `PhosphorStyle::PhosphorStyleQml`) and `PhosphorStyleQmlplugin` | The STATIC module `Phosphor.Style` and its plugin (`Phosphor_StylePlugin`), installed and exported as `PhosphorStyleConfig.cmake`. It links `PhosphorDesignQml`. A host also links `PhosphorDesignQmlplugin` |
@@ -97,10 +97,10 @@ repository (`cpp-ci.yml`): the `dev` preset on Arch and on Fedora 44, with `QT_Q
 
 ### Layers
 
-- phosphor-libs is the only suite dependency. The files of `Phosphor.Components` import `org.phosphor.animation` at
-  run time, and `Phosphor.Design` links `PhosphorIpc` for `DesktopAppearance`. The other modules link Qt Qml and
-  Quick only. `Phosphor.Components` also imports QtQuick.Controls, QtQuick.Layouts, QtQuick.Dialogs and
-  `org.kde.kirigami`, which the host engine resolves.
+- phosphor-libs is the only suite dependency. The files of `Phosphor.Components` import `Phosphor.Design` and
+  `org.phosphor.animation` at run time, and `Phosphor.Design` links `PhosphorIpc` for `DesktopAppearance`.
+  `Phosphor.Components` links `PhosphorDesign::PhosphorDesignQml` and also imports QtQuick.Controls, QtQuick.Layouts and
+  QtQuick.Dialogs, which the host engine resolves.
 - **The QML files of `Phosphor.Design` and `Phosphor.Style` use only Qt.** A file there imports `QtQuick`,
   `QtQuick.Templates`, `QtQuick.Shapes`, `QtQuick.Effects`, `QtQuick.Controls.impl` and these two modules. It does not
   import a phosphor library, Kirigami or a KDE Framework. Thus the storybook can load the two modules with only Qt.
@@ -141,8 +141,7 @@ from an app is a relicense (see the conventions).
   `cmake --build build --target phosphor-components-update-ts` and commit the `.ts` files. `-no-obsolete` drops a
   string that left the QML from every catalog.
 - The English catalog is compiled too, for the plural forms of strings that take a count.
-- In `Phosphor.Components`, colors and spacing come from `Kirigami.Theme` and `Kirigami.Units` for now. The tokens
-  of `Phosphor.Design` will replace them.
+- In `Phosphor.Components`, colors, spacing, typography, icons and motion come from `Phosphor.Design`.
 - For `Phosphor.Design` and `Phosphor.Style` QML rules (`qmldir` lists, `_` private APIs, `Accessible.name`,
   `FocusRing` and the `icon` property rule), see `.claude/rules/design-language.md`.
 
@@ -153,7 +152,7 @@ from an app is a relicense (see the conventions).
 - An app pins one commit in its `cmake/<Project>Dependencies.cmake` and repeats it in its Nix recipe. The app adds
   this tree with CPM after phosphor-libs. A program of the app links the static module. A program that loads plugins
   links no QML module: it loads the shared module from the app's import directory, where
-  `phosphor_install_embedded(FOR <program> QML_MODULES Phosphor.Components)` installs it.
+  `phosphor_install_embedded(FOR <program> QML_MODULES Phosphor.Components Phosphor.Design)` installs it.
 - Build an app against a local checkout with `-DCPM_phosphor-components_SOURCE=<dir>`, or use the workspace
   superbuild (the preset of the app in `../workspace`), which sets that for every library.
 - After a change merges here, move the app's pin: VERSION, URL, FILE and SHA256 together, in both files.
