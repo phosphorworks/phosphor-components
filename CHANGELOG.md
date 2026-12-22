@@ -95,6 +95,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
 
 ### Fixed
 
+- `Theme`: a light app without a palette shows the danger, the success and the warning with 4.5:1 on the surface and
+  the card. They are darker tones of the brand hues: the light scheme has a `danger` of `#D80941`, and its `green` and
+  `amber` are `#027C56` and `#B15103`. The light `rose` stays the color of the brand palette. Before, the success had
+  3.60:1 and the danger 4.49:1 on the surface.
 - The components show the text of a caller as plain text, so a name with "<" or "&", such as a folder name, shows as it
   is. Before, a text that looked like HTML showed as rich text. This applies to the labels, titles, rows and captions
   of `Phosphor.Design`, to the controls of `Phosphor.Style` and to the names, descriptions and error log of

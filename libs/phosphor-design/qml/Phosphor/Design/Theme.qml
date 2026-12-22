@@ -101,7 +101,9 @@ QtObject {
 
     // ── The two schemes ─────────────────────────────────────────────────────
     // In the light scheme each brand color is darker. White ink on an accent fill then has a
-    // contrast of 4.5 to 1 or more. A color with alpha has the format #AARRGGBB.
+    // contrast of 4.5 to 1 or more. The status colors are text: the light green and amber, and
+    // the light danger (a darker tone of rose), keep 4.5 to 1 on the surface and the card. A
+    // color with alpha has the format #AARRGGBB.
     readonly property var palettes: ({
             "dark": {
                 "cyan": "#22D3EE",
@@ -128,8 +130,9 @@ QtObject {
                 "blue": "#2563EB",
                 "purple": "#9333EA",
                 "rose": "#E11D48",
-                "green": "#059669",
-                "amber": "#B45309",
+                "danger": "#D80941",
+                "green": "#027C56",
+                "amber": "#B15103",
                 "desktop": "#DDE4EF",
                 "sidebar": "#EEF2F8",
                 "surface": "#F8FAFC",
@@ -257,7 +260,8 @@ QtObject {
         if (own !== undefined)
             return own;
         const accentNow = accent;
-        const red = _palette.danger ?? (_themed ? _palette.error ?? rose : rose);
+        const brandRed = _now.danger ?? rose;
+        const red = _palette.danger ?? (_themed ? _palette.error ?? brandRed : brandRed);
         const apart = c => _minContrast(c, _focusGrounds) >= 3.0 && difference(c, accentNow) >= focusDistance && difference(c, red) >= focusDistance;
         const start = _focusStop >= 0 && _focusStop < 4 ? spectrum[_focusStop] : _themed ? _palette.secondary ?? accentNow : _system ? _sysFocus : cyan;
         return _shiftUntil(start, text, apart, _focusGrounds, 3.0);
@@ -290,7 +294,7 @@ QtObject {
     // tone of the candidate farthest from the accent and the focus moves the smallest step that
     // passes.
     readonly property real statusDistance: 0.08
-    readonly property color danger: _status("danger", _palette.error, rose) // errors, destructive actions, unread
+    readonly property color danger: _status("danger", _palette.error, _now.danger ?? rose) // errors, destructive actions, unread
     readonly property color success: _status("success", undefined, green) // a result that went well, and nothing else
     readonly property color warning: _status("warning", undefined, amber) // a state that needs a look: caps lock, low battery
 

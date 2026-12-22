@@ -311,7 +311,18 @@ private Q_SLOTS:
         QCOMPARE(s.value("isDark").toBool(), false);
         QCOMPARE(s.value("surface").value<QColor>(), QColor(QStringLiteral("#F8FAFC")));
         QCOMPARE(s.value("card").value<QColor>(), QColor(QStringLiteral("#FFFFFF")));
-        QCOMPARE(s.value("danger").value<QColor>(), QColor(QStringLiteral("#E11D48")));
+        QCOMPARE(s.value("danger").value<QColor>(), QColor(QStringLiteral("#D80941")));
+        // The light brand status colors are text: they keep 4.5:1 on the surface and the card.
+        for (const char* status : {"danger", "success", "warning"}) {
+            const QColor color = s.value(status).value<QColor>();
+            for (const char* ground : {"surface", "card"}) {
+                const double ratio = contrast(color, s.value(ground).value<QColor>());
+                QVERIFY2(ratio >= 4.5,
+                         qPrintable(QStringLiteral("%1 on %2: %3")
+                                        .arg(QLatin1String(status), QLatin1String(ground))
+                                        .arg(ratio, 0, 'f', 2)));
+            }
+        }
     }
 
     void systemSchemeFollowsDarkPalette()
@@ -449,9 +460,9 @@ private Q_SLOTS:
         QCOMPARE(s.value("text").value<QColor>(), QColor(QStringLiteral("#232629")));
         QCOMPARE(s.value("ink").value<QColor>(), QColor(QStringLiteral("#FFFFFF")));
         // Status colors and modal shade keep the light scheme defaults.
-        QCOMPARE(s.value("danger").value<QColor>(), QColor(QStringLiteral("#E11D48")));
-        QCOMPARE(s.value("success").value<QColor>(), QColor(QStringLiteral("#059669")));
-        QCOMPARE(s.value("warning").value<QColor>(), QColor(QStringLiteral("#B45309")));
+        QCOMPARE(s.value("danger").value<QColor>(), QColor(QStringLiteral("#D80941")));
+        QCOMPARE(s.value("success").value<QColor>(), QColor(QStringLiteral("#027C56")));
+        QCOMPARE(s.value("warning").value<QColor>(), QColor(QStringLiteral("#B15103")));
         QCOMPARE(s.value("shade").value<QColor>(), QColor(QStringLiteral("#330B1730")));
 
         QVERIFY(s.value("textOnSurface").toDouble() >= 4.5);
@@ -869,9 +880,9 @@ private Q_SLOTS:
         {
             const char* role;
             double brandHue;
-        } statuses[] = {{"danger", hue(QColor(dark ? QStringLiteral("#F43F5E") : QStringLiteral("#E11D48")))},
-                        {"success", hue(QColor(dark ? QStringLiteral("#34D399") : QStringLiteral("#059669")))},
-                        {"warning", hue(QColor(dark ? QStringLiteral("#FBBF24") : QStringLiteral("#B45309")))}};
+        } statuses[] = {{"danger", hue(QColor(dark ? QStringLiteral("#F43F5E") : QStringLiteral("#D80941")))},
+                        {"success", hue(QColor(dark ? QStringLiteral("#34D399") : QStringLiteral("#027C56")))},
+                        {"warning", hue(QColor(dark ? QStringLiteral("#FBBF24") : QStringLiteral("#B15103")))}};
         for (const auto& status : statuses) {
             const QColor value = c(status.role);
             QVERIFY2(contrast(value, c("surface")) >= 4.5, status.role);
