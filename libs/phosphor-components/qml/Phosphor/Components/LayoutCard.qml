@@ -40,7 +40,7 @@ Item {
     property int edgeGap: 2
     property int minZoneSize: 10
     property real activeOpacity: 0.5
-    property real inactiveOpacity: 0.3
+    property real inactiveOpacity: 1
     property bool showZoneNumbers: true
     property string zoneNumberDisplay: "all"
     property bool producesOverlappingZones: false

@@ -86,12 +86,13 @@ QtObject {
     // back to the theme defaults (or go stale), without crashing.
     property QtObject settingsSource: null
 
-    // Settings-embedded preview defaults (effective settings colors,
-    // falling back to Phosphor.Design theme roles). Fills are opaque; the border
-    // deliberately carries the pipeline's alpha to match the live overlay.
+    // Settings-embedded preview defaults. A zone in a picture is a solid tile
+    // in the color of the user. Without one, it has the tile and the line of
+    // LayoutPreview: an empty inactiveColorRaw or borderColorRaw of the
+    // settings source means that the user saved no color.
     readonly property color previewActiveZoneColor: root._opaque(root.settingsSource ? root.settingsSource.highlightColor : Design.Theme.accent)
-    readonly property color previewInactiveZoneColor: root._opaque(root.settingsSource ? root.settingsSource.inactiveColor : Design.Theme.track)
-    readonly property color previewZoneBorderColor: root.settingsSource ? root.settingsSource.borderColor : Design.Theme.line
+    readonly property color previewInactiveZoneColor: root._opaque(root.settingsSource && root.settingsSource.inactiveColorRaw !== "" ? root.settingsSource.inactiveColor : Design.Theme.field)
+    readonly property color previewZoneBorderColor: root.settingsSource && root.settingsSource.borderColorRaw !== "" ? root.settingsSource.borderColor : Design.Theme.line
 
     // Scroll tab-indicator theme fallbacks — what an EMPTY tab color key
     // resolves to, as the settings page's swatch previews (ScrollingTabsPage)

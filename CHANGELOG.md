@@ -53,6 +53,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
 
 ### Changed
 
+- `ZonePreview` draws the edge of a selected zone in `highlightColor`, and the corners of its zones have the radius of
+  the windows in `LayoutPreview`.
+- A zone in a picture of a layout is a solid tile: `inactiveOpacity` is 1 by default in `ZonePreview`, `LayoutCard` and
+  `LayoutThumbnail`. `ZoneColorDefaults` gives the zones the tile and the line of `LayoutPreview` when
+  `inactiveColorRaw` and `borderColorRaw` of its settings source are empty.
 - **Breaking:** `Phosphor.Components` uses `Phosphor.Design` (`Theme`, `Metrics`, `Motion`, `Icon` and `Icons`) and no
   longer imports `org.kde.kirigami`. `PhosphorComponentsQml` links `PhosphorDesign::PhosphorDesignQml`, and a host that
   links `PhosphorComponentsQmlplugin` must also link `PhosphorDesignQmlplugin` and call
@@ -104,6 +109,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
 ### Fixed
 
 - `Spinner` does not turn and an indeterminate `ProgressBar` does not move when `Motion.reduced` is true.
+- `Osd` reads the width of its text from the text alone. Before, a text that came later caused a binding loop.
 - `Theme`: a light app without a palette shows the danger, the success and the warning with 4.5:1 on the surface and
   the card. They are darker tones of the brand hues: the light scheme has a `danger` of `#D80941`, and its `green` and
   `amber` are `#027C56` and `#B15103`. The light `rose` stays the color of the brand palette. Before, the success had

@@ -56,7 +56,7 @@ Item {
     property bool fontStrikeout: false
     /// Color and opacity overrides (default to ZoneColorDefaults / Design.Theme).
     property real activeOpacity: (ZoneColorDefaults.settingsSource && ZoneColorDefaults.settingsSource.activeOpacity !== undefined) ? ZoneColorDefaults.settingsSource.activeOpacity : 0.5
-    property real inactiveOpacity: (ZoneColorDefaults.settingsSource && ZoneColorDefaults.settingsSource.inactiveOpacity !== undefined) ? ZoneColorDefaults.settingsSource.inactiveOpacity : 0.3
+    property real inactiveOpacity: 1
     property color highlightColor: (ZoneColorDefaults.settingsSource && ZoneColorDefaults.settingsSource.highlightColor !== undefined) ? ZoneColorDefaults.settingsSource.highlightColor : Design.Theme.accent
     property color zoneHighlightColor: ZoneColorDefaults.previewActiveZoneColor
     property color zoneInactiveColor: ZoneColorDefaults.previewInactiveZoneColor
