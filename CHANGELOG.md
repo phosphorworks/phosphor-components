@@ -12,6 +12,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
 
 ### Added
 
+- `ListRow`, `PanelHeader` and `InlineMessage` have a `font`, so an app can scale their text as it scales the text of
+  a `PushButton`.
 - `Scrim`: a translucent overlay backdrop that uses `Theme.shade`. It blocks pointer, hover and wheel input behind an
   overlay, follows `Motion.reduced` and emits `dismissed` on click or Escape.
 - `ContextMenu`: an in-scene context menu positioned inside container bounds with automatic horizontal and vertical
@@ -99,6 +101,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
 
 ### Fixed
 
+- `Spinner` does not turn and an indeterminate `ProgressBar` does not move when `Motion.reduced` is true.
 - `Theme`: a light app without a palette shows the danger, the success and the warning with 4.5:1 on the surface and
   the card. They are darker tones of the brand hues: the light scheme has a `danger` of `#D80941`, and its `green` and
   `amber` are `#027C56` and `#B15103`. The light `rose` stays the color of the brand palette. Before, the success had

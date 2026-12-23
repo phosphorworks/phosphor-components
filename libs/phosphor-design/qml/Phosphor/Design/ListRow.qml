@@ -21,6 +21,7 @@ Column {
     property bool selected: false
     property bool busy: false
     property bool highlighted: false // the keyboard's current row in a launcher
+    property alias font: label.font // of the text; the size of the value follows it
     default property alias extra: extraSlot.data
 
     signal clicked
@@ -52,6 +53,8 @@ Column {
             }
 
             Text {
+                id: label
+
                 anchors.left: glyph.visible ? glyph.right : parent.left
                 anchors.leftMargin: glyph.visible ? 12 : 10
                 anchors.right: trailing.left
@@ -85,7 +88,7 @@ Column {
                     textFormat: Text.PlainText
                     color: Theme.muted
                     font.family: Metrics.fontMono
-                    font.pixelSize: Metrics.textLabel
+                    font.pixelSize: Math.round(Metrics.textLabel * label.font.pixelSize / Metrics.textRow)
                 }
 
                 Icon {

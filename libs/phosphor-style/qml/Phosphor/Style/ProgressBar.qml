@@ -36,7 +36,7 @@ T.ProgressBar {
 
             SequentialAnimation on x {
                 loops: Animation.Infinite
-                running: control.indeterminate && control.visible
+                running: control.indeterminate && control.visible && !Motion.reduced
 
                 NumberAnimation {
                     from: 0

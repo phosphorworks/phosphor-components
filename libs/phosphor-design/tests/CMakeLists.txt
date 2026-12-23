@@ -32,6 +32,7 @@ foreach(_test
     test_tabs
     test_task_row
     test_theme
+    test_user_settings
     test_window_state
 )
     phosphorcomponents_add_test(${_test} PhosphorDesignQml PhosphorDesignQmlplugin Qt6::QuickTest)
