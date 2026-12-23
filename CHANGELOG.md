@@ -55,6 +55,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
 
 - `ZonePreview` draws the edge of a selected zone in `highlightColor`, and the corners of its zones have the radius of
   the windows in `LayoutPreview`.
+- `ZonePreview` gives the zone numbers the sizes of `LayoutPreview`, from 11 to 22 px, times `fontSizeScale`. Before, a
+  number was 40 % of its zone.
 - A zone in a picture of a layout is a solid tile: `inactiveOpacity` is 1 by default in `ZonePreview`, `LayoutCard` and
   `LayoutThumbnail`. `ZoneColorDefaults` gives the zones the tile and the line of `LayoutPreview` when
   `inactiveColorRaw` and `borderColorRaw` of its settings source are empty.
