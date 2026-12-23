@@ -10,7 +10,7 @@ import QtQuick.Shapes
 // A panel is not a popup next to the bar. Set `source` to the control that opens the panel, and set
 // `open` to true. The shell body then opens a drawer below that control and connects it to the bar
 // with a fillet. If `source` or the content size changes while the drawer is open, the same drawer
-// moves and changes size. It does not close.
+// moves and changes size. It does not close. When the source itself moves, call `follow()`.
 //
 //   ShellBody {
 //       anchors.fill: parent
@@ -66,6 +66,13 @@ Item {
         glowFade.stop();
         energy = Math.max(energy, amount);
         glowFade.start();
+    }
+
+    // Moves an open drawer to its source again. No property tells that an item above the source
+    // moved.
+    function follow() {
+        if (open)
+            _sync();
     }
 
     function _sync() {
