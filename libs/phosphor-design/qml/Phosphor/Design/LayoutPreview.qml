@@ -8,7 +8,8 @@ import QtQuick
 // the overview and in a list of layouts.
 //
 // Each window is an object with `x`, `y`, `w` and `h` from 0 to 1. `focused` and `icon` are
-// optional. Below 60 units of width, the picture shows no icons.
+// optional. Below 60 units of width, the picture shows no icons, and a window with `floating` has
+// an edge in the color of the surface around it, so that it stands out from the window below it.
 //
 // The picture also shows the zones of a layout. A zone has a `label`, which is its number, and
 // `selected` gives it the accent color: the zone that gets the window. `axis` is "horizontal" or
@@ -47,6 +48,16 @@ Item {
             color: selected ? Theme.tint(Theme.accent, root.width < 60 ? 1 : 0.32) : root.width < 60 && focused ? Theme.text : root.windowColor
             border.width: root.width < 60 ? 0 : focused ? Metrics.focusWidth : Metrics.lineWidth
             border.color: focused || selected ? Theme.accent : Theme.line
+
+            Rectangle {
+                objectName: "floatingEdge"
+                anchors.fill: parent
+                anchors.margins: -Metrics.lineWidth
+                z: -1
+                visible: root.width < 60 && parent.modelData.floating === true
+                radius: parent.radius + Metrics.lineWidth
+                color: Theme.surface
+            }
 
             Behavior on color {
                 Tint {}

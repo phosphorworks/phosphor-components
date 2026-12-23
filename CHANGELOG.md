@@ -52,6 +52,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
   catalog translations.
 - `WorkspaceStrip`: `urgent` marks the workspaces with a window that needs attention, `labels` gives each dot its
   accessible name, `first` shows a part of the workspaces, and `hovered` and `itemAt()` place a tooltip.
+- `LayoutPreview`: a window with `floating` has an edge in a small picture, so that it stands out from the window below
+  it.
 
 ### Changed
 
@@ -116,6 +118,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
 
 - `Spinner` does not turn and an indeterminate `ProgressBar` does not move when `Motion.reduced` is true.
 - `Osd` reads the width of its text from the text alone. Before, a text that came later caused a binding loop.
+- `WorkspaceStrip` shows the mark of the current workspace when an asynchronous loader makes the strip. The mark stayed
+  hidden, because the strip looked for the dot before it existed.
 - `Theme`: a light app without a palette shows the danger, the success and the warning with 4.5:1 on the surface and
   the card. They are darker tones of the brand hues: the light scheme has a `danger` of `#D80941`, and its `green` and
   `amber` are `#027C56` and `#B15103`. The light `rose` stays the color of the brand palette. Before, the success had
