@@ -36,6 +36,7 @@ foreach(_test
     test_tabs
     test_task_row
     test_theme
+    test_trigger_list
     test_user_settings
     test_window_state
     test_shell_body

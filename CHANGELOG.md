@@ -71,6 +71,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
 
 ### Changed
 
+- The sliders in a `SettingGroup` keep the room of the widest value, so the tracks of rows of one kind have the same two
+  ends. A slider with no group keeps its own room.
+- `TriggerList` shows its triggers and the add button on one line. A list that is wider than `maximumWidth` continues
+  on the next line, and in a `SettingRow` this limit follows the width of the row. Before, each trigger and the add
+  button had a line of their own.
 - `ReleaseNotes` parses multi-issue suffixes such as `(#137, #143)` and renders each issue as an accessible link. It
   adds a vertical scrollbar, issue search, and narrow-width wrapping.
 - The label of a `Tile` wraps to a second line, and the title of a `PanelHeader` goes down to the size of the body,
