@@ -22,5 +22,7 @@ qt6-tools
 # Qt declares QVulkanInstance only when the Vulkan headers are present, and
 # phosphor-libs' phosphor-surfaces uses it wherever Qt was built with Vulkan.
 vulkan-headers
+# phosphor-audio captures desktop audio through PipeWire.
+libpipewire
 # The offscreen tests' runtime.
 mesa
