@@ -5,7 +5,8 @@ import QtQuick
 import QtQuick.Templates as T
 
 // The slider of the shell. It has a thick track, and its fill is the handle. The icon is inside the
-// fill. `label` gives the name of the item when a row of sliders needs names.
+// fill. `label` gives the name of the item when a row of sliders needs names. It has the ink color on
+// the fill and the text color on the track, so that it is readable at each value.
 T.Slider {
     id: control
 
@@ -16,6 +17,20 @@ T.Slider {
     readonly property real _least: 46
     readonly property real _fill: _least + visualPosition * (width - _least)
 
+    component Label: Text {
+        x: control._least
+        width: Math.max(0, control.width - x - Metrics.space12)
+        height: control.height
+        verticalAlignment: Text.AlignVCenter
+        visible: control.label !== ""
+        text: control.label
+        textFormat: Text.PlainText
+        elide: Text.ElideRight
+        font.family: Metrics.fontUi
+        font.pixelSize: Metrics.textBody
+        font.weight: Metrics.weightStrong
+    }
+
     implicitWidth: 220
     implicitHeight: 38
 
@@ -25,39 +40,34 @@ T.Slider {
         radius: Metrics.radiusCard
         color: Theme.track
 
+        // The part of the label that the fill does not cover.
+        Label {
+            color: Theme.text
+        }
+
         Rectangle {
             width: control._fill
             height: parent.height
             radius: parent.radius
             color: Theme.accent
+            clip: true
 
             Behavior on width {
                 enabled: !control.pressed
 
                 FlowSpring {}
             }
-        }
 
-        Icon {
-            id: glyph
+            Icon {
+                x: Metrics.space12
+                anchors.verticalCenter: parent.verticalCenter
+                name: control.iconName
+                color: Theme.ink
+            }
 
-            x: Metrics.space12
-            anchors.verticalCenter: parent.verticalCenter
-            name: control.iconName
-            color: Theme.ink
-        }
-
-        Text {
-            anchors.left: glyph.right
-            anchors.leftMargin: Metrics.space10
-            anchors.verticalCenter: parent.verticalCenter
-            visible: control.label !== ""
-            text: control.label
-            textFormat: Text.PlainText
-            color: Theme.ink
-            font.family: Metrics.fontUi
-            font.pixelSize: Metrics.textBody
-            font.weight: Metrics.weightStrong
+            Label {
+                color: Theme.ink
+            }
         }
 
         FocusRing {

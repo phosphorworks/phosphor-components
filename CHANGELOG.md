@@ -128,6 +128,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
   When no candidate of a status color is `Theme.statusDistance` from the accent and the focus, the tone of the
   candidate farthest from them moves until it is.
 - With a matugen palette, a card was darker than its window, and in the light mode each ground was in the wrong order.
+- `BigSlider`: the label is readable at a low value. It had the ink color of the fill on the track too. A label that is
+  too long ends with an ellipsis.
 
 ## [0.3.0] - 2026-12-19
 
