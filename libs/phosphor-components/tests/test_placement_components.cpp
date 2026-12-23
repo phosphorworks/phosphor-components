@@ -161,6 +161,58 @@ Window {
         QTRY_COMPARE(edge(zones[1]), QColor(0x33, 0x66, 0x99));
     }
 
+    // The numbers have the sizes of LayoutPreview, also in a small and in a large zone.
+    void zoneNumbersHaveTheSizesOfTheDesign()
+    {
+        QmlScene s;
+        QVERIFY(s.load(R"QML(
+import QtQuick
+import Phosphor.Components
+
+Window {
+    width: 400
+    height: 200
+
+    ZonePreview {
+        objectName: "preview"
+        width: 400
+        height: 200
+        zonePadding: 0
+        edgeGap: 0
+        zones: [
+            { relativeGeometry: { x: 0, y: 0, width: 0.5, height: 1 }, zoneNumber: 1 },
+            { relativeGeometry: { x: 0.5, y: 0, width: 0.125, height: 1 }, zoneNumber: 2 },
+            { relativeGeometry: { x: 0.625, y: 0, width: 0.05, height: 1 }, zoneNumber: 3 }
+        ]
+    }
+}
+)QML"));
+        s.settle();
+        const auto sizesNow = [&s]() {
+            QHash<QString, int> sizes;
+            for (QQuickItem* item : QmlScene::descendants(s.item(QStringLiteral("preview")))) {
+                const QQuickItem* const zone = item->parentItem();
+                if (zone && zone->objectName() == QLatin1String("zonePreviewZone")
+                    && item->property("text").isValid()) {
+                    sizes.insert(item->property("text").toString(),
+                                 QQmlProperty(item, QStringLiteral("font.pixelSize")).read().toInt());
+                }
+            }
+            return sizes;
+        };
+        QHash<QString, int> sizes = sizesNow();
+        QCOMPARE(sizes.value(QStringLiteral("1")), 22);
+        QCOMPARE(sizes.value(QStringLiteral("2")), 18);
+        QCOMPARE(sizes.value(QStringLiteral("3")), 11);
+
+        // The scale of the user makes them larger, and a digit stays inside its zone.
+        s.item(QStringLiteral("preview"))->setProperty("fontSizeScale", 3.0);
+        sizes = sizesNow();
+        QCOMPARE(sizes.value(QStringLiteral("1")), 66);
+        QCOMPARE(sizes.value(QStringLiteral("2")), 30);
+        QCOMPARE(sizes.value(QStringLiteral("3")), 12);
+    }
+
     void layoutPickerSelectionFilteringKeyboardAndEmpty()
     {
         QmlScene s;
