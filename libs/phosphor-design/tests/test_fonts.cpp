@@ -147,6 +147,10 @@ private Q_SLOTS:
         const QString drawn = QFontInfo(QFont(QStringLiteral("monospace"))).family();
         QCOMPARE(PhosphorDesign::strongFontWeight(QStringLiteral("monospace")),
                  PhosphorDesign::strongFontWeight(drawn));
+        // An alias of a font with a 600: the name alone has no styles, and gives 700.
+        QFont::insertSubstitution(QStringLiteral("Phosphor Test Alias"), QStringLiteral("JetBrains Mono"));
+        QCOMPARE(PhosphorDesign::strongFontWeight(QStringLiteral("Phosphor Test Alias")), 600);
+        QFont::removeSubstitutions(QStringLiteral("Phosphor Test Alias"));
     }
 
     void metricsUsesTheBundledFonts()
@@ -229,6 +233,14 @@ Window {
         icon: "airplane"
         hasMore: true
     }
+    Tile {
+        objectName: "tileOfOneWord"
+        x: 200
+        width: 184
+        text: "NetworkWithoutSpaces"
+        icon: "wifi"
+        hasMore: true
+    }
     PanelHeader {
         objectName: "header"
         y: 80
@@ -238,7 +250,7 @@ Window {
     }
 }
 )")));
-        for (const auto& name : {QStringLiteral("tile"), QStringLiteral("header")}) {
+        for (const auto& name : {QStringLiteral("tile"), QStringLiteral("tileOfOneWord"), QStringLiteral("header")}) {
             QQuickItem* label = nullptr;
             QList<QQuickItem*> items{scene.item(name)};
             while (!label && !items.isEmpty()) {
@@ -253,6 +265,59 @@ Window {
             QVERIFY2(!label->property("truncated").toBool(), qPrintable(name));
             QVERIFY2(label->property("contentWidth").toReal() <= label->width() + 0.5, qPrintable(name));
         }
+    }
+
+    // A list and a menu that exist have the width that new ones get in the new font.
+    void aFontChangeMeasuresTheListsAndMenusAgain()
+    {
+        QmlScene scene;
+        QVERIFY(scene.load(QByteArrayLiteral(R"(
+import QtQuick
+import Phosphor.Design
+
+Window {
+    id: window
+    width: 600
+    height: 400
+    property string family
+    property bool withNew: false
+    readonly property real list: old.item.list
+    readonly property real menu: old.item.menu
+    readonly property real newList: withNew ? fresh.item.list : 0
+    readonly property real newMenu: withNew ? fresh.item.menu : 0
+    onFamilyChanged: Metrics.uiFont = family
+    Component.onDestruction: Metrics.uiFont = ""
+    Component {
+        id: both
+        Item {
+            width: 600
+            height: 400
+            readonly property real list: popup.implicitWidth
+            readonly property real menu: contextMenu._mainWidth
+            ListPopup {
+                id: popup
+                model: ["A row that is as wide as a list can need it", "Short"]
+            }
+            ContextMenu {
+                id: contextMenu
+                items: [{ text: "A long action", shortcut: "Ctrl+K" }, { text: "Short" }]
+            }
+        }
+    }
+    Loader { id: old; sourceComponent: both }
+    Loader { id: fresh; active: window.withNew; sourceComponent: both }
+}
+)")));
+        QObject* const root = scene.root();
+        const qreal list = root->property("list").toReal();
+        const qreal menu = root->property("menu").toReal();
+        QVERIFY(root->setProperty("family", QStringLiteral("JetBrains Mono")));
+        QVERIFY(root->setProperty("withNew", true));
+        QVERIFY(root->property("list").toReal() > list);
+        QVERIFY2(root->property("menu").toReal() > menu,
+                 qPrintable(QStringLiteral("%1 and %2").arg(root->property("menu").toReal()).arg(menu)));
+        QCOMPARE(root->property("list").toReal(), root->property("newList").toReal());
+        QCOMPARE(root->property("menu").toReal(), root->property("newMenu").toReal());
     }
 
     // The font database changes while the program runs: the weight follows.

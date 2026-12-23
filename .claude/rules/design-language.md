@@ -60,7 +60,8 @@ The Foundations stories of the design-language repository contain the full guide
   applies: `gap`, `gapLoose`, `gapSection`, `pad`, `padCard`, `padControl`, `padRow`, `iconGap`, `pageMargin`.
   Related items are near each other. Use space between groups. Use a line only between rows in one card.
 - **There are six text sizes and two weights.** The sizes are `textCaption`, `textLabel`, `textBody`, `textRow`,
-  `textHeading` and `textTitle`. The weights are 500 and 600. Use sentence case. Do not use uppercase labels or
+  `textHeading` and `textTitle`. The weights are 500 and 600: `weightBody` and `weightStrong`.
+  Strong text in `fontMono` uses `weightStrongMono`, because a font of the user can have no 600. Use sentence case. Do not use uppercase labels or
   letter spacing. `textDisplay` is a seventh size, and only the clock of the lock screen uses it.
 - **The states are a fixed set.** Hover is `Theme.hover`. A thumbnail or a card under the pointer can also show its
   edge in `Theme.accent`, as `WindowThumb` does. Pressed is `Metrics.pressScale` and not a color. Focus
@@ -130,6 +131,7 @@ The Foundations stories of the design-language repository contain the full guide
 | Motion tokens | `Motion.qml` in that directory, and the types `SnapSpring`, `FlowSpring`, `TrailSpring`, `Fade` and `Tint` |
 | Icons | `Icons.qml` in that directory: the icons as path data |
 | Design components | The other files of `libs/phosphor-design/qml/Phosphor/Design/`, in the list of its `qmldir` |
-| Desktop appearance | `libs/phosphor-design/src/`: `DesktopAppearance`, the one C++ type of `Phosphor.Design`, and `DesktopAppearanceSource`, the connection of the process to the shell |
+| Desktop appearance | `libs/phosphor-design/src/`: `DesktopAppearance`, and `DesktopAppearanceSource`, the connection of the process to the shell |
+| Fonts | `libs/phosphor-design/fonts/`, `include/PhosphorDesign/Fonts.h` (the choice of the font and its weight) and `DesignFonts`, which gives it to `Metrics` |
 | Controls style | `libs/phosphor-style/qml/Phosphor/Style/*.qml`, one file for each Qt Quick Controls type. A type with no file uses the Basic style |
 | Targets of the two modules | `cmake/PhosphorComponentsQmlModule.cmake`, `libs/phosphor-design/CMakeLists.txt`, `libs/phosphor-style/CMakeLists.txt` |

@@ -13,8 +13,8 @@ namespace PhosphorDesign {
 ///
 /// `uiFont` and `monoFont` are the fonts that the user selected, or empty for
 /// the fonts of the design. A family that is not available gives the font of
-/// the design too. The other properties follow them, and the font database. `Metrics` creates one, and components read
-/// `Metrics`.
+/// the design too. The other properties follow them, and the font database.
+/// `Metrics` creates one, and components read `Metrics`.
 class DesignFonts : public QObject
 {
     Q_OBJECT

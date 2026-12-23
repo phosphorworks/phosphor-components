@@ -39,6 +39,8 @@ T.Popup {
     readonly property real _max: 420
     // The widest row, from all of the items and not only the rows that show.
     readonly property real _widest: {
+        // advanceWidth() is a call: only this read measures again after a font change.
+        const revision = _fontRevision;
         let text = 0;
         let icon = false;
         for (const entry of _items) {
@@ -48,9 +50,13 @@ T.Popup {
         return Metrics.padRow + (icon ? Metrics.iconSmall + Metrics.iconGap : 0) + Math.ceil(text) + _end;
     }
 
+    // Counts the font changes of the metrics.
+    property int _fontRevision: 0
+
     FontMetrics {
         id: metrics
 
+        onFontChanged: root._fontRevision++
         font.family: Metrics.fontUi
         font.pixelSize: Metrics.textBody
         font.weight: Metrics.weightBody
