@@ -13,6 +13,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
 ### Added
 
 - `libs/phosphor-design/tests/TextWeightTest.cmake` adds a test that fails when a text in a QML file sets no weight.
+- `PopupFrame.backdropBlurred`: a host that draws a blur behind the card sets it to true, and the body is then glass
+  (`PopupFrame.glassColor`). `PopupFrame.backdropRadius` gives the host the corners. The body stays opaque on every
+  other host.
 - `Metrics.unitGap()` gives the gap between a number and its unit in a locale: "40 px", "58%", and "58 %" in German.
 - `ListRow`, `PanelHeader` and `InlineMessage` have a `font`, so an app can scale their text as it scales the text of
   a `PushButton`.

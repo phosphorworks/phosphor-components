@@ -7,17 +7,22 @@ import Phosphor.Design as Design
 /**
  * @brief Shared popup card body and shader-transition anchor.
  *
- * Supplies the opaque card body and the SurfaceAnimator shader anchor for the
+ * Supplies the card body and the SurfaceAnimator shader anchor for the
  * OSD and popup cards. Children are injected via the default property alias
  * into the internal frame.
  *
  * Chrome (border, rounded corners, glow, shadow) is NOT drawn here — it is
  * owned entirely by the surface-decoration pipeline (SurfaceDecoration.qml +
  * the phosphor-shader-packs surface packs), which captures this card and re-renders it with
- * the resolved decoration. PopupFrame just supplies a square-cornered opaque
+ * the resolved decoration. PopupFrame just supplies a square-cornered
  * body for that capture: the border pack clips it to the resolved corner
  * radius and draws the border, the shadow pack draws the halo. A card whose
- * decoration was cleared shows the bare opaque body with no chrome.
+ * decoration was cleared shows the bare body with no chrome.
+ *
+ * The body is opaque, or glass on a host that draws a blur behind the card. Such a host looks for an
+ * item with `backdropBlurred`, draws the blur at the place of the item, and sets the property to true
+ * while the blur shows. The property stays true during a transition shader, which draws a picture of the card
+ * with no blur. `backdropRadius` gives the host the corners. No binding may set `backdropBlurred`.
  *
  * The body lives inside `captureItem`, the SurfaceAnimator shader anchor
  * (tagged `shaderAnchor: true` / `objectName: "shaderAnchor"`, which
@@ -33,6 +38,13 @@ Item {
     id: root
 
     property color backgroundColor: Design.Theme.surface
+    /// The body on a host that draws a blur behind the card.
+    property color glassColor: Design.Theme.shellSurface
+    /// True while the host draws a blur behind the card. Only the host writes it.
+    property bool backdropBlurred: false
+    /// The corners of the blur. It is the corner radius of the card in the design system, to which the default
+    /// decoration clips the card.
+    property real backdropRadius: Design.Metrics.radiusSurface
     /// Outward extent of `captureItem` past the visible card on every side, in
     /// logical pixels — capture runway for show / hide shader transitions. The
     /// margin is internal to PopupFrame, but consumers anchored against their
@@ -70,10 +82,10 @@ Item {
         width: root.width + root.captureMargin * 2
         height: root.height + root.captureMargin * 2
 
-        // Opaque, square-cornered card body. The body must be fully opaque — it
-        // is drawn onto a transparent layer-shell surface (surface.cpp clears to
-        // Qt::transparent), so any alpha below 1.0 lets the desktop bleed
-        // through. It is left square so the decoration's border pack, which
+        // Square-cornered card body. With no blur behind it, the body must be
+        // fully opaque: it is drawn onto a transparent layer-shell surface
+        // (surface.cpp clears to Qt::transparent), so any alpha below 1.0 lets
+        // the sharp desktop bleed through. It is left square so the decoration's border pack, which
         // clips the captured card to its own rounded rect, is the sole owner of
         // the corner radius — a rounded body under a tighter pack clip leaves a
         // transparent notch at the corners.
@@ -82,7 +94,7 @@ Item {
 
             anchors.fill: parent
             anchors.margins: root.captureMargin
-            color: Qt.rgba(root.backgroundColor.r, root.backgroundColor.g, root.backgroundColor.b, 1.0)
+            color: root.backdropBlurred ? root.glassColor : Qt.rgba(root.backgroundColor.r, root.backgroundColor.g, root.backgroundColor.b, 1.0)
         }
 
         // Content container for injected children (via the default property

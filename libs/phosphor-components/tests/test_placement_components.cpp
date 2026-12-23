@@ -121,6 +121,49 @@ Window {
         QVERIFY(stripEmpty && stripEmpty->isVisible());
     }
 
+    /// The card is opaque until its host draws a blur behind it.
+    void popupFrameIsGlassOnlyOverABlur()
+    {
+        QmlScene s;
+        QVERIFY(s.load(R"QML(
+import QtQuick
+import Phosphor.Components
+import Phosphor.Design
+
+Window {
+    width: 400
+    height: 300
+
+    PopupFrame {
+        objectName: "card"
+        readonly property color glass: Theme.shellSurface
+        readonly property color solid: Theme.surface
+        anchors.centerIn: parent
+        width: 200
+        height: 100
+    }
+}
+)QML"));
+        auto* const card = s.item(QStringLiteral("card"));
+        QVERIFY(card);
+        const auto* const anchor = s.item(QStringLiteral("shaderAnchor"));
+        QVERIFY(anchor);
+        const QObject* const body = anchor->childItems().constFirst();
+        const auto color = [](const QObject* object, const char* name) {
+            return object->property(name).value<QColor>();
+        };
+        QVERIFY(color(card, "glass").alphaF() < 1.0f);
+        QCOMPARE(card->property("backdropBlurred"), QVariant(false));
+        QCOMPARE(color(body, "color"), color(card, "solid"));
+        QCOMPARE(color(body, "color").alphaF(), 1.0f);
+        QVERIFY(card->property("backdropRadius").toReal() > 0);
+
+        QVERIFY(card->setProperty("backdropBlurred", true));
+        QCOMPARE(color(body, "color"), color(card, "glass"));
+        QVERIFY(card->setProperty("backdropBlurred", false));
+        QCOMPARE(color(body, "color").alphaF(), 1.0f);
+    }
+
     void selectedZoneHasAnEdgeInTheHighlightColor()
     {
         QmlScene s;
