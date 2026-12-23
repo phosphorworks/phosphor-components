@@ -14,6 +14,7 @@
 #include <QtQml/QQmlExtensionPlugin>
 #include <QtQml/QQmlProperty>
 
+#include <algorithm>
 #include <cmath>
 #include <limits>
 
@@ -211,6 +212,66 @@ Window {
         QCOMPARE(sizes.value(QStringLiteral("1")), 66);
         QCOMPARE(sizes.value(QStringLiteral("2")), 30);
         QCOMPARE(sizes.value(QStringLiteral("3")), 12);
+    }
+
+    // The numbers are quiet, and a user can read them in both schemes.
+    void zoneNumbersHaveContrastInBothSchemes()
+    {
+        for (const char* scheme : {"dark", "light"}) {
+            QmlScene s;
+            QVERIFY(s.load(QByteArray(R"QML(
+import QtQuick
+import Phosphor.Components
+import Phosphor.Design as Design
+
+Window {
+    width: 200
+    height: 200
+    Component.onCompleted: Design.Theme.scheme = "SCHEME"
+
+    ZonePreview {
+        objectName: "preview"
+        anchors.fill: parent
+        animationDuration: 0
+        zones: [{ relativeGeometry: { x: 0, y: 0, width: 1, height: 1 }, zoneNumber: 1 }]
+    }
+}
+)QML")
+                               .replace("SCHEME", scheme)));
+            s.settle();
+            QQuickItem* number = nullptr;
+            for (QQuickItem* item : QmlScene::descendants(s.item(QStringLiteral("preview")))) {
+                if (item->property("text").toString() == QLatin1String("1")) {
+                    number = item;
+                }
+            }
+            QVERIFY(number);
+            const auto colorOf = [](QQuickItem* item) {
+                return item->property("color").value<QColor>();
+            };
+            // The colors of the scheme fade in.
+            const bool light = qstrcmp(scheme, "light") == 0;
+            QTRY_VERIFY(light ? colorOf(number).lightness() < 60 && colorOf(number->parentItem()).lightness() > 220
+                              : colorOf(number).lightness() > 220 && colorOf(number->parentItem()).lightness() < 60);
+            const auto contrast = [&] {
+                const QColor text = colorOf(number);
+                const QColor tile = colorOf(number->parentItem());
+                const qreal a = number->opacity();
+                const auto luminance = [](qreal r, qreal g, qreal b) {
+                    const auto linear = [](qreal c) {
+                        return c <= 0.04045 ? c / 12.92 : std::pow((c + 0.055) / 1.055, 2.4);
+                    };
+                    return 0.2126 * linear(r) + 0.7152 * linear(g) + 0.0722 * linear(b);
+                };
+                const qreal one =
+                    luminance(text.redF() * a + tile.redF() * (1 - a), text.greenF() * a + tile.greenF() * (1 - a),
+                              text.blueF() * a + tile.blueF() * (1 - a));
+                const qreal two = luminance(tile.redF(), tile.greenF(), tile.blueF());
+                return (std::max(one, two) + 0.05) / (std::min(one, two) + 0.05);
+            };
+            QCOMPARE_GT(contrast(), 5.0);
+            QCOMPARE(number->opacity(), light ? 0.72 : 0.6);
+        }
     }
 
     void layoutPickerSelectionFilteringKeyboardAndEmpty()
