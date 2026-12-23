@@ -51,7 +51,7 @@ The module gives one appearance and one motion to each Phosphor app.
 | `ParamRow`, `TriggerList`, `PickerStrip`, `SplitHandle`, `ResizeHandles` | A parameter with a lock, the triggers of an action and a row of pictures to select from. The handle of a divider, and the handles that change the size of an item |
 | `Chip`, `Toast`, `PreviewFrame`, `SummaryTree` | A word on an item, a short message, the frame of a preview and a tree that the user reads |
 | `ScreenMap` | The monitors in their real positions, and the user selects one |
-| `IconButton`, `Badge`, `Avatar`, `Keycap`, `Meter`, `Sparkline`, `Spinner`, `Bars`, `Visualizer` | Small parts that show an action, a state or a value |
+| `IconButton`, `ControlIcon`, `Badge`, `Avatar`, `Keycap`, `Meter`, `Sparkline`, `Spinner`, `Bars`, `Visualizer` | Small parts that show an action, a state or a value |
 | `Artwork`, `MonthGrid`, `LayoutPreview`, `WindowFrame` | A picture with round corners, one month, the windows of one workspace, and the window of a Phosphor app |
 
 ## Use

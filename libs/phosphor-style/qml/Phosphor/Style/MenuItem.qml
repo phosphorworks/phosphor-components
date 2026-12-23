@@ -2,7 +2,6 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
 import QtQuick
-import QtQuick.Controls.impl
 import QtQuick.Templates as T
 import Phosphor.Design
 
@@ -68,7 +67,7 @@ T.MenuItem {
             verticalItemAlignment: Grid.AlignVCenter
             layoutDirection: control.mirrored ? Qt.RightToLeft : Qt.LeftToRight
 
-            IconImage {
+            ControlIcon {
                 id: glyph
 
                 visible: control.display !== T.AbstractButton.TextOnly && (control.icon.name !== "" || control.icon.source.toString() !== "")

@@ -62,6 +62,7 @@ set(_phosphor_design_qml
     qml/Phosphor/Design/ColorButton.qml
     qml/Phosphor/Design/ColorPicker.qml
     qml/Phosphor/Design/ContextMenu.qml
+    qml/Phosphor/Design/ControlIcon.qml
     qml/Phosphor/Design/CurveEditor.qml
     qml/Phosphor/Design/DialogCard.qml
     qml/Phosphor/Design/Dock.qml
