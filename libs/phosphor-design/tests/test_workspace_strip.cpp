@@ -10,6 +10,9 @@
 
 #include <QAccessible>
 #include <QtQml/QQmlExtensionPlugin>
+#include <QtQml/QQmlIncubationController>
+
+#include <atomic>
 
 Q_IMPORT_QML_PLUGIN(Phosphor_DesignPlugin)
 
@@ -52,6 +55,30 @@ Window {
 }
 )";
 
+// The strip of a view that a loader makes in steps, as a panel or a page does.
+const char* const kLoadedStrip = R"(
+import QtQuick
+import Phosphor.Design
+
+Window {
+    id: win
+
+    width: 480
+    height: 80
+
+    readonly property Item strip: loader.item
+
+    Loader {
+        id: loader
+        asynchronous: true
+        sourceComponent: WorkspaceStrip {
+            count: 12
+            current: 3
+        }
+    }
+}
+)";
+
 QQuickItem* dot(const QmlScene& s, int index)
 {
     QQuickItem* out = nullptr;
@@ -79,6 +106,28 @@ class TestWorkspaceStrip : public QObject
     Q_OBJECT
 
 private Q_SLOTS:
+    void thePillShowsWhenTheDotsComeLate()
+    {
+        // The window makes as much as fits in a few milliseconds. This controller makes one step
+        // at a time, so the strip always sees its dots come late.
+        QQmlIncubationController steps;
+        QmlScene s;
+        s.engine().setIncubationController(&steps);
+        QVERIFY(s.load(kLoadedStrip));
+        std::atomic<bool> more = false;
+        QQuickItem* strip = nullptr;
+        for (int i = 0; i < 10000 && (steps.incubatingObjectCount() > 0 || !strip); ++i) {
+            steps.incubateWhile(&more);
+            QCoreApplication::processEvents();
+            strip = s.window()->property("strip").value<QQuickItem*>();
+        }
+        QVERIFY(strip);
+        QCOMPARE(steps.incubatingObjectCount(), 0);
+        QQuickItem* const indicator = strip->childItems().constFirst();
+        QTRY_VERIFY(indicator->property("target").value<QQuickItem*>());
+        QTRY_COMPARE(indicator->childItems().constFirst()->opacity(), 1.0);
+    }
+
     void theDotsTellTheState()
     {
         QmlScene s;

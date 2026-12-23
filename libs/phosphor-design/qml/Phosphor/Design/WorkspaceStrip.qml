@@ -25,6 +25,8 @@ Item {
     property int hovered: -1
     readonly property Item hoveredItem: hovered >= 0 ? itemAt(hovered) : null
 
+    property int _dotsRevision: 0
+
     signal picked(int index)
 
     function itemAt(index: int): Item {
@@ -41,8 +43,9 @@ Item {
         anchors.fill: parent
         inset: (root.height - 20) / 2
         radius: 10
-        // The count makes the binding read the dots again when they change.
-        target: dots.count > 0 ? root.itemAt(root.current) : null
+        // An asynchronous loader makes the dots after it sets their count, so the count does not
+        // tell that a dot exists. Each new dot makes the binding read the dots again.
+        target: root._dotsRevision >= 0 && dots.count > 0 ? root.itemAt(root.current) : null
     }
 
     Row {
@@ -54,6 +57,7 @@ Item {
             id: dots
 
             model: root.count
+            onItemAdded: root._dotsRevision += 1
 
             T.AbstractButton {
                 id: dot

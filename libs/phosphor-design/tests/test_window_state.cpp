@@ -52,7 +52,8 @@ Window {
         y: 130
         width: 40
         height: 30
-        windows: [{ x: 0, y: 0, w: 0.6, h: 1, focused: true }, { x: 0.6, y: 0, w: 0.4, h: 1 }]
+        windowColor: Theme.text
+        windows: [{ x: 0, y: 0, w: 0.6, h: 1, focused: true }, { x: 0.3, y: 0.2, w: 0.4, h: 0.6, floating: true }]
     }
     WindowThumb {
         objectName: "thumb"
@@ -106,6 +107,30 @@ private Q_SLOTS:
         QmlScene s;
         QVERIFY(s.load(kScene));
         QCOMPARE(s.item(QStringLiteral("frame"))->property("titleHeight").toReal(), 36.0);
+    }
+
+    // In a small picture, a floating window has the color of the window below it.
+    void aFloatingWindowStandsOutInASmallPicture()
+    {
+        QmlScene s;
+        QVERIFY(s.load(kScene));
+        int floating = 0;
+        for (QQuickItem* window : s.item(QStringLiteral("small"))->childItems()) {
+            const QVariantMap data = window->property("modelData").toMap();
+            if (data.isEmpty())
+                continue;
+            const bool floats = data.value(QStringLiteral("floating")).toBool();
+            auto* const edge = window->findChild<QQuickItem*>(QStringLiteral("floatingEdge"));
+            QVERIFY(edge);
+            QCOMPARE(edge->isVisible(), floats);
+            if (floats) {
+                ++floating;
+                // The edge is outside of the window, so a very small window still shows.
+                QVERIFY(edge->width() > window->width() && edge->z() < 0);
+                QVERIFY(edge->property("color").value<QColor>() != window->property("color").value<QColor>());
+            }
+        }
+        QCOMPARE(floating, 1);
     }
 
     void aThumbKeepsItsBorderAndShowsTheRingOutside()
