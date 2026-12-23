@@ -9,9 +9,10 @@ import Phosphor.Design
 // During a drag, the fill follows the pointer.
 //
 // The number of the value is at the right of the track, in the mono font. `suffix` is the unit, for
-// example "px". `decimals` is the number of digits after the decimal point. For other text, set
-// `format` to a function that gets the value and returns the text. Set `valueVisible` to false for a
-// slider that has its value in a different location. A vertical slider does not show the number.
+// example "px". A "%" has no gap before it, unless the locale writes one. `decimals` is the number of
+// digits after the decimal point. For other text, set `format` to a function that gets the value and
+// returns the text. Set `valueVisible` to false for a slider that has its value in a different
+// location. A vertical slider does not show the number.
 T.Slider {
     id: control
 
@@ -27,8 +28,10 @@ T.Slider {
         return Number(number).toLocaleString(locale, "f", decimals);
     }
 
+    readonly property real _unitGap: Metrics.unitGap(suffix, locale.name)
+
     // The width of the number and the unit, and the gap between them and the track.
-    readonly property real _readout: valueVisible && horizontal ? Math.max(low.implicitWidth, high.implicitWidth) + (unit.visible ? unit.implicitWidth + Metrics.space4 : 0) + Metrics.space12 : 0
+    readonly property real _readout: valueVisible && horizontal ? Math.max(low.implicitWidth, high.implicitWidth) + (unit.visible ? unit.implicitWidth + _unitGap : 0) + Metrics.space12 : 0
 
     implicitWidth: Math.max(implicitBackgroundWidth + leftInset + rightInset, implicitHandleWidth + leftPadding + rightPadding)
     implicitHeight: Math.max(implicitBackgroundHeight + topInset + bottomInset, implicitHandleHeight + topPadding + bottomPadding)
@@ -62,7 +65,7 @@ T.Slider {
         x: control.mirrored ? 0 : control.width - width
         anchors.verticalCenter: parent.verticalCenter
         visible: control.valueVisible && control.horizontal
-        spacing: Metrics.space4
+        spacing: control._unitGap
         opacity: control.enabled ? 1 : Theme.disabled
 
         Text {

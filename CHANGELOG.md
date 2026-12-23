@@ -12,6 +12,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
 
 ### Added
 
+- `Metrics.unitGap()` gives the gap between a number and its unit in a locale: "40 px", "58%", and "58 %" in German.
 - `ListRow`, `PanelHeader` and `InlineMessage` have a `font`, so an app can scale their text as it scales the text of
   a `PushButton`.
 - `Scrim`: a translucent overlay backdrop that uses `Theme.shade`. It blocks pointer, hover and wheel input behind an
@@ -120,6 +121,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
 - `Segmented` shows its focus ring when Tab, Backtab or `forceActiveFocus()` with a key focus reason gives it the focus.
   Before, the ring showed only after Left or Right, which also changed the value. It is now a `Control`, not a
   `FocusScope`.
+- The accessible text of `ColorPicker` writes "58%" with no space. A translation can add one.
+- `Slider` and `SpinBox` of `Phosphor.Style` write "58%" with no space before the sign. Another unit, such as "px", keeps
+  its space. The common languages that write "58 %", such as German or French, keep the space too.
 - `Spinner` does not turn and an indeterminate `ProgressBar` does not move when `Motion.reduced` is true.
 - `Osd` reads the width of its text from the text alone. Before, a text that came later caused a binding loop.
 - `WorkspaceStrip` shows the mark of the current workspace when an asynchronous loader makes the strip. The mark stayed

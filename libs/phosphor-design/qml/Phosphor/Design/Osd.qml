@@ -10,7 +10,7 @@ import QtQuick
 // picture above the row as the content, for example the preview of a layout. An answer that a
 // picture gives needs no sentence.
 //
-//   Osd { iconName: "tiling"; text: "Master"; trailing: Chip { text: "60 %" } }
+//   Osd { iconName: "tiling"; text: "Master"; trailing: Chip { text: "60%" } }
 //
 //   Osd {
 //       text: "Columns"
