@@ -16,6 +16,7 @@ target_compile_definitions(test_design_load PRIVATE
 # warning.
 foreach(_test
     test_bar_chip
+    test_big_slider
     test_context_menu
     test_dialog_card
     test_file_picker
