@@ -81,6 +81,9 @@ Item {
                 anchors.verticalCenter: parent.verticalCenter
                 text: root.text
                 textFormat: Text.PlainText
+                // A wide font of the user, or a long name, gets a second line before it is cut.
+                wrapMode: Text.WordWrap
+                maximumLineCount: 2
                 elide: Text.ElideRight
                 color: root._ink
                 font.family: Metrics.fontUi
