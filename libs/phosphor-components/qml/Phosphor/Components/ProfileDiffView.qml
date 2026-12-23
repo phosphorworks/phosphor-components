@@ -223,6 +223,7 @@ Item {
                                                 color: Design.Theme.muted
                                                 font.family: Design.Metrics.fontMono
                                                 font.pixelSize: Design.Metrics.textLabel
+                                                font.weight: Design.Metrics.weightBody
                                             }
                                         }
                                     }
@@ -278,6 +279,7 @@ Item {
                                                 color: Design.Theme.text
                                                 font.family: Design.Metrics.fontMono
                                                 font.pixelSize: Design.Metrics.textLabel
+                                                font.weight: Design.Metrics.weightBody
                                             }
                                         }
                                     }

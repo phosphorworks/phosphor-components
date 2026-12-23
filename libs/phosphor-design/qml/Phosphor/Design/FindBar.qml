@@ -74,6 +74,7 @@ Rectangle {
             color: root.count > 0 ? Theme.muted : Theme.danger
             font.family: Metrics.fontMono
             font.pixelSize: Metrics.textLabel
+            font.weight: Metrics.weightBody
 
             Accessible.name: root.count > 0 ? text : qsTr("No match")
         }

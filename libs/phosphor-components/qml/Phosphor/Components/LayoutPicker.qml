@@ -339,6 +339,7 @@ Item {
                 color: Design.Theme.muted
                 font.family: Design.Metrics.fontUi
                 font.pixelSize: Design.Metrics.textBody
+                font.weight: Design.Metrics.weightBody
             }
 
             ListView {
@@ -494,6 +495,7 @@ Item {
                                     color: Design.Theme.muted
                                     font.family: Design.Metrics.fontUi
                                     font.pixelSize: Design.Metrics.textCaption
+                                    font.weight: Design.Metrics.weightBody
                                 }
                             }
 

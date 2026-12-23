@@ -12,6 +12,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
 
 ### Added
 
+- `libs/phosphor-design/tests/TextWeightTest.cmake` adds a test that fails when a text in a QML file sets no weight.
 - `Metrics.unitGap()` gives the gap between a number and its unit in a locale: "40 px", "58%", and "58 %" in German.
 - `ListRow`, `PanelHeader` and `InlineMessage` have a `font`, so an app can scale their text as it scales the text of
   a `PushButton`.
@@ -118,6 +119,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
 
 ### Fixed
 
+- Each text of `Phosphor.Design` and `Phosphor.Components` has a weight of 500 or more. The value of `ListRow`, the
+  time of `NotificationCard`, the text of `Toast` and other texts set no weight, so they showed at 400.
 - `Artwork` cuts its picture to the full corner radius with a smooth edge. Before, the mask filled each pixel that the
   corner touches, so the edge had steps and the radius looked too small.
 - `Segmented` shows its focus ring when Tab, Backtab or `forceActiveFocus()` with a key focus reason gives it the focus.

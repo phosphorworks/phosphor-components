@@ -61,6 +61,7 @@ Control {
     contentItem: Label {
         horizontalAlignment: Text.AlignHCenter
         verticalAlignment: Text.AlignVCenter
+        font.weight: Design.Metrics.weightBody
         wrapMode: Text.WordWrap
         elide: Text.ElideRight
         color: Design.Theme.muted

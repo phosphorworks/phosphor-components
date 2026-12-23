@@ -407,6 +407,7 @@ Item {
                 selectedTextColor: Theme.text
                 font.family: Metrics.fontMono
                 font.pixelSize: Metrics.textLabel
+                font.weight: Metrics.weightBody
                 selectByMouse: true
                 onShownChanged: if (!activeFocus)
                     text = shown

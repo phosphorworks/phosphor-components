@@ -119,6 +119,7 @@ Column {
                             color: Theme.muted
                             font.family: Metrics.fontUi
                             font.pixelSize: Metrics.textCaption
+                            font.weight: Metrics.weightBody
                         }
 
                         Rectangle {
@@ -150,6 +151,7 @@ Column {
                                     color: Theme.text
                                     font.family: Metrics.fontMono
                                     font.pixelSize: Metrics.textLabel
+                                    font.weight: Metrics.weightBody
                                 }
                             }
                         }

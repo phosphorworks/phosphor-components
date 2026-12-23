@@ -89,6 +89,7 @@ Row {
                     color: cell.selected ? Theme.text : Theme.muted
                     font.family: Metrics.fontUi
                     font.pixelSize: Metrics.textCaption
+                    font.weight: Metrics.weightBody
                 }
             }
 

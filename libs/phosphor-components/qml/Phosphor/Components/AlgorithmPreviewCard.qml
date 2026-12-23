@@ -143,6 +143,7 @@ T.AbstractButton {
             color: Design.Theme.muted
             font.family: Design.Metrics.fontMono
             font.pixelSize: Design.Metrics.textCaption
+            font.weight: Design.Metrics.weightBody
         }
 
         // Title and capability badges
@@ -181,6 +182,7 @@ T.AbstractButton {
             color: Design.Theme.muted
             font.family: Design.Metrics.fontUi
             font.pixelSize: Design.Metrics.textLabel
+            font.weight: Design.Metrics.weightBody
         }
     }
 }

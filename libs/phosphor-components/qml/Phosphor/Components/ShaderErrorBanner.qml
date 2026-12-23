@@ -88,6 +88,7 @@ Control {
                 wrapMode: Text.Wrap
                 font.family: Design.Metrics.fontMono
                 font.pixelSize: Design.Metrics.textLabel
+                font.weight: Design.Metrics.weightBody
                 color: Design.Theme.text
                 // No Accessible.name override — the Label's own text (the
                 // error log) is the default accessible name, and replacing it

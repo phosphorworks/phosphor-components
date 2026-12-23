@@ -90,6 +90,7 @@ Column {
                     color: Theme.muted
                     font.family: Metrics.fontMono
                     font.pixelSize: Math.round(Metrics.textLabel * label.font.pixelSize / Metrics.textRow)
+                    font.weight: Metrics.weightBody
                 }
 
                 Icon {

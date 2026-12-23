@@ -74,6 +74,7 @@ Column {
                             color: Theme.accent
                             font.family: Metrics.fontUi
                             font.pixelSize: Metrics.textLabel
+                            font.weight: Metrics.weightBody
                         }
                     }
                 }
