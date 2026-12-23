@@ -52,6 +52,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
   catalog translations.
 - `WorkspaceStrip`: `urgent` marks the workspaces with a window that needs attention, `labels` gives each dot its
   accessible name, `first` shows a part of the workspaces, and `hovered` and `itemAt()` place a tooltip.
+- `ShellBody`: `follow()` moves an open drawer to its source after the source moved in the bar.
 - `LayoutPreview`: a window with `floating` has an edge in a small picture, so that it stands out from the window below
   it.
 
