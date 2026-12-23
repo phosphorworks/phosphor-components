@@ -60,6 +60,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
 
 ### Changed
 
+- `ReleaseNotes` parses multi-issue suffixes such as `(#137, #143)` and renders each issue as an accessible link. It
+  adds a vertical scrollbar, issue search, and narrow-width wrapping.
 - `ZonePreview` draws the edge of a selected zone in `highlightColor`, and the corners of its zones have the radius of
   the windows in `LayoutPreview`.
 - `ZonePreview` gives the zone numbers the sizes of `LayoutPreview`, from 11 to 22 px, times `fontSizeScale`. Before, a
@@ -119,6 +121,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
 
 ### Fixed
 
+- `DialogCard` emits `accepted` on Escape when the card has no reject button and accept is safe. Without any action
+  button, Escape propagates to the parent.
+- `ReleaseNotes` keeps the original order of highlights within each kind and keeps the filter control synced when `kind`
+  changes from code. Long release headings elide before the date on narrow panels.
 - Each text of `Phosphor.Design` and `Phosphor.Components` has a weight of 500 or more. The value of `ListRow`, the
   time of `NotificationCard`, the text of `Toast` and other texts set no weight, so they showed at 400.
 - `Artwork` cuts its picture to the full corner radius with a smooth edge. Before, the mask filled each pixel that the

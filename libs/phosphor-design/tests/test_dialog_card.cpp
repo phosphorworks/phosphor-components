@@ -3,10 +3,10 @@
 
 // DialogCard puts the accent on the safe answer, and that button is the last
 // one, on the screen and for Tab, and takes Return. Return on a button with the
-// keyboard takes that button. Escape rejects. A third action is at the left,
-// and an empty text removes its button. Content goes below the sentence, and
-// the tools are at the left of the answers. PushButton keeps the minimum press
-// size in the compact density.
+// keyboard takes that button. Escape rejects, or accepts a close-only card. A
+// third action is at the left, and an empty text removes its button. Content
+// goes below the sentence, and the tools are at the left of the answers.
+// PushButton keeps the minimum press size in the compact density.
 
 #include "QmlScene.h"
 
@@ -166,12 +166,72 @@ private Q_SLOTS:
         QQuickItem* card = s.item(QStringLiteral("card"));
         card->setProperty("rejectText", QString());
         QVERIFY(!s.item(QStringLiteral("reject"))->isVisible());
-        // With no reject button, Return still takes the accept button, and
-        // Escape does nothing.
+        // With no reject button, Return and Escape both take the accept button.
         s.key(Qt::Key_Return);
         QCOMPARE(s.value("accepted").toInt(), 1);
         s.key(Qt::Key_Escape);
+        QCOMPARE(s.value("accepted").toInt(), 2);
         QCOMPARE(s.value("rejected").toInt(), 0);
+    }
+
+    void escapeAcceptsCloseOnlyCard()
+    {
+        QmlScene s;
+        QVERIFY(s.load(R"(
+import QtQuick
+import Phosphor.Design
+
+Window {
+    id: win
+
+    width: 520
+    height: 320
+
+    property int accepted: 0
+    property int rejected: 0
+    property int parentEscaped: 0
+
+    Item {
+        anchors.fill: parent
+        Keys.onEscapePressed: win.parentEscaped++
+
+        DialogCard {
+            objectName: "card"
+            width: 460
+            focus: true
+            title: "What is new"
+            acceptText: "Close"
+            rejectText: ""
+            onAccepted: win.accepted++
+            onRejected: win.rejected++
+        }
+    }
+}
+)"));
+        QQuickItem* card = s.item(QStringLiteral("card"));
+        QVERIFY(card);
+
+        // On a close-only card, Escape accepts and stops propagation.
+        s.key(Qt::Key_Escape);
+        QCOMPARE(s.value("accepted").toInt(), 1);
+        QCOMPARE(s.value("rejected").toInt(), 0);
+        QCOMPARE(s.value("parentEscaped").toInt(), 0);
+
+        // In reject mode without a reject button, Escape does not accept and propagates.
+        card->setProperty("defaultAnswer", QStringLiteral("reject"));
+        card->setProperty("acceptText", QStringLiteral("Allow"));
+        s.key(Qt::Key_Escape);
+        QCOMPARE(s.value("accepted").toInt(), 1);
+        QCOMPARE(s.value("rejected").toInt(), 0);
+        QCOMPARE(s.value("parentEscaped").toInt(), 1);
+
+        // With neither accept nor reject button, Escape emits nothing and propagates.
+        card->setProperty("defaultAnswer", QStringLiteral("accept"));
+        card->setProperty("acceptText", QString());
+        s.key(Qt::Key_Escape);
+        QCOMPARE(s.value("accepted").toInt(), 1);
+        QCOMPARE(s.value("rejected").toInt(), 0);
+        QCOMPARE(s.value("parentEscaped").toInt(), 2);
     }
 
     void contentBelowAndToolsAtTheLeft()
