@@ -165,8 +165,9 @@ Item {
         Column {
             id: body
 
-            x: Metrics.iconSmall + Metrics.space8
-            width: parent.width - x
+            anchors.left: parent.left
+            anchors.leftMargin: Metrics.iconSmall + Metrics.space8
+            anchors.right: parent.right
             opacity: root.expanded ? 1 : 0
 
             Behavior on opacity {

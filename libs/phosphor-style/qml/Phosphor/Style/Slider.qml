@@ -13,6 +13,8 @@ import Phosphor.Design
 // digits after the decimal point. For other text, set `format` to a function that gets the value and
 // returns the text. Set `valueVisible` to false for a slider that has its value in a different
 // location. A vertical slider does not show the number.
+//
+// In a SettingGroup, all the sliders keep the room of the widest value. Thus their tracks line up.
 T.Slider {
     id: control
 
@@ -30,8 +32,35 @@ T.Slider {
 
     readonly property real _unitGap: Metrics.unitGap(suffix, locale.name)
 
+    readonly property bool _shown: valueVisible && horizontal
+    readonly property bool _hasUnit: suffix !== "" && !format
+
     // The width of the number and the unit, and the gap between them and the track.
-    readonly property real _readout: valueVisible && horizontal ? Math.max(low.implicitWidth, high.implicitWidth) + (unit.visible ? unit.implicitWidth + _unitGap : 0) + Metrics.space12 : 0
+    readonly property real implicitReadoutWidth: _shown ? Math.max(low.implicitWidth, high.implicitWidth) + (_hasUnit ? unit.implicitWidth + _unitGap : 0) + Metrics.space12 : 0
+    readonly property real _readout: _shown ? Math.max(implicitReadoutWidth, _group?.readoutWidth ?? 0) : 0
+
+    // The group that has this slider, at any depth.
+    readonly property SettingGroup _group: {
+        let item = parent;
+        while (item && !(item instanceof SettingGroup))
+            item = item.parent;
+        return item;
+    }
+    property SettingGroup _joined: null
+
+    function _join(group) {
+        if (_joined === group)
+            return;
+        if (_joined)
+            _joined.sliders = Array.from(_joined.sliders).filter(slider => slider !== control);
+        _joined = group;
+        if (group)
+            group.sliders = Array.from(group.sliders).concat([control]);
+    }
+
+    on_GroupChanged: _join(_group)
+    Component.onCompleted: _join(_group)
+    Component.onDestruction: _join(null)
 
     implicitWidth: Math.max(implicitBackgroundWidth + leftInset + rightInset, implicitHandleWidth + leftPadding + rightPadding)
     implicitHeight: Math.max(implicitBackgroundHeight + topInset + bottomInset, implicitHandleHeight + topPadding + bottomPadding)
@@ -79,7 +108,7 @@ T.Slider {
         Text {
             id: unit
 
-            visible: control.suffix !== "" && !control.format
+            visible: control._hasUnit
             text: control.suffix
             textFormat: Text.PlainText
             color: Theme.muted
