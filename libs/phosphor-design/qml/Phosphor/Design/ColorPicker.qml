@@ -97,7 +97,7 @@ Item {
 
         Accessible.role: Accessible.Slider
         Accessible.name: label
-        Accessible.description: Math.round(value * 100) + " %"
+        Accessible.description: qsTr("%1%").arg(Math.round(value * 100))
 
         Keys.onPressed: event => {
             const step = (event.modifiers & Qt.ShiftModifier) ? 0.1 : 0.01;
@@ -184,7 +184,7 @@ Item {
 
             Accessible.role: Accessible.Slider
             Accessible.name: qsTr("Saturation and brightness")
-            Accessible.description: qsTr("%1 %, %2 %").arg(Math.round(root._s * 100)).arg(Math.round(root._v * 100))
+            Accessible.description: qsTr("%1%, %2%").arg(Math.round(root._s * 100)).arg(Math.round(root._v * 100))
 
             Keys.onPressed: event => {
                 const step = (event.modifiers & Qt.ShiftModifier) ? 0.1 : 0.01;

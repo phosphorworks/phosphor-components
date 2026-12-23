@@ -108,6 +108,28 @@ QtObject {
     readonly property int weightBody: Font.Medium // 500: running text and values
     readonly property int weightStrong: Font.DemiBold // 600: names, and anything you can press
 
+    // The common languages that write "58 %" and not "58%" in the Unicode CLDR. Each other language
+    // gets "58%".
+    readonly property list<string> _spacedPercent: ["be", "br", "ca", "cs", "da", "de", "dsb", "es", "fi", "fo", "fr", "gl", "hr", "hsb", "lb", "lt", "mk", "nb", "nn", "no", "ro", "ru", "se", "sk", "sl", "smn", "sv", "tk"]
+
+    // The gap between a number and its unit. A percent sign has no gap, unless the language of the
+    // locale writes one. Each other unit has a gap. `localeName` is the `name` of a Locale.
+    function unitGap(unit: string, localeName: string): real {
+        if (unit === "")
+            return 0;
+        if (unit !== "%")
+            return space4;
+
+        const parts = localeName.split("_");
+        const language = parts[0];
+        const territory = parts[parts.length - 1];
+        // In the CLDR, Switzerland, Liechtenstein and the Spanish of the Americas write no gap. The few
+        // other Spanish locales outside es_ES, such as es_PH, get no gap here, but the CLDR has one.
+        if (territory === "CH" || territory === "LI" || (language === "es" && parts.length > 1 && territory !== "ES"))
+            return 0;
+        return _spacedPercent.includes(language) ? space4 : 0;
+    }
+
     function _firstInstalled(names: list<string>, fallback: string): string {
         const installed = Qt.fontFamilies();
         for (const name of names) {

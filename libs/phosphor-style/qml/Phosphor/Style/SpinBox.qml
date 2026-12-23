@@ -6,11 +6,13 @@ import QtQuick.Templates as T
 import Phosphor.Design
 
 // A number that the user changes in steps. The value uses the mono font, so the digits do not move
-// when the value changes. `suffix` is the unit, for example "px". The user can also type a value.
+// when the value changes. `suffix` is the unit, for example "px". A "%" has no gap before it, unless
+// the locale writes one. The user can also type a value.
 T.SpinBox {
     id: control
 
     property string suffix
+    readonly property real _unitGap: Metrics.unitGap(suffix, locale.name)
 
     implicitWidth: Math.max(implicitBackgroundWidth + leftInset + rightInset, measure.implicitWidth + unit.implicitWidth + leftPadding + rightPadding + Metrics.space12)
     implicitHeight: Math.max(implicitBackgroundHeight + topInset + bottomInset, implicitContentHeight + topPadding + bottomPadding)
@@ -45,7 +47,7 @@ T.SpinBox {
         selectedTextColor: Theme.text
         horizontalAlignment: Qt.AlignHCenter
         verticalAlignment: Qt.AlignVCenter
-        rightPadding: unit.visible ? unit.implicitWidth + Metrics.space4 : 0
+        rightPadding: unit.visible ? unit.implicitWidth + control._unitGap : 0
         readOnly: !control.editable
         validator: control.validator
         inputMethodHints: control.inputMethodHints
@@ -55,7 +57,7 @@ T.SpinBox {
             id: unit
 
             visible: control.suffix !== ""
-            x: (parent.width - parent.rightPadding + parent.contentWidth) / 2 + Metrics.space4
+            x: (parent.width - parent.rightPadding + parent.contentWidth) / 2 + control._unitGap
             anchors.verticalCenter: parent.verticalCenter
             text: control.suffix
             textFormat: Text.PlainText
