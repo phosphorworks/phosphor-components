@@ -14,6 +14,7 @@ Item {
 
     property string text
     property bool canGoBack: true
+    property alias font: label.font
     default property alias control: slot.data
 
     signal back
@@ -32,6 +33,8 @@ Item {
     }
 
     Text {
+        id: label
+
         anchors.left: backButton.visible ? backButton.right : parent.left
         anchors.leftMargin: backButton.visible ? Metrics.space8 : Metrics.space4
         anchors.right: slot.left

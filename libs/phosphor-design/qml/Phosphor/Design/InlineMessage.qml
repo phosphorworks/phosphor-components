@@ -17,6 +17,7 @@ Rectangle {
 
     property string kind: "info"
     property string text
+    property alias font: label.font
     property bool dismissable: false
     default property alias actions: slot.data
 
@@ -57,7 +58,7 @@ Rectangle {
         font.family: Metrics.fontUi
         font.pixelSize: Metrics.textBody
         font.weight: Metrics.weightBody
-        lineHeight: Metrics.lineBody
+        lineHeight: Math.round(Metrics.lineBody * font.pixelSize / Metrics.textBody)
         lineHeightMode: Text.FixedHeight
     }
 
