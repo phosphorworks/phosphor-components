@@ -43,6 +43,9 @@ Item {
         text: root.text
         textFormat: Text.PlainText
         elide: Text.ElideRight
+        // A wide font of the user, or a long name, goes down to the size of the body before it is cut.
+        fontSizeMode: Text.HorizontalFit
+        minimumPixelSize: Metrics.textBody
         color: Theme.text
         font.family: Metrics.fontUi
         font.pixelSize: Metrics.textHeading

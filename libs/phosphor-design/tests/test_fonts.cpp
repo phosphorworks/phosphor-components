@@ -208,6 +208,53 @@ private Q_SLOTS:
         QCOMPARE(scene.root()->property("weightStrong").toInt(), 600);
     }
 
+    // A wide font of the user, JetBrains Mono here: a tile and a panel header
+    // show the full words, which one line at the full size cannot hold.
+    void aWideFontCutsNoLabelOfAPanel()
+    {
+        QmlScene scene;
+        QVERIFY(scene.load(QByteArrayLiteral(R"(
+import QtQuick
+import Phosphor.Design
+
+Window {
+    width: 400
+    height: 200
+    Component.onCompleted: Metrics.uiFont = "JetBrains Mono"
+    Component.onDestruction: Metrics.uiFont = ""
+    Tile {
+        objectName: "tile"
+        width: 184
+        text: "Airplane mode"
+        icon: "airplane"
+        hasMore: true
+    }
+    PanelHeader {
+        objectName: "header"
+        y: 80
+        width: 128
+        canGoBack: false
+        text: "November 2026"
+    }
+}
+)")));
+        for (const auto& name : {QStringLiteral("tile"), QStringLiteral("header")}) {
+            QQuickItem* label = nullptr;
+            QList<QQuickItem*> items{scene.item(name)};
+            while (!label && !items.isEmpty()) {
+                QQuickItem* const item = items.takeFirst();
+                if (item->inherits("QQuickText") && !item->property("text").toString().isEmpty()) {
+                    label = item;
+                }
+                items.append(item->childItems());
+            }
+            QVERIFY(label);
+            QCOMPARE(label->property("font").value<QFont>().family(), QStringLiteral("JetBrains Mono"));
+            QVERIFY2(!label->property("truncated").toBool(), qPrintable(name));
+            QVERIFY2(label->property("contentWidth").toReal() <= label->width() + 0.5, qPrintable(name));
+        }
+    }
+
     // The font database changes while the program runs: the weight follows.
     void theWeightFollowsTheFontDatabase()
     {

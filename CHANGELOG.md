@@ -73,6 +73,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
 
 - `ReleaseNotes` parses multi-issue suffixes such as `(#137, #143)` and renders each issue as an accessible link. It
   adds a vertical scrollbar, issue search, and narrow-width wrapping.
+- The label of a `Tile` wraps to a second line, and the title of a `PanelHeader` goes down to the size of the body,
+  before the text is cut. A wide font of the user then keeps "Airplane mode" and "November 2026" complete.
+- `ZonePreview`, `LayoutThumbnail` and `LayoutCard` show the zone numbers in `Metrics.fontUi` when `fontFamily` is empty.
 - `Metrics.fontUi` and `Metrics.fontMono` are the bundled fonts by default. Before, they were the first installed font
   of a list. `Metrics.weightStrong` is the next heavier weight when the font of the interface has no 600.
 - `ZonePreview` draws the edge of a selected zone in `highlightColor`, and the corners of its zones have the radius of

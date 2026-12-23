@@ -68,6 +68,7 @@ Item {
     /// Label font color for zone numbers (default: theme text)
     property color labelFontColor: Design.Theme.text
     /// Font properties for zone number labels
+    /// Empty: the font of the interface
     property string fontFamily: ""
     property real fontSizeScale: 1
     property int fontWeight: Font.Bold
@@ -250,7 +251,7 @@ Item {
                 font.italic: root.fontItalic
                 font.underline: root.fontUnderline
                 font.strikeout: root.fontStrikeout
-                font.family: root.fontFamily
+                font.family: root.fontFamily !== "" ? root.fontFamily : Design.Metrics.fontUi
                 color: root.labelFontColor
                 // A quiet number, as Theme.muted in LayoutPreview. Dark text on a
                 // light tile needs more of its color for the same contrast.
