@@ -59,6 +59,7 @@ Rectangle {
             color: Theme.muted
             font.family: Metrics.fontUi
             font.pixelSize: Metrics.textLabel
+            font.weight: Metrics.weightBody
         }
     }
 }

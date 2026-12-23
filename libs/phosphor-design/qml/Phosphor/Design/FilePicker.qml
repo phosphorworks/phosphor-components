@@ -972,6 +972,7 @@ Rectangle {
                                         color: Theme.muted
                                         font.family: Metrics.fontMono
                                         font.pixelSize: Metrics.textCaption
+                                        font.weight: Metrics.weightBody
                                     }
                                 }
 
@@ -2055,6 +2056,7 @@ Rectangle {
                     color: Theme.muted
                     font.family: Metrics.fontMono
                     font.pixelSize: Metrics.textLabel
+                    font.weight: Metrics.weightBody
                 }
             }
 

@@ -431,7 +431,7 @@ Item {
             textFormat: Text.PlainText
             font.family: Design.Metrics.fontUi
             font.pixelSize: Design.Metrics.textBody
-            font.weight: root.isActive ? Font.Bold : Font.Normal
+            font.weight: root.isActive ? Font.Bold : Design.Metrics.weightBody
             color: {
                 // Strip the pipeline color's carried alpha — a 50%-alpha
                 // highlight must not render a 50%-opacity title.

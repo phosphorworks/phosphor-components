@@ -199,6 +199,7 @@ Item {
             horizontalAlignment: Text.AlignRight
             font.family: Design.Metrics.fontMono
             font.pixelSize: Design.Metrics.textLabel
+            font.weight: Design.Metrics.weightBody
         }
 
         // ── INT ──────────────────────────────────────────────────────
@@ -426,6 +427,7 @@ Item {
             Layout.preferredWidth: paramDelegate.colorLabelWidth
             font.family: Design.Metrics.fontMono
             font.pixelSize: Design.Metrics.textLabel
+            font.weight: Design.Metrics.weightBody
             opacity: 0.7
         }
 
@@ -477,6 +479,7 @@ Item {
         Label {
             visible: paramDelegate.enableImage && paramDelegate.isSvgImage
             text: qsTr("Size:", "@label:spinbox")
+            font.weight: Design.Metrics.weightBody
             opacity: 0.7
         }
 

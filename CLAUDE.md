@@ -90,6 +90,8 @@ repository (`cpp-ci.yml`): the `dev` preset on Arch and on Fedora 44, with `QT_Q
   scene with `libs/phosphor-design/tests/QmlScene.h`. The helper fails on a QML warning and finds items in the
   visual tree and in open popups. Before a click, it waits until Qt Quick lays out the items (the polish). These
   tests do not show the appearance either.
+- `test_text_weight` fails when a text in a QML file sets no weight, because such a text shows at 400. The other
+  repositories add the same check with `libs/phosphor-design/tests/TextWeightTest.cmake`.
 - `test_components_translations` checks that the catalogs resolve, the English plural forms included. It exists only
   when the Qt Linguist tools are found.
 

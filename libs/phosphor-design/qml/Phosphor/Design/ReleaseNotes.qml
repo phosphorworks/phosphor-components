@@ -450,6 +450,7 @@ Item {
                                     color: reference.hovered || reference.visualFocus ? Theme.accent : Theme.muted
                                     font.family: Metrics.fontMono
                                     font.pixelSize: Metrics.textCaption
+                                    font.weight: Metrics.weightBody
                                     verticalAlignment: Text.AlignVCenter
 
                                     Behavior on color {

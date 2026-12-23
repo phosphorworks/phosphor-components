@@ -399,6 +399,7 @@ ComboBox {
             opacity: itemDimmed ? root._dimmedOpacity : 1
             icon.width: root._menuIconSize
             icon.height: root._menuIconSize
+            font.weight: Design.Metrics.weightBody
             // Also on Accessible.description: the tooltip is pointer-only, so
             // without this a screen-reader user gets no signal that the action
             // is incompatible. The name comes from `text` automatically.
@@ -448,6 +449,7 @@ ComboBox {
             // Opaque palette via window role — `background:` crashes in
             // finalizeExitTransition.
             palette.window: Design.Theme.surface
+            font.weight: Design.Metrics.weightBody
             palette.windowText: Design.Theme.text
             palette.text: Design.Theme.text
 
@@ -466,6 +468,9 @@ ComboBox {
 
     Menu {
         id: categoryMenu
+
+        // The entries that open a submenu take the font of the menu.
+        font.weight: Design.Metrics.weightBody
 
         // Two buckets: `_allItems` is the flat list of selectable
         // ItemDelegates (the picker iterates it on every open to refresh

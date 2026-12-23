@@ -236,6 +236,7 @@ Item {
                     color: Design.Theme.muted
                     font.family: Design.Metrics.fontUi
                     font.pixelSize: Design.Metrics.textLabel
+                    font.weight: Design.Metrics.weightBody
                 }
             }
         }

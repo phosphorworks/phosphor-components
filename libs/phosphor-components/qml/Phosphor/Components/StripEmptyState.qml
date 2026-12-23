@@ -141,6 +141,7 @@ Item {
             opacity: 0.7
             font.family: Design.Metrics.fontUi
             font.pixelSize: Design.Metrics.textLabel
+            font.weight: Design.Metrics.weightBody
         }
     }
 }

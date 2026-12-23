@@ -177,6 +177,7 @@ ColumnLayout {
                         text: root.paramCount
                         font.family: Design.Metrics.fontUi
                         font.pixelSize: Design.Metrics.textCaption
+                        font.weight: Design.Metrics.weightBody
                         color: Design.Theme.text
                     }
                 }

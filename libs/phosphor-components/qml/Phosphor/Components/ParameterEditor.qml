@@ -508,6 +508,7 @@ ColumnLayout {
     // ── Empty state when no parameters ───────────────────────────────
     Label {
         Layout.fillWidth: true
+        font.weight: Design.Metrics.weightBody
         // Show the empty-state for both `parameters: undefined` and
         // `parameters: []` — undefined would otherwise hide every layout
         // branch and produce a blank component.
@@ -719,6 +720,7 @@ ColumnLayout {
                     visible: _description.length > 0
                     font.family: Design.Metrics.fontUi
                     font.pixelSize: Design.Metrics.textLabel
+                    font.weight: Design.Metrics.weightBody
                     color: Design.Theme.muted
                     wrapMode: Text.Wrap
                     maximumLineCount: 3

@@ -154,6 +154,7 @@ Item {
                             color: Theme.muted
                             font.family: Metrics.fontUi
                             font.pixelSize: Metrics.textCaption
+                            font.weight: Metrics.weightBody
                         }
 
                         Rectangle {
