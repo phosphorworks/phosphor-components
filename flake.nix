@@ -49,15 +49,24 @@
         tests = package pkgs;
       });
 
-      devShells = forAllSystems (pkgs: {
-        default = pkgs.mkShell {
-          inputsFrom = [ (package pkgs) ];
-          packages = [
-            pkgs.ccache
-            pkgs.clang-tools
-          ];
-        };
-      });
+      devShells = forAllSystems (
+        pkgs:
+        let
+          pkg = package pkgs;
+        in
+        {
+          default = pkgs.mkShell {
+            inputsFrom = [
+              pkg
+              pkg.passthru.phosphorLibs
+            ];
+            packages = [
+              pkgs.ccache
+              pkgs.clang-tools
+            ];
+          };
+        }
+      );
 
       formatter = forAllSystems (pkgs: pkgs.nixfmt-rfc-style);
     };
