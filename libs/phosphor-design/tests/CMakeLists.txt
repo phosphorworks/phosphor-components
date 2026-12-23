@@ -31,6 +31,7 @@ foreach(_test
     test_release_notes
     test_scrim
     test_segmented
+    test_setting_section
     test_shortcut_field
     test_swatch_picker
     test_tabs

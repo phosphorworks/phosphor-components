@@ -61,7 +61,7 @@ Column {
             anchors.right: trailingSlot.left
             anchors.rightMargin: trailingSlot.width > 0 ? Metrics.space16 : 0
             anchors.verticalCenter: parent.verticalCenter
-            width: visible ? implicitWidth : 0
+            width: root.source !== "" ? implicitWidth : 0
             visible: root.source !== ""
             text: qsTr("From %1").arg(root.source)
             textFormat: Text.PlainText
