@@ -25,7 +25,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
 - `interfaceFontFamilies()` in the same header gives the families that a list of interface fonts offers. It leaves out
   each font without the letters of the interface language, such as cursor and icon fonts, and symbolic fonts.
 - `libs/phosphor-design/tests/TextWeightTest.cmake` adds a test that fails when a text in a QML file sets no weight
-  or no font family.
+  or no font family, or when the file names a weight that the type scale does not have, such as bold.
 - `Metrics.unitGap()` gives the gap between a number and its unit in a locale: "40 px", "58%", and "58 %" in German.
 - `ListRow`, `PanelHeader` and `InlineMessage` have a `font`, so an app can scale their text as it scales the text of
   a `PushButton`.
@@ -162,6 +162,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
   or of its style.
 - Each text of `Phosphor.Design` and `Phosphor.Components` has a weight of 500 or more. The value of `ListRow`, the
   time of `NotificationCard`, the text of `Toast` and other texts set no weight, so they showed at 400.
+- `LayoutCard`, `DecorationPreviewCard` and `ParameterEditor` show their strong texts at weight 600. They used bold
+  (700), which the type scale does not have. The zone numbers of `LayoutCard`, `LayoutThumbnail` and `ZonePreview` have
+  this weight too, when the host does not set `fontWeight`.
 - `Artwork` cuts its picture to the full corner radius with a smooth edge. Before, the mask filled each pixel that the
   corner touches, so the edge had steps and the radius looked too small.
 - `Segmented` shows its focus ring when Tab, Backtab or `forceActiveFocus()` with a key focus reason gives it the focus.

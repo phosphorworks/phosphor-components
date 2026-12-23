@@ -99,7 +99,7 @@ phosphorcomponents_add_test(test_theme_source Qt6::QuickTest Qt6::Network)
 target_compile_definitions(test_theme_source PRIVATE
     PHOSPHOR_DESIGN_QML_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../qml")
 
-# Each text of the three modules has a weight of 500 or more.
+# Each text of the three modules has weight 500 or 600.
 include(${CMAKE_CURRENT_SOURCE_DIR}/TextWeightTest.cmake)
 phosphor_add_text_weight_test(test_text_weight
     ${CMAKE_CURRENT_SOURCE_DIR}/../qml
