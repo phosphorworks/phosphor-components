@@ -20,9 +20,9 @@ fit each prompt.
 
 ## Overview
 
-The QML that the Phosphor apps share, as three modules. There is no C++ library. `Phosphor.Design` has one C++ type
-that QML registers. An app links a module as a static module, or uses the installed plugin. The tree builds on
-phosphor-libs.
+The QML that the Phosphor apps share, as three modules. There is no C++ library. `Phosphor.Design` has two C++ types
+that QML registers, and one public header for the fonts. An app links a module as a static module, or uses the installed
+plugin. The tree builds on phosphor-libs.
 
 | Module | What it holds |
 | --- | --- |
@@ -41,7 +41,8 @@ apps and shell libraries use `Phosphor.Design` and `Phosphor.Style`.
 - `qml/Phosphor/Design/` and `qml/Phosphor/Style/` each hold a `qmldir` that a person writes. The storybook loads
   the two modules from those directories, so that a saved file shows without a build. The build does not read it.
 - `cmake/PhosphorComponentsQmlModule.cmake` makes the targets of `phosphor-design` and `phosphor-style`.
-  `cmake/PhosphorComponentsTesting.cmake` adds a test.
+  `cmake/PhosphorDesignFonts.cmake` compiles the fonts into a target. `cmake/PhosphorComponentsTesting.cmake` adds a
+  test.
 - The root CMakeLists.txt adds phosphor-libs, includes phosphor-libs' `PhosphorSuite.cmake` (for
   `PHOSPHOR_SUITE_DIRECTORY_NAME`), then the three libraries.
 - `cmake/PhosphorComponentsDependencies.cmake` pins phosphor-libs. `nix/package.nix` repeats that pin.
@@ -63,9 +64,10 @@ apps and shell libraries use `Phosphor.Design` and `Phosphor.Style`.
 | `phosphor_components_translations` | The compiled catalogs, installed to `share/phosphor-works/translations` |
 | `phosphor-components-update-ts` | Runs `lupdate -no-obsolete` over the module's QML into every `.ts` |
 
-There is no public header, include path or export macro. `Phosphor.Components` and `Phosphor.Style` have QML files
-only. `Phosphor.Design` also has `DesktopAppearance` (`libs/phosphor-design/src/`, namespace `PhosphorDesign`), which
-QML registers, and `DesktopAppearanceSource` behind it. Their headers are private to the module and its tests.
+The only public header is `<PhosphorDesign/Fonts.h>` of `Phosphor.Design`. There is no export macro.
+`Phosphor.Components` and `Phosphor.Style` have QML files only. `Phosphor.Design` also has `DesktopAppearance` and
+`DesignFonts` (`libs/phosphor-design/src/`, namespace `PhosphorDesign`), which QML registers, and
+`DesktopAppearanceSource`. The headers of these three are private to the module and its tests.
 
 ## Build and test
 
@@ -90,8 +92,9 @@ repository (`cpp-ci.yml`): the `dev` preset on Arch and on Fedora 44, with `QT_Q
   scene with `libs/phosphor-design/tests/QmlScene.h`. The helper fails on a QML warning and finds items in the
   visual tree and in open popups. Before a click, it waits until Qt Quick lays out the items (the polish). These
   tests do not show the appearance either.
-- `test_text_weight` fails when a text in a QML file sets no weight, because such a text shows at 400. The other
-  repositories add the same check with `libs/phosphor-design/tests/TextWeightTest.cmake`.
+- `test_text_weight` fails when a text in a QML file sets no weight, because such a text shows at 400. It also fails
+  when a text sets no font family, because such a text shows in the font of the system. The other repositories add the
+  same check with `libs/phosphor-design/tests/TextWeightTest.cmake`.
 - `test_components_translations` checks that the catalogs resolve, the English plural forms included. It exists only
   when the Qt Linguist tools are found.
 
@@ -106,13 +109,13 @@ repository (`cpp-ci.yml`): the `dev` preset on Arch and on Fedora 44, with `QT_Q
 - **The QML files of `Phosphor.Design` and `Phosphor.Style` use only Qt.** A file there imports `QtQuick`,
   `QtQuick.Templates`, `QtQuick.Shapes`, `QtQuick.Effects`, `QtQuick.Controls.impl` and these two modules. It does not
   import a phosphor library, Kirigami or a KDE Framework. Thus the storybook can load the two modules with only Qt.
-- **`Phosphor.Design` has two C++ types that QML registers, `DesktopAppearance` and `DesignFonts`.** `DesignFonts`
-  gives `Metrics` the faces and weights of the fonts, and `PhosphorDesign/Fonts.h` is the one owner of that choice.
-  `DesktopAppearance` reads the appearance of the desktop shell over phosphor-ipc. `DesktopAppearanceSource` holds the one connection of the process. It names no
-  app: the socket is `IpcRouter::socketPathForApp("phosphor-appearance")`. A QML file never names one of the two types in a
-  declaration. `Theme` and `Metrics` create them with `Qt.createComponent` and keep their own values
-  when the type is not there, so the module still loads from its source files. `test_theme_source` checks this. Add
-  another C++ type only for what QML cannot do.
+- **`Phosphor.Design` has two C++ types that QML registers, `DesktopAppearance` and `DesignFonts`.** `DesignFonts` gives
+  `Metrics` the faces and weights of the fonts, and `PhosphorDesign/Fonts.h` is the one owner of that choice.
+  `DesktopAppearance` reads the appearance of the desktop shell over phosphor-ipc. `DesktopAppearanceSource` holds the
+  one connection of the process. It names no app: the socket is `IpcRouter::socketPathForApp("phosphor-appearance")`. A
+  QML file never names one of the two types in a declaration. `Theme` and `Metrics` create them with
+  `Qt.createComponent` and keep their own values when the type is not there, so the module still loads from its source
+  files. `test_theme_source` checks this. Add another C++ type only for what QML cannot do.
 - **`Phosphor.Design` does not import `QtQuick.Controls`.** Controls loads the style, and the style imports
   `Phosphor.Design`. Thus that import is a loop. For a button in a component, use `QtQuick.Templates`.
 - Nothing here links or imports phosphor-shell-libs, phosphor-engine-libs or an app. A component takes plain values
@@ -129,8 +132,8 @@ Token rules, design language principles, QML conventions and the file map for `P
 
 ### License
 
-Every file, tests included, is `LGPL-2.1-or-later`, except the bundled fonts, which are `OFL-1.1`. The components came from an app under the GPL. Code that moves in
-from an app is a relicense (see the conventions).
+Every file, tests included, is `LGPL-2.1-or-later`, except the bundled fonts, which are `OFL-1.1`. The components came
+from an app under the GPL. Code that moves in from an app is a relicense (see the conventions).
 
 ## Code
 

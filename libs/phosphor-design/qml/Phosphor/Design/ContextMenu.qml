@@ -254,6 +254,8 @@ Item {
     }
 
     function _measurePanelWidth(list): real {
+        // advanceWidth() is a call: only this read measures again after a font change.
+        const revision = _fontRevision;
         const hasIcons = _listHasIcons(list);
         const hasTrailing = _listHasTrailing(list);
         const startPad = Metrics.space10 + (hasIcons ? Metrics.iconSmall + Metrics.iconGap : 0);
@@ -445,9 +447,13 @@ Item {
         }
     }
 
+    // Counts the font changes of the three metrics.
+    property int _fontRevision: 0
+
     FontMetrics {
         id: labelMetrics
 
+        onFontChanged: root._fontRevision++
         font.family: Metrics.fontUi
         font.pixelSize: Metrics.textBody
         font.weight: Metrics.weightBody
@@ -456,6 +462,7 @@ Item {
     FontMetrics {
         id: sectionMetrics
 
+        onFontChanged: root._fontRevision++
         font.family: Metrics.fontUi
         font.pixelSize: Metrics.textCaption
         font.weight: Metrics.weightStrong
@@ -464,6 +471,7 @@ Item {
     FontMetrics {
         id: keyMetrics
 
+        onFontChanged: root._fontRevision++
         font.family: Metrics.fontMono
         font.pixelSize: Metrics.textCaption
         font.weight: Metrics.weightBody

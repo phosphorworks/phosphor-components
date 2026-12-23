@@ -75,7 +75,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
   adds a vertical scrollbar, issue search, and narrow-width wrapping.
 - The label of a `Tile` wraps to a second line, and the title of a `PanelHeader` goes down to the size of the body,
   before the text is cut. A wide font of the user then keeps "Airplane mode" and "November 2026" complete.
-- `ZonePreview`, `LayoutThumbnail` and `LayoutCard` show the zone numbers in `Metrics.fontUi` when `fontFamily` is empty.
+- `ZonePreview`, `LayoutThumbnail` and `LayoutCard` show the zone numbers in `Metrics.fontUi` when `fontFamily` is
+  empty.
 - `Metrics.fontUi` and `Metrics.fontMono` are the bundled fonts by default. Before, they were the first installed font
   of a list. `Metrics.weightStrong` is the next heavier weight when the font of the interface has no 600.
 - `ZonePreview` draws the edge of a selected zone in `highlightColor`, and the corners of its zones have the radius of
@@ -141,8 +142,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
   button, Escape propagates to the parent.
 - `ReleaseNotes` keeps the original order of highlights within each kind and keeps the filter control synced when `kind`
   changes from code. Long release headings elide before the date on narrow panels.
-- The names, headings and values in `LayoutCard`, `CategoryMenuButton`, `ShaderPreviewPlaceholder`, `DecorationPreviewCard`
-  and the parameter editors use `Metrics.fontUi`. Before, they used the font of the application or of its style.
+- `ListPopup` and `ContextMenu` measure their width again when the font changes. Before, an open or a static list kept
+  the width of the old font and cut its rows.
+- The names, headings and values in `LayoutCard`, `CategoryMenuButton`, `ShaderPreviewPlaceholder`,
+  `DecorationPreviewCard` and the parameter editors use `Metrics.fontUi`. Before, they used the font of the application
+  or of its style.
 - Each text of `Phosphor.Design` and `Phosphor.Components` has a weight of 500 or more. The value of `ListRow`, the
   time of `NotificationCard`, the text of `Toast` and other texts set no weight, so they showed at 400.
 - `Artwork` cuts its picture to the full corner radius with a smooth edge. Before, the mask filled each pixel that the

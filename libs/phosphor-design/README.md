@@ -97,6 +97,8 @@ Binding {
   The strong weight is 600. A font that has no 600 gives its next heavier weight.
 - C++ code that draws text without QML uses the same choice: `PhosphorDesign::uiFontFamily()`, `monoFontFamily()`
   and `strongFontWeight()` in `<PhosphorDesign/Fonts.h>`.
+- The license of the fonts is the SIL Open Font License 1.1, which each package that has the fonts must ship. The
+  install rules of the library do this, also for an app that sets `PHOSPHOR_EMBED_APP`.
 - A program that loads the QML files from the source tree calls `phosphor_design_add_fonts(<target> SOURCES)` from
   `cmake/PhosphorDesignFonts.cmake` and registers `DesignFonts`. Without that, `Metrics` uses the font of the
   application.
