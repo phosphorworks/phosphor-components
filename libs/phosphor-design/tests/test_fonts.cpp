@@ -320,6 +320,24 @@ Window {
         QCOMPARE(root->property("menu").toReal(), root->property("newMenu").toReal());
     }
 
+    // The name of a folder can end with spaces, which the row shows too.
+    void aListHasRoomForSpacesAtTheEnd()
+    {
+        QmlScene scene;
+        QVERIFY(scene.load(QByteArrayLiteral(R"(
+import QtQuick
+import Phosphor.Design
+
+Window {
+    readonly property real plain: short.implicitWidth
+    readonly property real spaces: padded.implicitWidth
+    ListPopup { id: short; model: ["A row that is wider than the minimum", "Short"] }
+    ListPopup { id: padded; model: ["A row that is wider than the minimum    ", "Short"] }
+}
+)")));
+        QVERIFY(scene.root()->property("spaces").toReal() > scene.root()->property("plain").toReal() + 4);
+    }
+
     // The font database changes while the program runs: the weight follows.
     void theWeightFollowsTheFontDatabase()
     {

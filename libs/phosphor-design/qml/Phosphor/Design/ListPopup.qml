@@ -39,24 +39,19 @@ T.Popup {
     readonly property real _max: 420
     // The widest row, from all of the items and not only the rows that show.
     readonly property real _widest: {
-        // advanceWidth() is a call: only this read measures again after a font change.
-        const revision = _fontRevision;
-        let text = 0;
-        let icon = false;
-        for (const entry of _items) {
-            text = Math.max(text, metrics.advanceWidth(entry.text ?? ""));
-            icon = icon || (entry.icon ?? "") !== "";
-        }
-        return Metrics.padRow + (icon ? Metrics.iconSmall + Metrics.iconGap : 0) + Math.ceil(text) + _end;
+        const icon = _items.some(entry => (entry.icon ?? "") !== "");
+        return Metrics.padRow + (icon ? Metrics.iconSmall + Metrics.iconGap : 0) + Math.ceil(allTexts.implicitWidth) + _end;
     }
 
-    // Counts the font changes of the metrics.
-    property int _fontRevision: 0
+    // Each text on a line of its own, so the width is that of the widest one. A Text can need more than the
+    // advance width of its font, because the last letter can go past it. A space at the end of a line has no width,
+    // and the name of a folder can end with one, so these spaces are no-break spaces.
+    Text {
+        id: allTexts
 
-    FontMetrics {
-        id: metrics
-
-        onFontChanged: root._fontRevision++
+        visible: false
+        text: root._items.map(entry => (entry.text ?? "").replace(/ +$/, spaces => "\u00a0".repeat(spaces.length))).join("\n")
+        textFormat: Text.PlainText
         font.family: Metrics.fontUi
         font.pixelSize: Metrics.textBody
         font.weight: Metrics.weightBody
