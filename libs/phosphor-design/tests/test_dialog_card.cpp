@@ -6,6 +6,7 @@
 // keyboard takes that button. Escape rejects, or accepts a close-only card. A
 // third action is at the left, and an empty text removes its button. Content
 // goes below the sentence, and the tools are at the left of the answers.
+// A click on the card does not reach the scrim below it.
 // PushButton keeps the minimum press size in the compact density.
 
 #include "QmlScene.h"
@@ -320,6 +321,57 @@ Window {
         QCOMPARE(title->property("font").value<QFont>().pixelSize(), s.value("label").toInt());
         QCOMPARE(title->property("font").value<QFont>().weight(), QFont::Medium);
         QCOMPARE(title->property("text").toString(), QStringLiteral("Name of the change set"));
+    }
+
+    void clickOnTheCardStopsThere()
+    {
+        QmlScene s;
+        QVERIFY(s.load(R"(
+import QtQuick
+import Phosphor.Design
+
+Window {
+    id: win
+
+    width: 520
+    height: 320
+
+    property int dismissed: 0
+    property int accepted: 0
+
+    Scrim {
+        objectName: "scrim"
+        anchors.fill: parent
+        shown: true
+        onDismissed: win.dismissed++
+    }
+
+    DialogCard {
+        objectName: "card"
+        x: 200
+        width: 300
+        title: "Close the tab?"
+        onAccepted: win.accepted++
+    }
+}
+)"));
+        QQuickItem* title = s.item(QStringLiteral("title"));
+        QVERIFY(title);
+        for (const Qt::MouseButton button : {Qt::LeftButton, Qt::RightButton, Qt::MiddleButton}) {
+            s.click(title, button);
+            QCOMPARE(s.value("dismissed").toInt(), 0);
+        }
+        // A press on the card with its release beside it is no click on the scrim.
+        const QPoint onCard = title->mapToScene(QPointF(4, 4)).toPoint();
+        const QPoint beside(20, 300);
+        QTest::mousePress(title->window(), Qt::LeftButton, {}, onCard);
+        QTest::mouseRelease(title->window(), Qt::LeftButton, {}, beside);
+        QCOMPARE(s.value("dismissed").toInt(), 0);
+        // The buttons and the scrim still take their clicks.
+        s.click(s.item(QStringLiteral("accept")));
+        QCOMPARE(s.value("accepted").toInt(), 1);
+        QTest::mouseClick(title->window(), Qt::LeftButton, {}, beside);
+        QCOMPARE(s.value("dismissed").toInt(), 1);
     }
 
     void pushButtonKeepsTheMinimumPressSize()
