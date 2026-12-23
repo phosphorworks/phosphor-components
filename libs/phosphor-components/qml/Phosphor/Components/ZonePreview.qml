@@ -252,7 +252,9 @@ Item {
                 font.strikeout: root.fontStrikeout
                 font.family: root.fontFamily
                 color: root.labelFontColor
-                opacity: zoneRect.isZoneHighlighted ? 0.9 : 0.6
+                // A quiet number, as Theme.muted in LayoutPreview. Dark text on a
+                // light tile needs more of its color for the same contrast.
+                opacity: zoneRect.isZoneHighlighted ? 0.9 : Design.Theme.dark ? 0.6 : 0.72
                 visible: {
                     if (!root.showZoneNumbers)
                         return false;
@@ -286,7 +288,7 @@ Item {
                         // the label's `opacity` binding above (active/hover/
                         // select state). Reading `opacity` itself would never
                         // pick the fadeOut leg — the binding only moves
-                        // between 0.6 and 0.9, both of which are > 0.5.
+                        // between two values that are both > 0.5.
                         profile: zoneRect.isZoneHighlighted ? "widget.fadeIn" : "widget.fadeOut"
                         durationOverride: root.animationDuration
                     }

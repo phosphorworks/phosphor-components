@@ -57,6 +57,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
   the windows in `LayoutPreview`.
 - `ZonePreview` gives the zone numbers the sizes of `LayoutPreview`, from 11 to 22 px, times `fontSizeScale`. Before, a
   number was 40 % of its zone.
+- `ZonePreview` draws the zone numbers stronger in a light scheme, as `LayoutPreview` does. Before, they had less than
+  4.5:1 on the tile.
 - A zone in a picture of a layout is a solid tile: `inactiveOpacity` is 1 by default in `ZonePreview`, `LayoutCard` and
   `LayoutThumbnail`. `ZoneColorDefaults` gives the zones the tile and the line of `LayoutPreview` when
   `inactiveColorRaw` and `borderColorRaw` of its settings source are empty.
