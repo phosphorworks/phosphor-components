@@ -32,6 +32,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
 - `ContextMenu`: an in-scene context menu positioned inside container bounds with automatic horizontal and vertical
   edge flipping and overflow scrolling. It supports actions, icons, shortcut keycaps, checkable items, danger items,
   separators, section headers, single-level submenus and keyboard navigation.
+- `ControlIcon`: the icon of a control that takes the `icon` group of Qt Quick Controls.
 - `Palette`: `highlightQuery` underlines matched query characters in item labels, and `matchRanges` underlines explicit
   character ranges. `footerHints` shows an optional key-hint bar below the list, and stays hidden when empty.
 - `Theme.followDesktop` makes the theme take the roles, the mode and the focus choice that a desktop shell publishes.
@@ -143,6 +144,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
 
 ### Fixed
 
+- `icon.name` of `PushButton` and of the `ItemDelegate`, `MenuItem`, `TabButton` and `ToolButton` of `Phosphor.Style`
+  shows a symbol of `Icons`. Before, such a name showed nothing and left a gap. A name that is not in the set still
+  comes from the icon theme.
 - A click on a `DialogCard` that no control takes does not reach the `Scrim` below it. Before, it dismissed the question.
 - `DialogCard` emits `accepted` on Escape when the card has no reject button and accept is safe. Without any action
   button, Escape propagates to the parent.

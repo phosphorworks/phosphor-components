@@ -18,6 +18,7 @@ Chip 1.0 Chip.qml
 ColorButton 1.0 ColorButton.qml
 ColorPicker 1.0 ColorPicker.qml
 ContextMenu 1.0 ContextMenu.qml
+ControlIcon 1.0 ControlIcon.qml
 CurveEditor 1.0 CurveEditor.qml
 DialogCard 1.0 DialogCard.qml
 Dock 1.0 Dock.qml
