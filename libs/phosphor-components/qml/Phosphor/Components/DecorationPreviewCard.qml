@@ -111,7 +111,7 @@ PopupFrame {
                 font.family: Design.Metrics.fontUi
                 font.pixelSize: Math.max(4, titleBar.height * 0.5)
                 color: Design.Theme.ink
-                font.bold: true
+                font.weight: Design.Metrics.weightStrong
             }
         }
 

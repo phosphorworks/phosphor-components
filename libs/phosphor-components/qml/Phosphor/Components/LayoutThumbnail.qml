@@ -50,7 +50,7 @@ Item {
     /// Typography passthroughs for ZonePreview zone numbers.
     property string fontFamily: ""
     property real fontSizeScale: 1
-    property int fontWeight: Font.Bold
+    property int fontWeight: Design.Metrics.weightStrong
     property bool fontItalic: false
     property bool fontUnderline: false
     property bool fontStrikeout: false

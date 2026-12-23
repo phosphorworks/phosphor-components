@@ -87,7 +87,7 @@ Item {
     // Font passthrough
     property string fontFamily: ""
     property real fontSizeScale: 1
-    property int fontWeight: Font.Bold
+    property int fontWeight: Design.Metrics.weightStrong
     property bool fontItalic: false
     property bool fontUnderline: false
     property bool fontStrikeout: false
@@ -311,7 +311,7 @@ Item {
                 text: "\u2713"
                 font.family: Design.Metrics.fontUi
                 font.pixelSize: Math.round(activeBadge.badgeSize * style.checkmarkFontRatio)
-                font.bold: true
+                font.weight: Design.Metrics.weightStrong
                 color: Design.Theme.ink
                 visible: root.isActive
             }
@@ -432,7 +432,7 @@ Item {
             textFormat: Text.PlainText
             font.family: Design.Metrics.fontUi
             font.pixelSize: Design.Metrics.textBody
-            font.weight: root.isActive ? Font.Bold : Design.Metrics.weightBody
+            font.weight: root.isActive ? Design.Metrics.weightStrong : Design.Metrics.weightBody
             color: {
                 // Strip the pipeline color's carried alpha — a 50%-alpha
                 // highlight must not render a 50%-opacity title.

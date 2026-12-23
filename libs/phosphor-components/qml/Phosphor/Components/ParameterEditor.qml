@@ -55,7 +55,7 @@ ColumnLayout {
     /// A mark of `true` means the ASKING ASSIGNMENT'S own value, and the row says
     /// "Changed here". A string mark is the text the row says instead, for a value
     /// that comes from somewhere else, such as an ancestor that the assignment
-    /// inherits from. Both marks show the row name in bold.
+    /// inherits from. Both marks show the row name at weight 600.
     ///
     /// Empty by default, which is every host that has no preset axis: nothing is
     /// marked and the rows look exactly as they did. Where a preset IS engaged,
@@ -633,7 +633,7 @@ ColumnLayout {
                 // screen reader, and this row's whole job here is to tell the
                 // user which values are theirs rather than the preset's.
                 font.family: Design.Metrics.fontUi
-                font.bold: root._isOverridden(modelData)
+                font.weight: root._isOverridden(modelData) ? Design.Metrics.weightStrong : Design.Metrics.weightBody
                 Accessible.description: root.overrideHint(modelData ? modelData.id : "")
             }
 
@@ -703,10 +703,10 @@ ColumnLayout {
                     textFormat: Text.PlainText
                     Layout.fillWidth: true
                     elide: Text.ElideRight
-                    // See the wide delegate's twin: bold plus an accessible
+                    // See the wide delegate's twin: weight 600 plus an accessible
                     // description, so the mark survives a screen reader.
                     font.family: Design.Metrics.fontUi
-                    font.bold: root._isOverridden(modelData)
+                    font.weight: root._isOverridden(modelData) ? Design.Metrics.weightStrong : Design.Metrics.weightBody
                     Accessible.description: root.overrideHint(modelData ? modelData.id : "")
                 }
 
