@@ -193,8 +193,8 @@ endif()
 phosphor_install_devel(FILES include/PhosphorDesign/Fonts.h DESTINATION ${KDE_INSTALL_INCLUDEDIR}/PhosphorDesign)
 
 # The license of each font, with the copyright line of its project. An app that
-# embeds this library (PHOSPHOR_EMBED_APP) gets the two files in its own
-# license directory.
+# builds this source tree with PHOSPHOR_EMBED_APP gets the two files in its own
+# license directory. An installed copy of this library has them in its own.
 phosphor_install_notice("${CMAKE_CURRENT_SOURCE_DIR}/fonts/manrope/OFL.txt" RENAME LICENSE.Manrope)
 phosphor_install_notice("${CMAKE_CURRENT_SOURCE_DIR}/fonts/jetbrains-mono/OFL.txt" RENAME LICENSE.JetBrainsMono)
 
