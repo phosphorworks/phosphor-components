@@ -177,6 +177,7 @@ stdenv.mkDerivation {
       lgpl21Plus
       mit
       boost
+      ofl
     ];
     platforms = [
       "x86_64-linux"

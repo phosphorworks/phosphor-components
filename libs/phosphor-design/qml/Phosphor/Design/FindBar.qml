@@ -111,7 +111,7 @@ Rectangle {
                 color: root.regex ? Theme.accent : pattern.hovered ? Theme.text : Theme.muted
                 font.family: Metrics.fontMono
                 font.pixelSize: Metrics.textBody
-                font.weight: Metrics.weightStrong
+                font.weight: Metrics.weightStrongMono
             }
 
             background: Rectangle {

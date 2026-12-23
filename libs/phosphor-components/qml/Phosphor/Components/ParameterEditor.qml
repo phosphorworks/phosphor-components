@@ -453,7 +453,8 @@ ColumnLayout {
         Label {
             Layout.fillWidth: true
             text: qsTr("Parameters", "@title:group")
-            font.weight: Font.DemiBold
+            font.family: Design.Metrics.fontUi
+            font.weight: Design.Metrics.weightStrong
             visible: root.showParametersHeader
         }
 
@@ -508,6 +509,7 @@ ColumnLayout {
     // ── Empty state when no parameters ───────────────────────────────
     Label {
         Layout.fillWidth: true
+        font.family: Design.Metrics.fontUi
         font.weight: Design.Metrics.weightBody
         // Show the empty-state for both `parameters: undefined` and
         // `parameters: []` — undefined would otherwise hide every layout
@@ -630,6 +632,7 @@ ColumnLayout {
                 // Marked, not merely colored: a color alone says nothing to a
                 // screen reader, and this row's whole job here is to tell the
                 // user which values are theirs rather than the preset's.
+                font.family: Design.Metrics.fontUi
                 font.bold: root._isOverridden(modelData)
                 Accessible.description: root.overrideHint(modelData ? modelData.id : "")
             }
@@ -702,6 +705,7 @@ ColumnLayout {
                     elide: Text.ElideRight
                     // See the wide delegate's twin: bold plus an accessible
                     // description, so the mark survives a screen reader.
+                    font.family: Design.Metrics.fontUi
                     font.bold: root._isOverridden(modelData)
                     Accessible.description: root.overrideHint(modelData ? modelData.id : "")
                 }

@@ -156,6 +156,7 @@ ColumnLayout {
                 QQC.Label {
                     text: root.title
                     textFormat: Text.PlainText
+                    font.family: Design.Metrics.fontUi
                     font.weight: Font.Medium
                     elide: Text.ElideRight
                     // Its own width, and narrower only when the header has no

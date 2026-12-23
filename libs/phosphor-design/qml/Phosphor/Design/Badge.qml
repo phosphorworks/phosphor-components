@@ -36,6 +36,6 @@ Rectangle {
         color: Theme.ink
         font.family: Metrics.fontMono
         font.pixelSize: Metrics.textCaption
-        font.weight: Metrics.weightStrong
+        font.weight: Metrics.weightStrongMono
     }
 }

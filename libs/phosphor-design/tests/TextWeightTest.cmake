@@ -4,7 +4,7 @@
 # phosphor_add_text_weight_test(<name> [STYLED_CONTROLS] <directory>...)
 #
 # Adds the test <name>. It fails when a text in a QML file below one of the
-# directories sets no weight, or a light one. The rule and the exceptions are in
+# directories sets no weight, or a light one, or no font family. The rule and the exceptions are in
 # check_text_weight.cpp. STYLED_CONTROLS leaves out the controls of Qt
 # Quick Controls, for a program that sets the style Phosphor.Style.
 #

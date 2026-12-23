@@ -21,3 +21,23 @@ SPDX-License-Identifier = "LGPL-2.1-or-later"
 path = ["libs/phosphor-design/tests/data/*.json"]
 SPDX-FileCopyrightText = "2026 Phosphor Works Team"
 SPDX-License-Identifier = "LGPL-2.1-or-later"
+
+# The bundled fonts, unchanged files of their projects. libs/phosphor-design/fonts/README.md names the source of each.
+[[annotations]]
+path = ["libs/phosphor-design/fonts/manrope/*"]
+SPDX-FileCopyrightText = [
+    "Copyright 2018 The Manrope Project Authors (https://github.com/googlefonts/manrope)",
+    "Copyright 2019 The Manrope Project Authors (https://github.com/googlefonts/manrope)",
+]
+SPDX-License-Identifier = "OFL-1.1"
+
+[[annotations]]
+path = ["libs/phosphor-design/fonts/jetbrains-mono/*"]
+SPDX-FileCopyrightText = "Copyright 2020 The JetBrains Mono Project Authors (https://github.com/JetBrains/JetBrainsMono)"
+SPDX-License-Identifier = "OFL-1.1"
+
+# The fonts of the tests, which make_fonts.py writes.
+[[annotations]]
+path = ["libs/phosphor-design/tests/data/fonts/*.ttf"]
+SPDX-FileCopyrightText = "2026 Phosphor Works Team"
+SPDX-License-Identifier = "LGPL-2.1-or-later"

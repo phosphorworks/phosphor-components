@@ -1,6 +1,9 @@
 // SPDX-FileCopyrightText: 2026 Phosphor Works Team
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
+#include <PhosphorDesign/Fonts.h>
+
+#include <QFontDatabase>
 #include <QGuiApplication>
 #include <QJsonArray>
 #include <QPluginLoader>
@@ -46,12 +49,18 @@ int main(int argc, char* argv[])
         std::fprintf(stderr, "main.qml: %s\n", qPrintable(component.errorString()));
         return 1;
     }
-    // The one C++ type of Phosphor.Design. Without it Theme keeps its own
+    // A C++ type of Phosphor.Design. Without it Theme keeps its own
     // colors with no warning, so the load above passes also when the
     // registration of the type is missing from the installed module.
     QQmlComponent desktop(&engine, QStringLiteral("Phosphor.Design"), QStringLiteral("DesktopAppearance"));
     if (!desktop.isReady()) {
         std::fprintf(stderr, "Phosphor.Design has no DesktopAppearance: %s\n", qPrintable(desktop.errorString()));
+        return 1;
+    }
+    // The installed header and library, and the font files in the resources.
+    if (!PhosphorDesign::registerFonts() || PhosphorDesign::uiFontFamily() != QLatin1String("Manrope")
+        || !QFontDatabase::hasFamily(QStringLiteral("JetBrains Mono"))) {
+        std::fprintf(stderr, "the installed module has no bundled fonts\n");
         return 1;
     }
     std::printf("loaded %s, and DesktopAppearance\n", qPrintable(expected.join(QLatin1String(", "))));

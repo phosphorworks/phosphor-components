@@ -47,6 +47,22 @@ endforeach()
 # The real matugen palettes that test_theme checks the roles with.
 target_compile_definitions(test_theme PRIVATE PHOSPHOR_DESIGN_TEST_DATA="${CMAKE_CURRENT_SOURCE_DIR}/data")
 
+# The bundled fonts, the font of the user and the weight of strong text. The
+# fonts of tests/data/fonts/make_fonts.py have the weights that the test needs.
+phosphorcomponents_add_test(test_fonts PhosphorDesignQml PhosphorDesignQmlplugin Qt6::QuickTest)
+target_compile_definitions(test_fonts PRIVATE PHOSPHOR_DESIGN_TEST_FONTS="${CMAKE_CURRENT_SOURCE_DIR}/data/fonts")
+
+# The same fonts where a program does not link the module: from the installed
+# plugin, and from the QML files of the source tree.
+if(TARGET PhosphorDesignQmlSharedplugin)
+    phosphorcomponents_add_test(test_fonts_plugin Qt6::QuickTest)
+    add_dependencies(test_fonts_plugin PhosphorDesignQmlSharedplugin)
+    target_compile_definitions(test_fonts_plugin PRIVATE PHOSPHOR_DESIGN_IMPORT_DIR="${CMAKE_BINARY_DIR}/qml_install")
+endif()
+phosphorcomponents_add_test(test_fonts_source Qt6::QuickTest)
+phosphor_design_add_fonts(test_fonts_source SOURCES)
+target_compile_definitions(test_fonts_source PRIVATE PHOSPHOR_DESIGN_IMPORT_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../qml")
+
 # DesktopAppearance against a stand-in for the desktop shell: a phosphor-ipc
 # router on a private socket. The header of the type is private to the module.
 phosphorcomponents_add_test(test_desktop_appearance PhosphorDesignQml PhosphorIpc::PhosphorIpc)

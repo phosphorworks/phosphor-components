@@ -12,10 +12,18 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
 
 ### Added
 
-- `libs/phosphor-design/tests/TextWeightTest.cmake` adds a test that fails when a text in a QML file sets no weight.
 - `PopupFrame.backdropBlurred`: a host that draws a blur behind the card sets it to true, and the body is then glass
   (`PopupFrame.glassColor`). `PopupFrame.backdropRadius` gives the host the corners. The body stays opaque on every
   other host.
+- `Phosphor.Design` has the fonts Manrope 4.505 and JetBrains Mono 2.304 in its resources, in the weights 500 and 600.
+  A program shows them with no installed copy. Their licenses install as `LICENSE.Manrope` and `LICENSE.JetBrainsMono`.
+- `Metrics.uiFont` and `Metrics.monoFont` are the fonts that the user selected. Each text follows a change at once. An
+  empty value, or a family that is not installed, gives the bundled font.
+- `Metrics.weightStrongMono` is the strong weight for text in `Metrics.fontMono`.
+- `<PhosphorDesign/Fonts.h>` gives the same fonts and weights to C++ code: `registerFonts()`, `uiFontFamily()`,
+  `monoFontFamily()` and `strongFontWeight()`.
+- `libs/phosphor-design/tests/TextWeightTest.cmake` adds a test that fails when a text in a QML file sets no weight
+  or no font family.
 - `Metrics.unitGap()` gives the gap between a number and its unit in a locale: "40 px", "58%", and "58 %" in German.
 - `ListRow`, `PanelHeader` and `InlineMessage` have a `font`, so an app can scale their text as it scales the text of
   a `PushButton`.
@@ -65,6 +73,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
 
 - `ReleaseNotes` parses multi-issue suffixes such as `(#137, #143)` and renders each issue as an accessible link. It
   adds a vertical scrollbar, issue search, and narrow-width wrapping.
+- `Metrics.fontUi` and `Metrics.fontMono` are the bundled fonts by default. Before, they were the first installed font
+  of a list. `Metrics.weightStrong` is the next heavier weight when the font of the interface has no 600.
 - `ZonePreview` draws the edge of a selected zone in `highlightColor`, and the corners of its zones have the radius of
   the windows in `LayoutPreview`.
 - `ZonePreview` gives the zone numbers the sizes of `LayoutPreview`, from 11 to 22 px, times `fontSizeScale`. Before, a
@@ -128,6 +138,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
   button, Escape propagates to the parent.
 - `ReleaseNotes` keeps the original order of highlights within each kind and keeps the filter control synced when `kind`
   changes from code. Long release headings elide before the date on narrow panels.
+- The names, headings and values in `LayoutCard`, `CategoryMenuButton`, `ShaderPreviewPlaceholder`, `DecorationPreviewCard`
+  and the parameter editors use `Metrics.fontUi`. Before, they used the font of the application or of its style.
 - Each text of `Phosphor.Design` and `Phosphor.Components` has a weight of 500 or more. The value of `ListRow`, the
   time of `NotificationCard`, the text of `Toast` and other texts set no weight, so they showed at 400.
 - `Artwork` cuts its picture to the full corner radius with a smooth edge. Before, the mask filled each pixel that the

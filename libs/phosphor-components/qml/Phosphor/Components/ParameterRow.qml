@@ -479,6 +479,7 @@ Item {
         Label {
             visible: paramDelegate.enableImage && paramDelegate.isSvgImage
             text: qsTr("Size:", "@label:spinbox")
+            font.family: Design.Metrics.fontUi
             font.weight: Design.Metrics.weightBody
             opacity: 0.7
         }
