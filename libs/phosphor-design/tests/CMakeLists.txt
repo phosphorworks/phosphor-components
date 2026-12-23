@@ -28,6 +28,7 @@ foreach(_test
     test_path_list
     test_plain_text
     test_scrim
+    test_segmented
     test_shortcut_field
     test_swatch_picker
     test_tabs
