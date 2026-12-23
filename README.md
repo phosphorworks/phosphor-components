@@ -69,3 +69,5 @@ commits. `CLAUDE.md` gives the layout and the rules of this repository. To set u
 ## License
 
 phosphor-components is licensed under LGPL-2.1-or-later. The license text is in `COPYING.LESSER`.
+The library `phosphor-design` contains the fonts Manrope and JetBrains Mono under the SIL Open Font License 1.1.
+[Their README](libs/phosphor-design/fonts/README.md) gives the version and the source of each file.

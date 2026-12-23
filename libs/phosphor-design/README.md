@@ -18,8 +18,8 @@ The module gives one appearance and one motion to each Phosphor app.
 - **Data in, signals out.** A component takes plain values and reports the actions of the user as signals. It
   reads no application state.
 - **Only Qt in the QML files.** The files import no phosphor library and no KDE Framework, so a tool can load them
-  from the source tree with only Qt. The module has one C++ type that QML registers, `DesktopAppearance`, which
-  links phosphor-ipc. `Theme` loads it only when it is there.
+  from the source tree with only Qt. The module has two C++ types that QML registers. `DesktopAppearance` links
+  phosphor-ipc, and `DesignFonts` has the fonts. `Theme` and `Metrics` load them only when they are there.
 
 ## Key types
 
@@ -27,7 +27,8 @@ The module gives one appearance and one motion to each Phosphor app.
 |------|---------|
 | `Theme` | A singleton with the colors: the dark, light and system schemes, the roles, the state colors, the accent and the material of the shell. It follows the desktop shell when `followDesktop` is true |
 | `DesktopAppearance` | The reader of the appearance that the desktop shell publishes. `Theme` owns one. An app does not use it directly |
-| `Metrics` | A singleton with space, size, shape and type: the space ramp, the radii, the heights and the type scale |
+| `Metrics` | A singleton with space, size, shape and type: the space ramp, the radii, the heights, the type scale and the fonts |
+| `DesignFonts` | The faces and the weights of the fonts. `Metrics` owns one. An app does not use it directly |
 | `Motion` | A singleton with the values of the springs and the fades |
 | `SnapSpring`, `FlowSpring`, `TrailSpring`, `Fade`, `Tint` | The motion types. A component puts one in a `Behavior` |
 | `Icons`, `Icon` | The set of symbolic icons as path data, and the item that draws one |
@@ -74,6 +75,31 @@ for this use. When you add a file, add it to that `qmldir` and to `_phosphor_des
 configure fails when the two lists differ.
 
 Strings go through `qsTr()`. The module has no catalog yet, so they show in English.
+
+## Fonts
+
+The library has the two fonts of the design in its resources: Manrope for the interface, and JetBrains Mono for
+values, keys and code. It registers them for the process only, so nothing goes into the font directories of the
+system. [`fonts/README.md`](fonts/README.md) gives their versions and sources.
+
+An app gives the fonts that its user selected to `Metrics`. Each text of the engine follows at once:
+
+```qml
+Binding {
+    target: Metrics
+    property: "uiFont"
+    value: settings.interfaceFont
+}
+```
+
+- An empty value, or a family that is not installed, gives the font of the design.
+- A text uses `Metrics.fontUi` with `Metrics.weightStrong`, or `Metrics.fontMono` with `Metrics.weightStrongMono`.
+  The strong weight is 600. A font that has no 600 gives its next heavier weight.
+- C++ code that draws text without QML uses the same choice: `PhosphorDesign::uiFontFamily()`, `monoFontFamily()`
+  and `strongFontWeight()` in `<PhosphorDesign/Fonts.h>`.
+- A program that loads the QML files from the source tree calls `phosphor_design_add_fonts(<target> SOURCES)` from
+  `cmake/PhosphorDesignFonts.cmake` and registers `DesignFonts`. Without that, `Metrics` uses the font of the
+  application.
 
 ## Follow the desktop
 

@@ -108,6 +108,7 @@ PopupFrame {
                 // a few pixels the glyphs are noise, so the text drops out
                 // rather than smearing the title bar a pack is trying to show.
                 visible: titleBar.height >= 10
+                font.family: Design.Metrics.fontUi
                 font.pixelSize: Math.max(4, titleBar.height * 0.5)
                 color: Design.Theme.ink
                 font.bold: true

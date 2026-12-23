@@ -7,10 +7,16 @@ import QtQuick
 
 // Space, size, shape and type. Each distance in a component is one of these values.
 QtObject {
+    id: metrics
+
     // ── Inputs ──────────────────────────────────────────────────────────────
     property real corners: 16 // the bar's radius; every other radius follows it
     property string density: "comfortable" // or "compact"
     property int spread: 10 // the space between two surfaces of the shell, not the gap of the windows
+    // The families that the user selected for the interface, and for values, keys and code. Empty, or
+    // a family that is not installed: the font of the design. Each text follows a change at once.
+    property string uiFont: ""
+    property string monoFont: ""
 
     readonly property bool compact: density === "compact"
 
@@ -86,8 +92,9 @@ QtObject {
 
     // ── Type ────────────────────────────────────────────────────────────────
     // Six sizes and two weights. Each size has its line height.
-    readonly property string fontUi: _firstInstalled(["Manrope", "Inter", "Noto Sans"], Qt.application.font.family)
-    readonly property string fontMono: _firstInstalled(["JetBrains Mono", "Hack", "DejaVu Sans Mono", "Noto Sans Mono"], "monospace")
+    // The library has the two fonts of the design, Manrope and JetBrains Mono, in its resources.
+    readonly property string fontUi: _fonts?.ui ?? Qt.application.font.family // qmllint disable missing-property
+    readonly property string fontMono: _fonts?.mono ?? "monospace" // qmllint disable missing-property
 
     readonly property int textCaption: 11 // a category in a list, a time stamp
     readonly property int textLabel: 12 // inside a compact control: a segment, a tab, a key
@@ -106,7 +113,23 @@ QtObject {
     readonly property int lineDisplay: 96
 
     readonly property int weightBody: Font.Medium // 500: running text and values
-    readonly property int weightStrong: Font.DemiBold // 600: names, and anything you can press
+    // 600: names, and anything you can press. A font with no 600 gives its next heavier weight. Use
+    // the weight that belongs to the font of the text, because the two fonts can differ.
+    readonly property int weightStrong: _fonts?.uiStrongWeight ?? Font.DemiBold // qmllint disable missing-property
+    readonly property int weightStrongMono: _fonts?.monoStrongWeight ?? Font.DemiBold // qmllint disable missing-property
+
+    // The C++ side of the fonts (DesignFonts). Null where a program loads the module from its source
+    // files and does not register the type: the text then has the font of the application.
+    property QtObject _fonts: null
+    Component.onCompleted: {
+        const component = Qt.createComponent("Phosphor.Design", "DesignFonts", Component.PreferSynchronous, metrics);
+        if (component.status === Component.Ready)
+            _fonts = component.createObject(metrics, {
+                "uiFont": Qt.binding(() => metrics.uiFont),
+                "monoFont": Qt.binding(() => metrics.monoFont)
+            });
+        component.destroy();
+    }
 
     // The common languages that write "58 %" and not "58%" in the Unicode CLDR. Each other language
     // gets "58%".
@@ -128,14 +151,5 @@ QtObject {
         if (territory === "CH" || territory === "LI" || (language === "es" && parts.length > 1 && territory !== "ES"))
             return 0;
         return _spacedPercent.includes(language) ? space4 : 0;
-    }
-
-    function _firstInstalled(names: list<string>, fallback: string): string {
-        const installed = Qt.fontFamilies();
-        for (const name of names) {
-            if (installed.indexOf(name) >= 0)
-                return name;
-        }
-        return fallback;
     }
 }

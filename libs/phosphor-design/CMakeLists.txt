@@ -22,7 +22,7 @@ if(NOT PROJECT_VERSION)
     set(CMAKE_AUTOMOC ON)
 endif()
 
-find_package(Qt6 ${PHOSPHORDESIGN_QT_MIN} REQUIRED COMPONENTS Core Qml Quick)
+find_package(Qt6 ${PHOSPHORDESIGN_QT_MIN} REQUIRED COMPONENTS Core Gui Qml Quick)
 qt_policy(SET QTP0001 NEW)
 qt_policy(SET QTP0004 NEW)
 
@@ -138,7 +138,7 @@ set(_phosphor_design_qml
     qml/Phosphor/Design/ZoneFrame.qml
 )
 
-# DesktopAppearance, the one C++ type of the module, reads the appearance of
+# DesktopAppearance, one of the two C++ types of the module, reads the appearance of
 # the desktop shell over phosphor-ipc. A phosphor-libs subproject makes the
 # target. With an installed phosphor-libs, or a library configured on its own,
 # the package is found here. The static module passes the link on, so each
@@ -161,9 +161,41 @@ phosphor_components_add_qml_module(Design
         src/desktopappearance.cpp
         src/DesktopAppearanceSource.h
         src/desktopappearancesource.cpp
+        src/DesignFonts.h
+        src/designfonts.cpp
+        src/fonts.cpp
     LIBRARIES PhosphorIpc::PhosphorIpc
     PACKAGES PhosphorIpc
 )
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# The bundled fonts: Manrope and JetBrains Mono (fonts/README.md)
+# ═══════════════════════════════════════════════════════════════════════════════
+#
+# The font files are in the resources of the module, and <PhosphorDesign/Fonts.h>
+# is the C++ side for a program that links the static module.
+
+include(${CMAKE_CURRENT_LIST_DIR}/../../cmake/PhosphorDesignFonts.cmake)
+if(NOT DEFINED KDE_INSTALL_INCLUDEDIR)
+    include(GNUInstallDirs)
+    set(KDE_INSTALL_INCLUDEDIR ${CMAKE_INSTALL_INCLUDEDIR})
+endif()
+phosphor_design_add_fonts(PhosphorDesignQml)
+target_link_libraries(PhosphorDesignQml PUBLIC Qt6::Gui)
+target_include_directories(PhosphorDesignQml PUBLIC
+    $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
+    $<INSTALL_INTERFACE:${KDE_INSTALL_INCLUDEDIR}>)
+if(TARGET PhosphorDesignQmlShared)
+    phosphor_design_add_fonts(PhosphorDesignQmlShared)
+    target_link_libraries(PhosphorDesignQmlShared PRIVATE Qt6::Gui)
+    target_include_directories(PhosphorDesignQmlShared PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/include)
+endif()
+phosphor_install_devel(FILES include/PhosphorDesign/Fonts.h DESTINATION ${KDE_INSTALL_INCLUDEDIR}/PhosphorDesign)
+
+# The license of each font, with the copyright line of its project. An app that
+# adds this library with EXCLUDE_FROM_ALL installs the two files itself.
+phosphor_install_notice("${CMAKE_CURRENT_SOURCE_DIR}/fonts/manrope/OFL.txt" RENAME LICENSE.Manrope)
+phosphor_install_notice("${CMAKE_CURRENT_SOURCE_DIR}/fonts/jetbrains-mono/OFL.txt" RENAME LICENSE.JetBrainsMono)
 
 # ═══════════════════════════════════════════════════════════════════════════════
 # Tests

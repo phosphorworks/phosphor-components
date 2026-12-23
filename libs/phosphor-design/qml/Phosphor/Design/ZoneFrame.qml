@@ -46,7 +46,7 @@ Rectangle {
             color: root.active ? Theme.text : Theme.muted
             font.family: Metrics.fontMono
             font.pixelSize: Math.max(Metrics.textHeading, Math.min(64, Math.min(root.width, root.height) * 0.22))
-            font.weight: Metrics.weightStrong
+            font.weight: Metrics.weightStrongMono
         }
 
         Text {

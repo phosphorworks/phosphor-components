@@ -5,22 +5,27 @@
 // of 400 or less. A text with no weight shows at 400, and the lightest weight of
 // the type scale is 500 (Metrics.weightBody).
 //
+// Fails also for each text that sets no font family. Such a text has the font of
+// the application, so it does not follow the font that the user selected
+// (Metrics.fontUi and Metrics.fontMono).
+//
 //   check_text_weight [--styled-controls] DIRECTORY...
 //   check_text_weight --selftest
 //
-// A text sets its weight with `font.weight` or `font.bold`, or it takes the whole
-// font of another item with `font: other.font`. When that item is a control of Qt
-// Quick Controls in the same file, the control must set the weight. The check
+// A text sets its weight with `font.weight` or `font.bold` and its family with
+// `font.family`, or it takes the whole font of another item with
+// `font: other.font`. When that item is a control of Qt
+// Quick Controls in the same file, the control must set both. The check
 // does not see the value of a property: `font.weight: root.labelWeight` passes.
 // It finds the names of Font and a plain number, on the line of the binding, also
 // after `?` and `:`. A control that draws a text of its own, such as a MenuItem,
-// takes the weight of its style, and the check does not look at it.
+// takes the font of its style, and the check does not look at it.
 //
 // Give each id of a file one use: the check does not know the scope of an inline
-// component. An emoji or a symbol has no weight: put a comment that starts with
-// "No weight:" in the item, and say why.
+// component. An emoji or a symbol has no weight and no family: put a comment that starts
+// with "No weight:" in the item, and say why.
 //
-// With --styled-controls, the controls that Phosphor.Style gives a weight are
+// With --styled-controls, the controls that Phosphor.Style gives a font are
 // left out. Controls of QtQuick.Controls.Basic and of QtQuick.Templates never
 // get that style, so they stay in.
 //
@@ -119,8 +124,15 @@ Body bodyFrom(const QString& code, qsizetype from)
     return body;
 }
 
-// The lines of the texts in @p source with no weight, or with a light one.
-QList<int> textsWithoutWeight(const QString& source, bool styledControls)
+// The lines of the texts in @p source with no weight, or with a light one, and
+// of these with no family.
+struct Findings
+{
+    QList<int> noWeight;
+    QList<int> noFamily;
+};
+
+Findings checkTexts(const QString& source, bool styledControls)
 {
     static const QRegularExpression inlineType(QStringLiteral("\\bcomponent\\s+(\\w+)\\s*:"));
     static const QRegularExpression text(
@@ -129,6 +141,9 @@ QList<int> textsWithoutWeight(const QString& source, bool styledControls)
     // At the start of a binding, so that `a ? font : b` is no weight.
     static const QRegularExpression weight(
         QStringLiteral("(?:^|[{};\\n])\\s*font(?:\\.(?:weight|bold)\\s*:|\\s*:\\s*(?:\\w+\\.)+font\\b(?!\\s*\\())"));
+    static const QRegularExpression family(
+        QStringLiteral("(?:^|[{};\\n])\\s*font(?:\\.family\\s*:|\\s*:\\s*(?:\\w+\\.)+font\\b(?!\\s*\\())"));
+    static const QRegularExpression familyGroup(QStringLiteral("(?<![\\w.])font\\s*\\{[^{}]*(?<![\\w.])family\\s*:"));
     // A weight of 400 or less, also on a next line that goes on with `?` or `:`.
     static const QString thin(
         QStringLiteral("weight\\s*(?=:)(?:[^\\n;}]|\\n(?=\\s*[?:]))*[?:]\\s*"
@@ -166,7 +181,10 @@ QList<int> textsWithoutWeight(const QString& source, bool styledControls)
     const auto setsWeight = [&isLight](const Body& body) {
         return (body.direct.contains(weight) || body.groups.contains(group)) && !isLight(body);
     };
-    // The controls that Phosphor.Style gives a weight.
+    const auto setsFamily = [](const Body& body) {
+        return body.direct.contains(family) || body.groups.contains(familyGroup);
+    };
+    // The controls that Phosphor.Style gives a font.
     static const QSet<QString> styledTypes{
         QStringLiteral("Button"),       QStringLiteral("CheckBox"),   QStringLiteral("ComboBox"),
         QStringLiteral("ItemDelegate"), QStringLiteral("MenuItem"),   QStringLiteral("RadioButton"),
@@ -175,15 +193,18 @@ QList<int> textsWithoutWeight(const QString& source, bool styledControls)
     };
     // The controls that set no weight in the font that a text can take.
     QSet<QString> bare;
+    QSet<QString> bareFamily;
     for (const auto& match : control.globalMatch(code)) {
         const Body body = bodyFrom(code, match.capturedEnd());
         const auto name = id.match(body.direct);
         const bool fromStyle = styled(match.captured(1)) && styledTypes.contains(match.captured(2));
         if (name.hasMatch() && (fromStyle ? isLight(body) : !setsWeight(body)))
             bare.insert(name.captured(1));
+        if (name.hasMatch() && !fromStyle && !setsFamily(body))
+            bareFamily.insert(name.captured(1));
     }
 
-    QList<int> lines;
+    Findings findings;
     for (const auto& match : text.globalMatch(code)) {
         const QString prefix = match.captured(1);
         const QString type = match.captured(2);
@@ -192,16 +213,21 @@ QList<int> textsWithoutWeight(const QString& source, bool styledControls)
             continue;
         const bool isControl = type == QLatin1String("Label") || type == QLatin1String("TextField");
         const Body body = bodyFrom(code, match.capturedEnd());
-        // The style gives the weight, unless the item names a light one.
-        if (isControl && styled(prefix) && !isLight(body))
+        if (body.direct.contains(kExempt))
             continue;
+        // The style gives the font, unless the item names a light weight.
+        const bool fromStyle = isControl && styled(prefix);
         const auto owner = taken.match(body.direct);
-        const bool fromBare = owner.hasMatch() && bare.contains(owner.captured(1));
-        const bool good = setsWeight(body) && !fromBare;
-        if (!good && !body.direct.contains(kExempt))
-            lines.append(int(QStringView(code).first(match.capturedStart()).count(QLatin1Char('\n'))) + 1);
+        const auto takesFrom = [&owner](const QSet<QString>& controls) {
+            return owner.hasMatch() && controls.contains(owner.captured(1));
+        };
+        const int line = int(QStringView(code).first(match.capturedStart()).count(QLatin1Char('\n'))) + 1;
+        if (fromStyle ? isLight(body) : !setsWeight(body) || takesFrom(bare))
+            findings.noWeight.append(line);
+        if (!fromStyle && (!setsFamily(body) || takesFrom(bareFamily)))
+            findings.noFamily.append(line);
     }
-    return lines;
+    return findings;
 }
 
 int selftest()
@@ -275,9 +301,32 @@ int selftest()
     };
     int failed = 0;
     for (const Case& c : cases) {
-        const auto found = textsWithoutWeight(QString::fromLatin1(c.source), c.styledControls).size();
+        const auto found = checkTexts(QString::fromLatin1(c.source), c.styledControls).noWeight.size();
         if (found != c.found) {
             QTextStream(stderr) << c.source << ": found " << found << ", not " << c.found << '\n';
+            ++failed;
+        }
+    }
+    const Case families[] = {
+        {"Text { font.weight: 500 }", 1},
+        {"Text { font.family: Metrics.fontUi }", 0},
+        {"Text { font { family: \"a\" } }", 0},
+        {"Text { font { weight: 500 } }", 1},
+        {"Text { font: root.font }", 0},
+        {"Text { Item { font.family: \"a\" } }", 1},
+        {"Text { text: \"font.family: a\" }", 1},
+        {"Text { /* No weight: an emoji */ }", 0},
+        {"component Mine: Text { font.family: \"a\" } Mine { }", 0},
+        {"Label { }", 1},
+        {"Label { }", 0, true},
+        {"T.Button { id: root; font.weight: 600; contentItem: Text { font: root.font } }", 1},
+        {"T.Button { id: root; font.family: \"a\"; contentItem: Text { font: root.font } }", 0},
+        {"ComboBox { id: root; contentItem: Text { font: root.font } }", 0, true},
+    };
+    for (const Case& c : families) {
+        const auto found = checkTexts(QString::fromLatin1(c.source), c.styledControls).noFamily.size();
+        if (found != c.found) {
+            QTextStream(stderr) << c.source << ": found " << found << " with no family, not " << c.found << '\n';
             ++failed;
         }
     }
@@ -312,11 +361,16 @@ int main(int argc, char* argv[])
                 return 1;
             }
             ++files;
-            for (const int line : textsWithoutWeight(QString::fromUtf8(file.readAll()), styledControls)) {
+            const Findings findings = checkTexts(QString::fromUtf8(file.readAll()), styledControls);
+            for (const int line : findings.noWeight) {
                 out << file.fileName() << ':' << line
                     << ": this text has no weight, or a light one: set Metrics.weightBody\n";
-                ++found;
             }
+            for (const int line : findings.noFamily) {
+                out << file.fileName() << ':' << line
+                    << ": this text has no font family: set Metrics.fontUi or Metrics.fontMono\n";
+            }
+            found += int(findings.noWeight.size() + findings.noFamily.size());
         }
         // A wrong directory must not pass.
         if (files == before) {
@@ -324,6 +378,6 @@ int main(int argc, char* argv[])
             return 1;
         }
     }
-    out << files << " files, " << found << " texts with no weight\n";
+    out << files << " files, " << found << " problems with the font of a text\n";
     return found > 0 ? 1 : 0;
 }

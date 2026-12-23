@@ -649,7 +649,7 @@ Item {
             color: Design.Theme.muted
             font.family: Design.Metrics.fontMono
             font.pixelSize: Design.Metrics.textCaption
-            font.weight: Design.Metrics.weightStrong
+            font.weight: Design.Metrics.weightStrongMono
         }
 
         Design.InputField {

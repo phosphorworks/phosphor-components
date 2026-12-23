@@ -66,7 +66,7 @@ Row {
                     color: step.now ? Theme.ink : Theme.muted
                     font.family: Metrics.fontMono
                     font.pixelSize: Metrics.textCaption
-                    font.weight: Metrics.weightStrong
+                    font.weight: Metrics.weightStrongMono
                 }
             }
 

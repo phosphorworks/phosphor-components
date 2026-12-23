@@ -1,0 +1,234 @@
+// SPDX-FileCopyrightText: 2026 Phosphor Works Team
+// SPDX-License-Identifier: LGPL-2.1-or-later
+
+// The fonts of the design: the bundled files draw the weights 500 and 600, the
+// font of the user wins, and the strong weight fits the font in use, also when
+// the font changes while the program runs.
+
+#include "QmlScene.h"
+
+#include <PhosphorDesign/Fonts.h>
+
+#include <QFontDatabase>
+#include <QFontInfo>
+#include <QGuiApplication>
+#include <QImage>
+#include <QPainter>
+#include <QRawFont>
+#include <QSignalSpy>
+
+namespace {
+
+const QByteArray kScene = QByteArrayLiteral(R"(
+import QtQuick
+import Phosphor.Design
+
+Window {
+    width: 900
+    height: 200
+    Component.onDestruction: {
+        Metrics.uiFont = "";
+        Metrics.monoFont = "";
+    }
+    property string uiFont
+    property string monoFont
+    onUiFontChanged: Metrics.uiFont = uiFont
+    onMonoFontChanged: Metrics.monoFont = monoFont
+    readonly property string fontUi: Metrics.fontUi
+    readonly property string fontMono: Metrics.fontMono
+    readonly property int weightBody: Metrics.weightBody
+    readonly property int weightStrong: Metrics.weightStrong
+    readonly property int weightStrongMono: Metrics.weightStrongMono
+    Text {
+        objectName: "strong"
+        text: "Three columns"
+        font.family: Metrics.fontUi
+        font.weight: Metrics.weightStrong
+    }
+}
+)");
+
+// The sum of the ink of a text: a face with more weight has more ink.
+double ink(const QString& family, int weight)
+{
+    QFont font(family);
+    font.setPixelSize(40);
+    font.setWeight(QFont::Weight(weight));
+    QImage image(900, 70, QImage::Format_Grayscale8);
+    image.fill(255);
+    QPainter painter(&image);
+    painter.setFont(font);
+    painter.drawText(5, 50, QStringLiteral("Three columns 0123"));
+    painter.end();
+    double sum = 0;
+    for (int y = 0; y < image.height(); ++y) {
+        const uchar* line = image.constScanLine(y);
+        for (int x = 0; x < image.width(); ++x) {
+            sum += 255 - line[x];
+        }
+    }
+    return sum / 255;
+}
+
+QString styleOf(const QString& family, int weight)
+{
+    QFont font(family);
+    font.setPixelSize(16);
+    font.setWeight(QFont::Weight(weight));
+    const QRawFont raw = QRawFont::fromFont(font);
+    return raw.familyName() + QLatin1Char('/') + raw.styleName();
+}
+
+} // namespace
+
+class TestFonts : public QObject
+{
+    Q_OBJECT
+private Q_SLOTS:
+    void initTestCase()
+    {
+        const QStringList files{QStringLiteral("PhosphorTestSans-Medium"), QStringLiteral("PhosphorTestSans-Bold"),
+                                QStringLiteral("PhosphorTestBlack-Medium"), QStringLiteral("PhosphorTestBlack-Black"),
+                                QStringLiteral("PhosphorTestLight-Regular")};
+        for (const QString& file : files) {
+            QVERIFY2(addTestFont(file) >= 0, qPrintable(file));
+        }
+    }
+
+    void theBundledFontsAreRegisteredOneTime()
+    {
+        QVERIFY(PhosphorDesign::registerFonts());
+        QVERIFY(QFontDatabase::hasFamily(QStringLiteral("Manrope")));
+        QVERIFY(QFontDatabase::hasFamily(QStringLiteral("JetBrains Mono")));
+        QSignalSpy spy(qGuiApp, &QGuiApplication::fontDatabaseChanged);
+        QVERIFY(PhosphorDesign::registerFonts());
+        QCOMPARE(spy.count(), 0);
+    }
+
+    void theBundledFontsDrawTheTwoWeights_data()
+    {
+        QTest::addColumn<QString>("family");
+        QTest::newRow("ui") << QStringLiteral("Manrope");
+        QTest::newRow("mono") << QStringLiteral("JetBrains Mono");
+    }
+    void theBundledFontsDrawTheTwoWeights()
+    {
+        QFETCH(const QString, family);
+        QVERIFY(PhosphorDesign::registerFonts());
+        QCOMPARE(styleOf(family, 500), family + QStringLiteral("/Medium"));
+        QCOMPARE(styleOf(family, 600), family + QStringLiteral("/SemiBold"));
+        QVERIFY(ink(family, 600) > ink(family, 500) * 1.05);
+    }
+
+    void theStrongWeightFitsTheFont_data()
+    {
+        QTest::addColumn<QString>("family");
+        QTest::addColumn<int>("weight");
+        QTest::newRow("Manrope has 600") << QStringLiteral("Manrope") << 600;
+        QTest::newRow("JetBrains Mono has 600") << QStringLiteral("JetBrains Mono") << 600;
+        QTest::newRow("500 and 700") << QStringLiteral("Phosphor Test Sans") << 700;
+        QTest::newRow("500 and 900") << QStringLiteral("Phosphor Test Black") << 900;
+        // Qt makes a bold of its own for 700, and not for 600.
+        QTest::newRow("only 400") << QStringLiteral("Phosphor Test Light") << 700;
+    }
+    void theStrongWeightFitsTheFont()
+    {
+        QFETCH(const QString, family);
+        QFETCH(const int, weight);
+        QVERIFY(PhosphorDesign::registerFonts());
+        QCOMPARE(PhosphorDesign::strongFontWeight(family), weight);
+        // What the user sees: the strong text is heavier than the body text.
+        QVERIFY(ink(family, weight) > ink(family, 500) * 1.05);
+    }
+
+    // A generic name has no styles of its own: the font that Qt draws for it counts.
+    void aGenericNameTakesTheFontThatQtDraws()
+    {
+        const QString drawn = QFontInfo(QFont(QStringLiteral("monospace"))).family();
+        QCOMPARE(PhosphorDesign::strongFontWeight(QStringLiteral("monospace")),
+                 PhosphorDesign::strongFontWeight(drawn));
+    }
+
+    void metricsUsesTheBundledFonts()
+    {
+        QmlScene scene;
+        QVERIFY(scene.load(kScene));
+        QCOMPARE(scene.root()->property("fontUi").toString(), QStringLiteral("Manrope"));
+        QCOMPARE(scene.root()->property("fontMono").toString(), QStringLiteral("JetBrains Mono"));
+        QCOMPARE(scene.root()->property("weightBody").toInt(), 500);
+        QCOMPARE(scene.root()->property("weightStrong").toInt(), 600);
+        QCOMPARE(scene.root()->property("weightStrongMono").toInt(), 600);
+    }
+
+    void theFontOfTheUserWinsAndEachFontHasItsOwnWeight()
+    {
+        QmlScene scene;
+        QVERIFY(scene.load(kScene));
+        QSignalSpy strong(scene.root(), SIGNAL(weightStrongChanged()));
+        QSignalSpy mono(scene.root(), SIGNAL(weightStrongMonoChanged()));
+
+        QVERIFY(scene.root()->setProperty("uiFont", QStringLiteral("Phosphor Test Sans")));
+        QCOMPARE(scene.root()->property("fontUi").toString(), QStringLiteral("Phosphor Test Sans"));
+        QCOMPARE(scene.root()->property("weightStrong").toInt(), 700);
+        QCOMPARE(scene.root()->property("weightStrongMono").toInt(), 600);
+        QCOMPARE(strong.count(), 1);
+        QCOMPARE(mono.count(), 0);
+        QCOMPARE(scene.item(QStringLiteral("strong"))->property("font").value<QFont>().weight(), QFont::Bold);
+
+        QVERIFY(scene.root()->setProperty("monoFont", QStringLiteral("Phosphor Test Black")));
+        QCOMPARE(scene.root()->property("fontMono").toString(), QStringLiteral("Phosphor Test Black"));
+        QCOMPARE(scene.root()->property("weightStrongMono").toInt(), 900);
+        QCOMPARE(scene.root()->property("weightStrong").toInt(), 700);
+
+        // No selection: the fonts of the design again.
+        QVERIFY(scene.root()->setProperty("uiFont", QString()));
+        QVERIFY(scene.root()->setProperty("monoFont", QString()));
+        QCOMPARE(scene.root()->property("fontUi").toString(), QStringLiteral("Manrope"));
+        QCOMPARE(scene.root()->property("fontMono").toString(), QStringLiteral("JetBrains Mono"));
+        QCOMPARE(scene.root()->property("weightStrong").toInt(), 600);
+        QCOMPARE(scene.root()->property("weightStrongMono").toInt(), 600);
+    }
+
+    // A font that the user removed, or that a shared setting names: the design
+    // font shows, and the selected one comes back with the family.
+    void aMissingFamilyFallsBackToTheBundledFont()
+    {
+        const QString missing = QStringLiteral("Phosphor No Such Font");
+        QCOMPARE(PhosphorDesign::uiFontFamily(missing), QStringLiteral("Manrope"));
+        QCOMPARE(PhosphorDesign::monoFontFamily(missing), QStringLiteral("JetBrains Mono"));
+        QCOMPARE(PhosphorDesign::uiFontFamily(QStringLiteral("Phosphor Test Sans")),
+                 QStringLiteral("Phosphor Test Sans"));
+
+        QmlScene scene;
+        QVERIFY(scene.load(kScene));
+        QVERIFY(scene.root()->setProperty("uiFont", missing));
+        QVERIFY(scene.root()->setProperty("monoFont", missing));
+        QCOMPARE(scene.root()->property("fontUi").toString(), QStringLiteral("Manrope"));
+        QCOMPARE(scene.root()->property("fontMono").toString(), QStringLiteral("JetBrains Mono"));
+        QCOMPARE(scene.root()->property("weightStrong").toInt(), 600);
+    }
+
+    // The font database changes while the program runs: the weight follows.
+    void theWeightFollowsTheFontDatabase()
+    {
+        QmlScene scene;
+        QVERIFY(scene.load(kScene));
+        const int medium = addTestFont(QStringLiteral("PhosphorTestSemi-Medium"));
+        const int bold = addTestFont(QStringLiteral("PhosphorTestSemi-Bold"));
+        QVERIFY(medium >= 0 && bold >= 0);
+        QVERIFY(scene.root()->setProperty("uiFont", QStringLiteral("Phosphor Test Semi")));
+        QCOMPARE(scene.root()->property("weightStrong").toInt(), 700);
+        QVERIFY(addTestFont(QStringLiteral("PhosphorTestSemi-SemiBold")) >= 0);
+        QTRY_COMPARE(scene.root()->property("weightStrong").toInt(), 600);
+    }
+
+private:
+    static int addTestFont(const QString& name)
+    {
+        return QFontDatabase::addApplicationFont(QStringLiteral(PHOSPHOR_DESIGN_TEST_FONTS "/") + name
+                                                 + QStringLiteral(".ttf"));
+    }
+};
+
+QTEST_MAIN(TestFonts)
+#include "test_fonts.moc"

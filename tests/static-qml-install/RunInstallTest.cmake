@@ -21,6 +21,18 @@ set(ENV{DESTDIR} "${destdir}")
 run_step("install" ${CMAKE_COMMAND} --install "${PHOSPHOR_BUILD_DIR}")
 unset(ENV{DESTDIR})
 
+# The licenses of the bundled fonts install with them, each with its copyright line.
+foreach(_font IN ITEMS Manrope JetBrainsMono)
+    file(GLOB_RECURSE _notice "${prefix}/*/LICENSE.${_font}")
+    if(NOT _notice)
+        message(FATAL_ERROR "the install has no LICENSE.${_font}")
+    endif()
+    file(READ "${_notice}" _text)
+    if(NOT _text MATCHES "^Copyright .*SIL Open Font License, Version 1\\.1")
+        message(FATAL_ERROR "${_notice} is not the license of the font")
+    endif()
+endforeach()
+
 # The installed tree first, then where the build found its dependencies. The
 # dependencies go in the environment, which CMake searches after the cache
 # variable: a list in an argument of run_step would split into arguments. The

@@ -309,6 +309,7 @@ Item {
             Label {
                 anchors.centerIn: parent
                 text: "\u2713"
+                font.family: Design.Metrics.fontUi
                 font.pixelSize: Math.round(activeBadge.badgeSize * style.checkmarkFontRatio)
                 font.bold: true
                 color: Design.Theme.ink

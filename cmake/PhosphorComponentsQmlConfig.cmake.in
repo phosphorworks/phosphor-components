@@ -8,7 +8,7 @@
 
 include(CMakeFindDependencyMacro)
 
-find_dependency(Qt6 6.11 COMPONENTS Core Qml Quick)
+find_dependency(Qt6 6.11 COMPONENTS Core Gui Qml Quick)
 foreach(_pc_dependency IN ITEMS @PC_PACKAGES@)
     find_dependency(${_pc_dependency})
 endforeach()
