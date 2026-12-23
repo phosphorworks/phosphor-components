@@ -138,6 +138,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
 
 ### Fixed
 
+- A click on a `DialogCard` that no control takes does not reach the `Scrim` below it. Before, it dismissed the question.
 - `DialogCard` emits `accepted` on Escape when the card has no reject button and accept is safe. Without any action
   button, Escape propagates to the parent.
 - `ReleaseNotes` keeps the original order of highlights within each kind and keeps the filter control synced when `kind`

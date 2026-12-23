@@ -21,6 +21,9 @@ import QtQuick
 // not allow it. Escape rejects when the card has a reject button. Without one, it accepts when
 // accept is safe.
 //
+// A click on the card that no control takes does not reach a Scrim or another MouseArea below the
+// card, so it cannot dismiss the question. A pointer handler below the card can still see it.
+//
 // The keys reach the card while it or one of its buttons has the keyboard. Call
 // `forceActiveFocus()` when the question shows. Return on a button that has the keyboard takes that
 // button. The buttons are in the order of the screen, also for Tab.
@@ -87,6 +90,11 @@ Rectangle {
         } else {
             event.accepted = false;
         }
+    }
+
+    MouseArea {
+        anchors.fill: parent
+        acceptedButtons: Qt.AllButtons
     }
 
     // The card takes the keyboard when the question shows.
