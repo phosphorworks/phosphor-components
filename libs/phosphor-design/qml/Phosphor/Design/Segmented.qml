@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
 import QtQuick
+import QtQuick.Templates as T
 
 // A choice from a small number of options. All options are visible.
 //
@@ -10,7 +11,9 @@ import QtQuick
 //       value: "tile"
 //       onPicked: value => settings.mode = value
 //   }
-FocusScope {
+//
+// It is a Control, so `visualFocus` follows the reason of the focus.
+T.Control {
     id: root
 
     property var options: []
@@ -18,9 +21,6 @@ FocusScope {
     property string label // what the choice is, for a screen reader
 
     signal picked(var value)
-
-    readonly property bool visualFocus: activeFocus && _keyboard
-    property bool _keyboard: false
 
     function _step(by: int) {
         const at = options.findIndex(option => option.value === value);
@@ -39,15 +39,13 @@ FocusScope {
     Accessible.name: label
 
     Keys.onLeftPressed: {
-        _keyboard = true;
+        focusReason = Qt.TabFocusReason;
         _step(-1);
     }
     Keys.onRightPressed: {
-        _keyboard = true;
+        focusReason = Qt.TabFocusReason;
         _step(1);
     }
-    onActiveFocusChanged: if (!activeFocus)
-        _keyboard = false
 
     Rectangle {
         anchors.fill: parent
@@ -108,7 +106,7 @@ FocusScope {
 
                 TapHandler {
                     onTapped: {
-                        root._keyboard = false;
+                        root.focusReason = Qt.MouseFocusReason;
                         root.value = option.modelData.value;
                         root.picked(option.modelData.value);
                     }

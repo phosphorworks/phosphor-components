@@ -112,6 +112,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
 
 ### Fixed
 
+- `Segmented` shows its focus ring when Tab, Backtab or `forceActiveFocus()` with a key focus reason gives it the focus.
+  Before, the ring showed only after Left or Right, which also changed the value. It is now a `Control`, not a
+  `FocusScope`.
 - `Spinner` does not turn and an indeterminate `ProgressBar` does not move when `Motion.reduced` is true.
 - `Osd` reads the width of its text from the text alone. Before, a text that came later caused a binding loop.
 - `Theme`: a light app without a palette shows the danger, the success and the warning with 4.5:1 on the surface and
