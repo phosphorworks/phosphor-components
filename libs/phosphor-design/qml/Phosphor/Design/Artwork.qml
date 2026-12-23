@@ -61,6 +61,8 @@ Item {
 
         anchors.fill: parent
         layer.enabled: true
+        // Keeps the edge smooth while a parent scales the picture.
+        layer.smooth: true
         visible: false
 
         Rectangle {
@@ -74,6 +76,10 @@ Item {
         source: picture
         maskEnabled: true
         maskSource: corners
+        // The default threshold fills each pixel that a corner touches. These values keep the full
+        // radius with a smooth edge.
+        maskThresholdMin: 0.5
+        maskSpreadAtMin: 1
         visible: root.ready && root._effects
         opacity: root.ready ? 1 : 0
 

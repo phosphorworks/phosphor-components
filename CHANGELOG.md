@@ -117,6 +117,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
 
 ### Fixed
 
+- `Artwork` cuts its picture to the full corner radius with a smooth edge. Before, the mask filled each pixel that the
+  corner touches, so the edge had steps and the radius looked too small.
 - `Segmented` shows its focus ring when Tab, Backtab or `forceActiveFocus()` with a key focus reason gives it the focus.
   Before, the ring showed only after Left or Right, which also changed the value. It is now a `Control`, not a
   `FocusScope`.
