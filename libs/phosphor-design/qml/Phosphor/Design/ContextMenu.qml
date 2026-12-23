@@ -253,6 +253,10 @@ Item {
         return total;
     }
 
+    // The last letter of a text can go past the advance width, and the Text then needs more. This is the largest
+    // value that a measurement of about 680 font families gave, not a limit of all fonts.
+    readonly property int _overhang: 4
+
     function _measurePanelWidth(list): real {
         // advanceWidth() is a call: only this read measures again after a font change.
         const revision = _fontRevision;
@@ -266,10 +270,10 @@ Item {
             if (_isSeparator(e))
                 continue;
             if (_isSection(e)) {
-                widest = Math.max(widest, Metrics.padRow + Math.ceil(sectionMetrics.advanceWidth(_itemLabel(e))) + Metrics.padRow);
+                widest = Math.max(widest, Metrics.padRow + Math.ceil(sectionMetrics.advanceWidth(_itemLabel(e))) + _overhang + Metrics.padRow);
                 continue;
             }
-            const labelW = Math.ceil(labelMetrics.advanceWidth(_itemLabel(e)));
+            const labelW = Math.ceil(labelMetrics.advanceWidth(_itemLabel(e))) + _overhang;
             const keys = _shortcutKeys(e);
             const keysW = keys.length > 0 ? Metrics.space16 + _shortcutWidth(keys) : 0;
             widest = Math.max(widest, startPad + labelW + keysW + endPad);
