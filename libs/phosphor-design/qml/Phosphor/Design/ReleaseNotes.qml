@@ -12,9 +12,10 @@ import QtQuick.Templates as T
 // "announcement" draws in a tinted frame with an icon, and a "note" draws as plain paragraphs.
 // A release can have a `name`, the name of its app, for a list that has the releases of many apps.
 // `unseen` marks a release that is newer than the version that the user had: it shows the badge
-// of an item that the user did not see. A highlight is { kind, text, issue }, or a string in the
-// form of the release file: "Fixed: The editor keeps its size (#1161)". The view reads the kind
-// and the issue from such a string.
+// of an item that the user did not see. A highlight is { kind, text, issue } (or `issues`), or a
+// string in the form of the release file: "Fixed: The editor keeps its size (#1161)" or
+// "Fixed: Several issues (#137, #143)". The view reads the kind and the issue numbers from such a
+// string.
 //
 //   ReleaseNotes {
 //       releases: [{ version: "3.5.5", date: "2026-11-04", unseen: true,
@@ -63,10 +64,13 @@ Item {
     // The releases and the highlights that the search and the filter leave.
     readonly property var _shown: {
         const out = [];
-        for (const release of releases) {
-            const title = ((release.name ?? "") + " " + release.version).toLowerCase();
+        const order = kinds.map(entry => entry.id);
+        for (const release of releases ?? []) {
+            const version = release.version ?? "";
+            const title = ((release.name ?? "") + " " + version).toLowerCase();
             const wholeRelease = _needle !== "" && title.includes(_needle);
-            const notes = [];
+            const announcements = [];
+            const plainNotes = [];
             if (kind === "") {
                 for (const rawNote of release.notes ?? []) {
                     const noteKind = rawNote.kind === "announcement" ? "announcement" : "note";
@@ -84,30 +88,42 @@ Item {
                         if (!hitTitle && !hitBody)
                             continue;
                     }
-                    notes.push({
+                    const note = {
                         "kind": noteKind,
                         "title": noteTitle,
                         "paragraphs": paragraphs
-                    });
+                    };
+                    if (noteKind === "announcement")
+                        announcements.push(note);
+                    else
+                        plainNotes.push(note);
                 }
-                notes.sort((a, b) => (a.kind === "announcement" ? 0 : 1) - (b.kind === "announcement" ? 0 : 1));
             }
-            const rows = [];
+            const notes = announcements.concat(plainNotes);
+            const indexedRows = [];
             for (const raw of release.highlights ?? []) {
                 const item = highlight(raw);
                 if (kind !== "" && item.kind !== kind)
                     continue;
-                if (_needle !== "" && !wholeRelease && !item.text.toLowerCase().includes(_needle))
-                    continue;
-                rows.push(item);
+                if (_needle !== "" && !wholeRelease) {
+                    const hitText = item.text.toLowerCase().includes(_needle);
+                    const hitIssue = item.issues.some(num => num.toLowerCase().includes(_needle) || ("#" + num).toLowerCase().includes(_needle));
+                    if (!hitText && !hitIssue)
+                        continue;
+                }
+                indexedRows.push({
+                    "item": item,
+                    "order": indexedRows.length
+                });
             }
-            if (rows.length === 0 && notes.length === 0)
+            if (indexedRows.length === 0 && notes.length === 0)
                 continue;
-            // The highlights of one kind are together, in the order of `kinds`.
-            const order = kinds.map(entry => entry.id);
-            rows.sort((a, b) => _rank(order, a.kind) - _rank(order, b.kind));
+            // The highlights of one kind are together, in the order of `kinds`, keeping original
+            // order within each kind.
+            indexedRows.sort((a, b) => _rank(order, a.item.kind) - _rank(order, b.item.kind) || a.order - b.order);
+            const rows = indexedRows.map(entry => entry.item);
             out.push({
-                "version": release.version,
+                "version": version,
                 "name": release.name ?? "",
                 "date": release.date ?? "",
                 "unseen": release.unseen === true,
@@ -123,14 +139,38 @@ Item {
         return at < 0 ? order.length : at;
     }
 
-    // A highlight as { kind, text, issue }, from an object or from a string of the release file.
+    // A highlight as { kind, text, issue, issues }, from an object or from a string of the release
+    // file.
     function highlight(raw: var): var {
-        if (typeof raw !== "string")
+        if (typeof raw !== "string") {
+            if (!raw)
+                return {
+                    "kind": "",
+                    "text": "",
+                    "issue": "",
+                    "issues": []
+                };
+            const list = [];
+            const rawIssues = raw.issues;
+            if (rawIssues && (Array.isArray(rawIssues) || (typeof rawIssues !== "string" && typeof rawIssues.length === "number"))) {
+                for (let i = 0; i < rawIssues.length; ++i) {
+                    const value = String(rawIssues[i] ?? "").trim().replace(/^#/, "").trim();
+                    if (value !== "")
+                        list.push(value);
+                }
+            } else if (raw.issue !== undefined && raw.issue !== null) {
+                const value = String(raw.issue).trim().replace(/^#/, "").trim();
+                if (value !== "")
+                    list.push(value);
+            }
+            const rawKind = typeof raw.kind === "string" ? raw.kind.toLowerCase() : "";
             return {
-                "kind": raw.kind ?? "",
+                "kind": rawKind,
                 "text": raw.text ?? "",
-                "issue": raw.issue !== undefined ? String(raw.issue) : ""
+                "issue": list.length > 0 ? list[0] : "",
+                "issues": list
             };
+        }
         let text = raw;
         let found = "";
         const colon = text.indexOf(": ");
@@ -142,16 +182,17 @@ Item {
                 text = text.slice(colon + 2);
             }
         }
-        let issue = "";
-        const reference = text.match(/\s*\(#(\d+)\)\s*$/);
+        let issues = [];
+        const reference = text.match(/\s*\((#\d+(?:\s*,\s*#\d+)*)\)\s*$/);
         if (reference) {
-            issue = reference[1];
+            issues = reference[1].match(/\d+/g) ?? [];
             text = text.slice(0, reference.index);
         }
         return {
             "kind": found,
             "text": text,
-            "issue": issue
+            "issue": issues.length > 0 ? issues[0] : "",
+            "issues": issues
         };
     }
 
@@ -179,6 +220,7 @@ Item {
     Row {
         id: bar
 
+        objectName: "filterBar"
         visible: root.filterVisible && !root.failed
         height: visible ? implicitHeight : 0
         spacing: Metrics.gap
@@ -186,12 +228,15 @@ Item {
         SearchField {
             id: field
 
+            objectName: "searchField"
             width: Math.max(140, Math.min(240, root.width - choice.width - bar.spacing))
+            placeholderText: qsTr("Search releases")
         }
 
         Segmented {
             id: choice
 
+            objectName: "kindFilter"
             anchors.verticalCenter: parent.verticalCenter
             label: qsTr("Kind of change")
             options: [
@@ -203,12 +248,19 @@ Item {
                         "value": entry.id,
                         "text": entry.text
                     })))
-            value: root.kind
             onPicked: value => root.kind = value
+
+            Binding {
+                target: choice
+                property: "value"
+                value: root.kind
+                restoreMode: Binding.RestoreNone
+            }
         }
     }
 
     InlineMessage {
+        objectName: "failedBanner"
         width: parent.width
         visible: root.failed
         kind: "error"
@@ -218,6 +270,7 @@ Item {
     ListView {
         id: list
 
+        objectName: "releaseList"
         anchors.top: bar.bottom
         anchors.topMargin: bar.visible ? Metrics.space16 : 0
         anchors.bottom: parent.bottom
@@ -230,13 +283,39 @@ Item {
         // A new search starts at the top.
         onModelChanged: positionViewAtBeginning()
 
+        Accessible.role: Accessible.List
+        Accessible.name: qsTr("Release notes")
+
+        T.ScrollBar.vertical: T.ScrollBar {
+            id: scrollBar
+
+            objectName: "verticalScrollBar"
+            implicitWidth: Math.max(implicitBackgroundWidth + leftInset + rightInset, implicitContentWidth + leftPadding + rightPadding)
+            implicitHeight: Math.max(implicitBackgroundHeight + topInset + bottomInset, implicitContentHeight + topPadding + bottomPadding)
+            padding: Metrics.space2
+            visible: scrollBar.policy !== T.ScrollBar.AlwaysOff
+            minimumSize: height > 0 ? width / height : 0.1
+
+            contentItem: Rectangle {
+                implicitWidth: scrollBar.interactive ? Metrics.space6 : Metrics.space4
+                implicitHeight: scrollBar.interactive ? Metrics.space6 : Metrics.space4
+                radius: width / 2
+                color: scrollBar.pressed ? Theme.text : Theme.muted
+                opacity: scrollBar.policy === T.ScrollBar.AlwaysOn || (scrollBar.active && scrollBar.size < 1) ? (scrollBar.hovered || scrollBar.pressed ? 0.8 : 0.45) : 0
+
+                Behavior on opacity {
+                    Fade {}
+                }
+            }
+        }
+
         delegate: Column {
             id: release
 
             required property int index
             required property var modelData
             // The first release that the user saw before, below the releases that are new.
-            readonly property bool firstSeen: !root._filtered && !modelData.unseen && index > 0 && root._shown[index - 1].unseen
+            readonly property bool firstSeen: !root._filtered && !modelData.unseen && index > 0 && index - 1 < root._shown.length && root._shown[index - 1].unseen
 
             width: list.width
             spacing: Metrics.gapLoose
@@ -250,6 +329,7 @@ Item {
                     x: Metrics.padCard
                     anchors.bottom: parent.bottom
                     text: qsTr("Earlier")
+                    textFormat: Text.PlainText
                     color: Theme.muted
                     font.family: Metrics.fontUi
                     font.pixelSize: Metrics.textLabel
@@ -278,6 +358,8 @@ Item {
                     spacing: Metrics.space8
 
                     Item {
+                        id: header
+
                         width: parent.width
                         height: Metrics.lineHeading
 
@@ -286,8 +368,13 @@ Item {
                             spacing: Metrics.space8
 
                             Text {
+                                id: releaseTitle
+
+                                objectName: "releaseTitle"
+                                width: Math.min(implicitWidth, Math.max(0, header.width - (dateLabel.text !== "" ? dateLabel.implicitWidth + Metrics.space8 : 0) - (unseenBadge.visible ? unseenBadge.width + Metrics.space8 : 0)))
                                 text: release.modelData.name !== "" ? release.modelData.name + " " + release.modelData.version : release.modelData.version
                                 textFormat: Text.PlainText
+                                elide: Text.ElideRight
                                 color: Theme.text
                                 font.family: Metrics.fontUi
                                 font.pixelSize: Metrics.textHeading
@@ -298,17 +385,25 @@ Item {
                             }
 
                             Badge {
+                                id: unseenBadge
+
+                                objectName: "unseenBadge"
                                 anchors.verticalCenter: parent.verticalCenter
                                 visible: release.modelData.unseen
 
+                                Accessible.role: Accessible.Indicator
                                 Accessible.name: qsTr("New for you")
                             }
                         }
 
                         Text {
+                            id: dateLabel
+
+                            objectName: "releaseDate"
                             anchors.right: parent.right
                             anchors.verticalCenter: parent.verticalCenter
                             text: root._dateText(release.modelData.date)
+                            textFormat: Text.PlainText
                             color: Theme.muted
                             font.family: Metrics.fontUi
                             font.pixelSize: Metrics.textLabel
@@ -394,15 +489,26 @@ Item {
                             required property int index
                             required property var modelData
                             // The name of the kind shows one time, at its first highlight.
-                            readonly property bool lead: modelData.kind !== "" && (index === 0 || release.modelData.rows[index - 1].kind !== modelData.kind)
+                            readonly property bool lead: modelData.kind !== "" && (index === 0 || (index - 1 < release.modelData.rows.length && release.modelData.rows[index - 1].kind !== modelData.kind))
+                            readonly property real _refsLineWidth: {
+                                let total = 0;
+                                for (let i = 0; i < refRepeater.count; ++i) {
+                                    const entry = refRepeater.itemAt(i);
+                                    if (entry)
+                                        total += entry.implicitWidth;
+                                }
+                                return total;
+                            }
+                            readonly property bool _stackRefs: references.visible && (width - root._kindWidth - _refsLineWidth - Metrics.space12 < 120)
 
                             width: body.width
-                            height: label.height
+                            height: _stackRefs ? label.height + references.height : Math.max(label.height, references.visible ? references.height : 0)
 
                             Text {
                                 width: root._kindWidth - Metrics.space12
                                 visible: row.lead
                                 text: root._kindText(row.modelData.kind)
+                                textFormat: Text.PlainText
                                 elide: Text.ElideRight
                                 color: Theme.muted
                                 font.family: Metrics.fontUi
@@ -417,7 +523,7 @@ Item {
                                 id: label
 
                                 x: root._kindWidth
-                                width: parent.width - x - (reference.visible ? reference.width + Metrics.space12 : 0)
+                                width: Math.max(0, parent.width - x - (references.visible && !row._stackRefs ? row._refsLineWidth + Metrics.space12 : 0))
                                 text: row.modelData.text
                                 textFormat: Text.PlainText
                                 wrapMode: Text.Wrap
@@ -429,39 +535,83 @@ Item {
                                 lineHeightMode: Text.FixedHeight
                             }
 
-                            // The issue or the pull request of the change. A press opens it.
-                            T.AbstractButton {
-                                id: reference
+                            // The issues or pull requests of the change. A press opens one.
+                            Flow {
+                                id: references
 
-                                anchors.right: parent.right
-                                visible: row.modelData.issue !== ""
-                                implicitWidth: number.implicitWidth
-                                implicitHeight: Metrics.lineBody
-                                hoverEnabled: true
-                                onClicked: root.issueActivated(row.modelData.issue, release.modelData.name)
+                                visible: row.modelData.issues.length > 0
+                                width: row._stackRefs ? Math.max(0, row.width - root._kindWidth) : Math.ceil(row._refsLineWidth)
+                                x: row._stackRefs ? root._kindWidth : row.width - width
+                                y: row._stackRefs ? label.height : 0
 
-                                Accessible.role: Accessible.Link
-                                Accessible.name: qsTr("Issue %1").arg(row.modelData.issue)
+                                Repeater {
+                                    id: refRepeater
 
-                                contentItem: Text {
-                                    id: number
+                                    model: row.modelData.issues
 
-                                    text: "#" + row.modelData.issue
-                                    color: reference.hovered || reference.visualFocus ? Theme.accent : Theme.muted
-                                    font.family: Metrics.fontMono
-                                    font.pixelSize: Metrics.textCaption
-                                    font.weight: Metrics.weightBody
-                                    verticalAlignment: Text.AlignVCenter
+                                    Row {
+                                        id: issueEntry
 
-                                    Behavior on color {
-                                        Tint {}
-                                    }
-                                }
+                                        required property int index
+                                        required property string modelData
 
-                                background: Item {
-                                    FocusRing {
-                                        target: reference
-                                        around: Metrics.radiusInner
+                                        T.AbstractButton {
+                                            id: reference
+
+                                            objectName: "issueLink"
+                                            implicitWidth: number.implicitWidth
+                                            implicitHeight: Metrics.lineBody
+                                            hoverEnabled: true
+                                            onClicked: root.issueActivated(issueEntry.modelData, release.modelData.name)
+                                            Keys.onReturnPressed: event => {
+                                                event.accepted = true;
+                                                root.issueActivated(issueEntry.modelData, release.modelData.name);
+                                            }
+                                            Keys.onEnterPressed: event => {
+                                                event.accepted = true;
+                                                root.issueActivated(issueEntry.modelData, release.modelData.name);
+                                            }
+
+                                            Accessible.role: Accessible.Link
+                                            Accessible.name: qsTr("Issue %1").arg(issueEntry.modelData)
+
+                                            contentItem: Text {
+                                                id: number
+
+                                                text: "#" + issueEntry.modelData
+                                                textFormat: Text.PlainText
+                                                color: reference.hovered || reference.visualFocus ? Theme.accent : Theme.muted
+                                                font.family: Metrics.fontMono
+                                                font.pixelSize: Metrics.textCaption
+                                                font.weight: Metrics.weightBody
+                                                verticalAlignment: Text.AlignVCenter
+
+                                                Behavior on color {
+                                                    Tint {}
+                                                }
+                                            }
+
+                                            background: Item {
+                                                FocusRing {
+                                                    target: reference
+                                                    around: Metrics.radiusInner
+                                                }
+                                            }
+                                        }
+
+                                        Text {
+                                            visible: issueEntry.index < refRepeater.count - 1
+                                            height: Metrics.lineBody
+                                            text: ", "
+                                            textFormat: Text.PlainText
+                                            color: Theme.muted
+                                            font.family: Metrics.fontMono
+                                            font.pixelSize: Metrics.textCaption
+                                            font.weight: Metrics.weightBody
+                                            verticalAlignment: Text.AlignVCenter
+
+                                            Accessible.ignored: true
+                                        }
                                     }
                                 }
                             }
@@ -474,11 +624,15 @@ Item {
 
     // No release has a highlight that the search and the filter leave.
     Icon {
+        objectName: "emptyState"
         anchors.centerIn: list
         visible: !root.failed && root._shown.length === 0
         name: root._needle !== "" ? "search" : "file"
         size: Metrics.iconLarge
         color: Theme.muted
         opacity: 0.5
+
+        Accessible.role: Accessible.StaticText
+        Accessible.name: root._filtered ? qsTr("No matching entries") : qsTr("No release notes")
     }
 }

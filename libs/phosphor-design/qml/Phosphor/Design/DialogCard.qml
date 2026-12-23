@@ -18,7 +18,8 @@ import QtQuick
 // the safe answer is the action that the user asked for, so `defaultAnswer` is "accept". When a
 // program asks for something, for example a file transfer or the clipboard, the safe answer is to
 // refuse: set `defaultAnswer` to "reject". Then a Return that the user typed for the program does
-// not allow it. Escape rejects when the card has a reject button.
+// not allow it. Escape rejects when the card has a reject button. Without one, it accepts when
+// accept is safe.
 //
 // The keys reach the card while it or one of its buttons has the keyboard. Call
 // `forceActiveFocus()` when the question shows. Return on a button that has the keyboard takes that
@@ -76,8 +77,17 @@ Rectangle {
     activeFocusOnTab: true
     Keys.onReturnPressed: _answer()
     Keys.onEnterPressed: _answer()
-    Keys.onEscapePressed: if (rejectText !== "")
-        rejected()
+    Keys.onEscapePressed: event => {
+        if (rejectText !== "") {
+            rejected();
+            event.accepted = true;
+        } else if (!_rejectFirst && acceptText !== "") {
+            accepted();
+            event.accepted = true;
+        } else {
+            event.accepted = false;
+        }
+    }
 
     // The card takes the keyboard when the question shows.
     FocusRing {
