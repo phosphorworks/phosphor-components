@@ -163,6 +163,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
   below 6% of the range showed the grip in the color for the empty track, on the fill.
 - `Slider` of `Phosphor.Style` in a right-to-left layout fills the track from the right. Before, the lowest value showed
   a full track, and the highest value showed an empty one.
+- `CheckBox`, `RadioButton` and the check boxes of `FilePicker` have an edge (`Metrics.markEdge`). Before, an empty one
+  had almost the color of its ground, with a contrast of 1.3 to 1 in the dark mode and 1.2 to 1 in the light mode.
 - `Segmented` with a value that no option has shows nothing as on. Before, the last option kept the mark.
   Left then goes to the last option, and the mark appears at the new option and does not move there.
 - A `Switch` of Phosphor.Style with no text is as wide as its track, 44 px. Before, it was 10 px wider, so its track

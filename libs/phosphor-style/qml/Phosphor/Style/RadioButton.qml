@@ -25,8 +25,14 @@ T.RadioButton {
         radius: 11
         opacity: control.enabled ? 1 : Theme.disabled
         color: control.checked ? Theme.accent : Theme.track
+        // The track is almost the color of the ground, so the edge shows an empty button.
+        border.width: Metrics.markEdge
+        border.color: control.checked ? Theme.accent : Theme.muted
 
         Behavior on color {
+            Tint {}
+        }
+        Behavior on border.color {
             Tint {}
         }
 

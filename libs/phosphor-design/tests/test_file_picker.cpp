@@ -7,6 +7,7 @@
 
 #include "QmlScene.h"
 
+#include <QtQml/QQmlProperty>
 #include <QStringList>
 #include <QtQml/QQmlExtensionPlugin>
 
@@ -711,6 +712,8 @@ Window {
         QVERIFY(divider->isVisible());
         QCOMPARE(menuBtn->property("text").toString(), QStringLiteral("UTF-8"));
         QCOMPARE(checkBox->property("checked").toBool(), false);
+        // An empty box has an edge, as the CheckBox of Phosphor.Style has.
+        QVERIFY(QQmlProperty(checkBox, QStringLiteral("indicator.border.width")).read().toReal() >= 1);
 
         // Selecting an option in the dropdown menu emits choiceChanged with the option id.
         s.click(menuBtn);

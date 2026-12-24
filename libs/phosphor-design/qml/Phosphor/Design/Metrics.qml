@@ -80,6 +80,7 @@ QtObject {
     readonly property real radiusSurface: 20 * scale
 
     readonly property real lineWidth: 1 // the edge between two grounds
+    readonly property real markEdge: 1.5 // the edge of a check box and of a radio button
     readonly property real focusWidth: 2 // the focus ring
     readonly property real markerWidth: 3 // the bar at the edge of a current item
     readonly property real focusOffset: 4 // the ring stands this far off the control: a 2 px gap of the ground

@@ -1852,9 +1852,15 @@ Rectangle {
                             radius: Metrics.radiusInner + 1
                             opacity: toggleChoice.enabled ? 1 : Theme.disabled
                             color: toggleChoice.checked ? Theme.accent : Theme.track
+                            // The track is almost the color of the ground, so the edge shows an empty box.
+                            border.width: Metrics.markEdge
+                            border.color: toggleChoice.checked ? Theme.accent : Theme.muted
                             scale: toggleChoice.down ? Metrics.pressScaleSmall : 1
 
                             Behavior on color {
+                                Tint {}
+                            }
+                            Behavior on border.color {
                                 Tint {}
                             }
                             Behavior on scale {
