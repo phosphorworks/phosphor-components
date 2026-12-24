@@ -4,6 +4,8 @@
 # Checks that an installed phosphor-components tree exports PhosphorDesign and
 # PhosphorStyle as usable STATIC QML CMake packages. Skips when install dirs
 # are absolute (such as in Nix builds, where DESTDIR cannot relocate them).
+# It also configures a project that builds phosphor-design from source with an
+# installed phosphor-libs, and that finds PhosphorIpc in another directory.
 
 foreach(_pc_dir IN ITEMS CMAKE_INSTALL_LIBDIR CMAKE_INSTALL_INCLUDEDIR KDE_INSTALL_LIBDIR KDE_INSTALL_INCLUDEDIR)
     if(IS_ABSOLUTE "${${_pc_dir}}")
@@ -23,6 +25,7 @@ add_test(NAME phosphor_components_static_qml_install
         "-DPHOSPHOR_INSTALL_LIBDIR=${KDE_INSTALL_LIBDIR}"
         "-DPHOSPHOR_WORK_DIR=${CMAKE_CURRENT_BINARY_DIR}/work"
         "-DPHOSPHOR_CONSUMER_DIR=${CMAKE_CURRENT_SOURCE_DIR}/consumer"
+        "-DPHOSPHOR_SUBPROJECT_DIR=${CMAKE_CURRENT_SOURCE_DIR}/subproject"
         "-DPHOSPHOR_GENERATOR=${CMAKE_GENERATOR}"
         "-DPHOSPHOR_MAKE_PROGRAM=${CMAKE_MAKE_PROGRAM}"
         "-DPHOSPHOR_CXX_COMPILER=${CMAKE_CXX_COMPILER}"
