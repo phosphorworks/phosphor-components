@@ -146,6 +146,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
 
 ### Fixed
 
+- The list of a `ComboBox` of Phosphor.Style has the text size of the box, so an app can scale both.
 - `icon.name` of `PushButton` and of the `ItemDelegate`, `MenuItem`, `TabButton` and `ToolButton` of `Phosphor.Style`
   shows a symbol of `Icons`. Before, such a name showed nothing and left a gap. A name that is not in the set still
   comes from the icon theme.

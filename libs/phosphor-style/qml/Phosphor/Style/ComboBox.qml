@@ -25,6 +25,7 @@ T.ComboBox {
 
         width: ListView.view.width
         text: model[control.textRole]
+        font.pixelSize: control.font.pixelSize
         highlighted: control.highlightedIndex === index
     }
 
