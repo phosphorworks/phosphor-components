@@ -3,8 +3,7 @@
 
 // A reader that outlives the application, as a QML engine does that is
 // destroyed after QCoreApplication: the source of the process ends with the
-// application, and nothing makes it again. A thread that started after the
-// end would still run at the exit of the program, and Qt aborts then.
+// application. Nothing makes it, or starts its thread, again after that end.
 
 #include "DesktopAppearance.h"
 #include "DesktopAppearanceSource.h"

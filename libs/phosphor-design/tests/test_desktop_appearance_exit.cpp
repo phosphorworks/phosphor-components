@@ -3,9 +3,10 @@
 
 // A program that exits while the application still lives: std::exit() after
 // QML loaded, or an application object that the program never destroys. The
-// end of the application never comes, so the thread of the source still runs
-// when the static objects of the program are destroyed. The exit must not
-// abort the program.
+// end of the application never comes, so the exit itself must stop the thread
+// of the source. A thread that still runs while the exit destroys the static
+// objects of Qt crashes the program, but only in a few of 1000 runs. So the
+// test does not wait for a crash: it looks whether the thread ended.
 
 #include "DesktopAppearance.h"
 #include "DesktopAppearanceSource.h"
@@ -22,8 +23,29 @@
 using PhosphorDesign::DesktopAppearance;
 using PhosphorDesign::DesktopAppearanceSource;
 
+namespace {
+
+const QThread* sourceThread = nullptr;
+
+// Runs at the exit, after each exit handler that the source registered: the
+// last handler that a program registers runs first.
+void checkThreadAtExit()
+{
+    if (sourceThread && !sourceThread->isFinished()) {
+        std::fprintf(stderr, "FAIL: the thread of the source runs during the exit\n");
+        std::fflush(stderr);
+        std::_Exit(1);
+    }
+}
+
+} // namespace
+
 int main(int argc, char** argv)
 {
+    if (std::atexit(&checkThreadAtExit) != 0) {
+        std::fprintf(stderr, "FAIL: no exit handler\n");
+        return 1;
+    }
     QCoreApplication app(argc, argv);
     // A socket in a directory that is not there: the exit skips every
     // destructor, so the test makes nothing that it must remove. The source
@@ -48,7 +70,8 @@ int main(int argc, char** argv)
         std::fprintf(stderr, "FAIL: the thread of the source does not run\n");
         return 1;
     }
-    std::printf("PASS if the exit does not abort\n");
+    sourceThread = source->thread();
+    std::printf("PASS if the exit stops the thread and does not abort\n");
     std::fflush(stdout);
     // No destructor of this scope runs: the application never ends.
     std::exit(0);
