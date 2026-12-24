@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Phosphor Works Team
 # SPDX-License-Identifier: LGPL-2.1-or-later
 
-cmake_minimum_required(VERSION 3.16)
+cmake_minimum_required(VERSION 3.20)
 
 # Library version. Bumped on each release.
 set(PHOSPHORSTYLE_VERSION "0.1.0")
@@ -17,7 +17,7 @@ endif()
 # phosphor-components tree, or in an app's tree, the top-level project is kept.
 if(NOT PROJECT_VERSION)
     project(PhosphorStyle VERSION ${PHOSPHORSTYLE_VERSION} LANGUAGES CXX)
-    set(CMAKE_CXX_STANDARD 20)
+    set(CMAKE_CXX_STANDARD 23)
     set(CMAKE_CXX_STANDARD_REQUIRED ON)
     set(CMAKE_AUTOMOC ON)
 endif()

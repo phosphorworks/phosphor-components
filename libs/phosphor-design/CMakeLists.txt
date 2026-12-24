@@ -18,7 +18,7 @@ endif()
 # phosphor-components tree, or in an app's tree, the top-level project is kept.
 if(NOT PROJECT_VERSION)
     project(PhosphorDesign VERSION ${PHOSPHORDESIGN_VERSION} LANGUAGES CXX)
-    set(CMAKE_CXX_STANDARD 20)
+    set(CMAKE_CXX_STANDARD 23)
     set(CMAKE_CXX_STANDARD_REQUIRED ON)
     set(CMAKE_AUTOMOC ON)
 endif()
