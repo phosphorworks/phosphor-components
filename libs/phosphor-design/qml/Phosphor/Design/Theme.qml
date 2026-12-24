@@ -53,6 +53,12 @@ QtObject {
     // True while the colors come from the desktop shell. The reader below is active only while
     // the theme follows and the app has no palette, and it holds an appearance only while active.
     readonly property bool desktopActive: _desktop !== null && _desktop.available // qmllint disable missing-property
+    // True when the desktop shell answered on the open connection of the process: what
+    // `desktopActive` says and the colors are then those of now. While it is false, the colors
+    // can be the last ones that a shell published before. It is true also when the shell
+    // publishes no appearance. An app that must not start in old colors waits for it, with a
+    // limit: with no shell, no answer comes.
+    readonly property bool desktopAnswered: _desktop !== null && _desktop.answered // qmllint disable missing-property
 
     // An app can bind `palette` to null: that is no palette.
     readonly property bool _ownPalette: Object.keys(palette ?? {}).length > 0

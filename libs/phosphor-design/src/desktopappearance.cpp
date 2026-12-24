@@ -178,6 +178,11 @@ bool DesktopAppearance::available() const
     return m_data.has_value();
 }
 
+bool DesktopAppearance::answered() const
+{
+    return m_answered;
+}
+
 bool DesktopAppearance::dark() const
 {
     return m_data ? m_data->dark : true;
@@ -203,11 +208,13 @@ void DesktopAppearance::read()
     Q_ASSERT(inApplicationThread());
     std::optional<DesktopAppearanceData> data;
     bool connected = false;
+    bool answered = false;
     if (m_holding) {
         if (const DesktopAppearanceSource* source = DesktopAppearanceSource::existing()) {
             const auto state = source->state();
             data = state.data;
             connected = state.connected;
+            answered = state.answered;
         }
     } else if (m_active && m_acquirePending) {
         // The connection starts in the next turn: until then, the last
@@ -216,16 +223,19 @@ void DesktopAppearance::read()
             data = source->lastAppearance();
         }
     }
-    if (connected == m_connected && data == m_data) {
+    if (connected == m_connected && answered == m_answered && data == m_data) {
         return;
     }
     m_connected = connected;
+    m_answered = answered;
     m_data = std::move(data);
     // The state first, then the signals: a slot reads the new values, and
     // the Theme recomputes only what changed. The Theme reads the roles only
     // while `available` is true. So on arrival the values come first and
     // `available` last, and on withdrawal `available` comes first:
     // `_palette` and `_focusStop` of the Theme then see one change, not two.
+    // `answered` says that the values are those of now: it becomes true
+    // after them, and false before them.
     //
     // A signal tells a value that differs from the one that its last signal
     // told. A slot can read again (it turns the follow off): that read tells
@@ -233,6 +243,10 @@ void DesktopAppearance::read()
     if (m_told.connected != m_connected) {
         m_told.connected = m_connected;
         Q_EMIT connectedChanged();
+    }
+    if (m_told.answered && !m_answered) {
+        m_told.answered = false;
+        Q_EMIT answeredChanged();
     }
     if (m_told.available && !available()) {
         m_told.available = false;
@@ -253,6 +267,10 @@ void DesktopAppearance::read()
     if (!m_told.available && available()) {
         m_told.available = true;
         Q_EMIT availableChanged();
+    }
+    if (!m_told.answered && m_answered) {
+        m_told.answered = true;
+        Q_EMIT answeredChanged();
     }
 }
 

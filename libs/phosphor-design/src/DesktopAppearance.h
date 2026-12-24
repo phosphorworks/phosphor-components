@@ -65,6 +65,12 @@ inline constexpr int kMaxDesktopRoles = 256;
 /// or sends a version that this reader does not know. When the connection
 /// ends without a withdrawal (the shell crashed), the last appearance stays.
 ///
+/// `answered` tells whether the shell answered on the open connection of the
+/// process. While it is false, the appearance is the last one of an earlier
+/// connection, or none, and the shell can have another one now. A host that
+/// must not start in old colors waits for it, with a limit: with no shell, no
+/// answer comes.
+///
 /// `Theme` creates one, and reads it when `Theme.followDesktop` is true.
 /// A host whose QML loads over several turns (an asynchronous incubation)
 /// sets `followDesktop` on the `Theme` singleton of its engine before it
@@ -90,6 +96,11 @@ class DesktopAppearance : public QObject
     /// connection and no watch, and `available` is false.
     Q_PROPERTY(bool active READ active WRITE setActive NOTIFY activeChanged)
     Q_PROPERTY(bool available READ available NOTIFY availableChanged)
+    /// The shell answered on the open connection: the values are what it told. True
+    /// also with no appearance, when the shell withdrew or sent a version
+    /// that this reader does not know. When it becomes true, the other
+    /// properties told their changes already.
+    Q_PROPERTY(bool answered READ answered NOTIFY answeredChanged)
     Q_PROPERTY(bool dark READ dark NOTIFY darkChanged)
     Q_PROPERTY(QVariantMap roles READ roles NOTIFY rolesChanged)
     Q_PROPERTY(int focusStop READ focusStop NOTIFY focusStopChanged)
@@ -105,6 +116,7 @@ public:
     [[nodiscard]] bool active() const;
     void setActive(bool active);
     [[nodiscard]] bool available() const;
+    [[nodiscard]] bool answered() const;
     [[nodiscard]] bool dark() const;
     [[nodiscard]] QVariantMap roles() const;
     [[nodiscard]] int focusStop() const;
@@ -116,6 +128,7 @@ public:
 Q_SIGNALS:
     void activeChanged();
     void availableChanged();
+    void answeredChanged();
     void darkChanged();
     void rolesChanged();
     void focusStopChanged();
@@ -132,6 +145,7 @@ private:
     // The first acquire of the process waits for the next turn.
     bool m_acquirePending = false;
     bool m_connected = false;
+    bool m_answered = false;
     std::optional<DesktopAppearanceData> m_data;
     // The values that the last signal of each property told. A read tells
     // only what differs from them, so a read in a slot of another read
@@ -140,6 +154,7 @@ private:
     {
         bool connected = false;
         bool available = false;
+        bool answered = false;
         bool dark = true;
         QVariantMap roles;
         int focusStop = -1;

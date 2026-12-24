@@ -84,6 +84,12 @@ public:
         /// that the reader does not know.
         std::optional<DesktopAppearanceData> data;
         bool connected = false;
+        /// The shell answered on the open connection: `data` is what it
+        /// told, not the last appearance of an earlier connection. A
+        /// withdrawal and a version that the reader does not know are answers
+        /// too. So is the end of a server that is no shell: that server stays
+        /// answered until the reader connects again.
+        bool answered = false;
     };
 
     /// The source of the process, made at the first call. It ends with the
@@ -150,7 +156,11 @@ private:
     void closed();
     void reject();
     void accept(const QJsonObject& payload, quint64 fromGeneration);
+    // What the shell told on the open connection.
     void publish(const std::optional<DesktopAppearanceData>& data);
+    // The last appearance of an earlier run goes: its shell is gone. That is
+    // no answer.
+    void forgetProvisional();
     void publishConnected(bool connected);
 
     mutable QMutex m_mutex;

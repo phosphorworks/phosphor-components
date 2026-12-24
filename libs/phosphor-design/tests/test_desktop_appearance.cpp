@@ -391,7 +391,7 @@ private Q_SLOTS:
         appearance.setActive(true);
         QTRY_VERIFY(appearance.connected());
         QTRY_COMPARE(shell.target.gets, 1);
-        QTest::qWait(50);
+        QTRY_VERIFY(appearance.answered()); // an answer that gives no colors
         QVERIFY(!appearance.available());
 
         shell.publish(payload(QStringLiteral("dark"), QStringLiteral("#ff336699"), -1, 1));
@@ -435,6 +435,7 @@ private Q_SLOTS:
         shell->crash();
         QTRY_VERIFY(!appearance.connected());
         QVERIFY(appearance.available()); // no withdrawal came
+        QVERIFY(!appearance.answered()); // the next shell can have other colors
         QVERIFY(!appearance.dark());
         QCOMPARE(changes.size(), 0);
 
@@ -443,6 +444,7 @@ private Q_SLOTS:
         QVERIFY(next.start(m_path));
         QTRY_VERIFY(appearance.connected());
         QTRY_COMPARE(changes.size(), 1);
+        QVERIFY(appearance.answered());
         QVERIFY(appearance.dark());
         QCOMPARE(appearance.roles().value(QStringLiteral("primary")).value<QColor>(), QColor(0x99, 0x66, 0x33));
         QCOMPARE(next.connections, 1);
@@ -468,6 +470,7 @@ private Q_SLOTS:
         QTest::qWait(1300);
         QVERIFY(!appearance.connected());
         QVERIFY(!appearance.available());
+        QVERIFY(!appearance.answered()); // a refusal is no answer
 
         FakeShell shell;
         shell.target.current = payload(QStringLiteral("dark"), QStringLiteral("#ff336699"));
@@ -498,6 +501,7 @@ private Q_SLOTS:
         QTest::qWait(1300);
         QCOMPARE(connections, 1);
         QVERIFY(!appearance.available());
+        QVERIFY(appearance.answered()); // nothing more to wait for
 
         // A shell takes the socket over: it is followed.
         router.stop();
@@ -1310,7 +1314,14 @@ private Q_SLOTS:
         QVariantMap roles = appearance.roles();
         int focusStop = appearance.focusStop();
         bool connected = appearance.connected();
+        bool answered = appearance.answered();
         QStringList stale;
+        connect(&appearance, &DesktopAppearance::answeredChanged, this, [&] {
+            const bool was = std::exchange(answered, appearance.answered());
+            if (was == answered) {
+                stale << QStringLiteral("answered");
+            }
+        });
         connect(&appearance, &DesktopAppearance::availableChanged, this, [&] {
             const bool was = std::exchange(available, appearance.available());
             if (was == available) {
@@ -1355,6 +1366,7 @@ private Q_SLOTS:
         QCOMPARE(roles, appearance.roles());
         QCOMPARE(focusStop, appearance.focusStop());
         QCOMPARE(connected, appearance.connected());
+        QCOMPARE(answered, appearance.answered());
         QVERIFY(!appearance.available());
         QVERIFY(appearance.dark());
         QCOMPARE(appearance.roles(), QVariantMap());

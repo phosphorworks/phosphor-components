@@ -469,7 +469,7 @@ void DesktopAppearanceSource::attempt()
         c.refused.reset();
         // The shell ended since the last run: its last appearance goes.
         if (c.provisional) {
-            publish(std::nullopt);
+            forgetProvisional();
         }
         if (c.watching()) {
             c.retry.stop();
@@ -711,10 +711,27 @@ void DesktopAppearanceSource::publish(const std::optional<DesktopAppearanceData>
             return;
         }
         m_connection->provisional = false; // the shell spoke for this run
-        if (m_state.data == data) {
+        if (m_state.answered && m_state.data == data) {
             return;
         }
+        m_state.answered = true;
         m_state.data = data;
+    }
+    Q_EMIT changed();
+}
+
+void DesktopAppearanceSource::forgetProvisional()
+{
+    {
+        const QMutexLocker lock(&m_mutex);
+        if (!m_connection || m_connection->epoch != m_epoch) {
+            return;
+        }
+        m_connection->provisional = false;
+        if (!m_state.data) {
+            return;
+        }
+        m_state.data.reset();
     }
     Q_EMIT changed();
 }
@@ -727,6 +744,11 @@ void DesktopAppearanceSource::publishConnected(bool connected)
             return;
         }
         m_state.connected = connected;
+        // The next shell has not answered yet. A server that is no shell said
+        // so, and no other answer comes from it.
+        if (connected || !m_connection->rejected) {
+            m_state.answered = false;
+        }
     }
     Q_EMIT changed();
 }

@@ -113,6 +113,7 @@ follows it, so each app of the suite has the colors of the shell with no code of
 |------|---------|
 | `followDesktop` | Follow the appearance of the desktop shell. The default is `true`. An app with colors of its own sets it to `false` |
 | `desktopActive` | Read-only. True while the colors come from the desktop shell |
+| `desktopAnswered` | Read-only. True when the shell answered on the open connection of the process, also when it publishes no appearance. While it is false, the colors can be the last ones of an earlier connection |
 
 The order is:
 
