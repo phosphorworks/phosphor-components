@@ -192,6 +192,9 @@ if(TARGET PhosphorDesignQmlShared)
     target_link_libraries(PhosphorDesignQmlShared PRIVATE Qt6::Gui)
     target_include_directories(PhosphorDesignQmlShared PUBLIC
         $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>)
+    target_compile_definitions(PhosphorDesignQmlShared
+        PRIVATE PHOSPHORDESIGN_BUILD_SHARED
+        INTERFACE PHOSPHORDESIGN_USE_SHARED)
 endif()
 phosphor_install_devel(FILES include/PhosphorDesign/Fonts.h DESTINATION ${KDE_INSTALL_INCLUDEDIR}/PhosphorDesign)
 
