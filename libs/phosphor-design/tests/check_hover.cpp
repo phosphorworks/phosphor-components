@@ -8,7 +8,8 @@
 //   check_hover --selftest
 //
 // The check reads the controls of QtQuick.Templates and of QtQuick.Controls.Basic, because
-// they have no look, or no look of the design. Phosphor.Style shows the pointer itself. A
+// they have no look, or no look of the design. It also reads the AbstractButton of
+// QtQuick.Controls, which no style draws. Phosphor.Style shows the pointer itself. A
 // control passes when one of these is true:
 //   - Its code, with the items in it, names `hovered`, or has a HoverHandler.
 //   - Other code of the file reads `hovered` of its id, for example an item below it.
@@ -60,7 +61,7 @@ QString idOf(QStringView object)
 QList<int> controlsWithoutHover(const QString& source)
 {
     static const QRegularExpression import(
-        QStringLiteral("\\bimport\\s+QtQuick\\.(?:Controls\\.Basic|Templates)\\b(?:[ \\t]+[\\d.]+)?"
+        QStringLiteral("\\bimport\\s+QtQuick\\.(Controls(?:\\.Basic)?|Templates)\\b(?!\\.)(?:[ \\t]+[\\d.]+)?"
                        "(?:[ \\t]+as[ \\t]+(\\w+))?"));
     static const QRegularExpression control(
         QStringLiteral("(?<![\\w.])((?:[A-Z]\\w*\\.)?)(AbstractButton|Button|CheckBox|CheckDelegate|ComboBox|"
@@ -71,12 +72,17 @@ QList<int> controlsWithoutHover(const QString& source)
 
     const QString code = withoutLiterals(source);
     QSet<QString> prefixes;
-    for (const auto& match : import.globalMatch(code))
-        prefixes.insert(match.hasCaptured(1) ? match.captured(1) + QLatin1Char('.') : QString());
+    // The style gives a look to each control of QtQuick.Controls, but not to an AbstractButton.
+    QSet<QString> styled;
+    for (const auto& match : import.globalMatch(code)) {
+        const QString prefix = match.hasCaptured(2) ? match.captured(2) + QLatin1Char('.') : QString();
+        (match.captured(1) == QLatin1String("Controls") ? styled : prefixes).insert(prefix);
+    }
 
     QList<int> lines;
     for (const auto& match : control.globalMatch(code)) {
-        if (!prefixes.contains(match.captured(1)))
+        if (!prefixes.contains(match.captured(1))
+            && !(styled.contains(match.captured(1)) && match.captured(2) == QLatin1String("AbstractButton")))
             continue;
         const QStringView object = objectFrom(code, match.capturedEnd());
         if (object.contains(pointer))
@@ -122,6 +128,10 @@ int selftest()
         {"import QtQuick.Templates as T\nItem { property string a: \"T.Button {\" } // T.Button {", {}},
         // These have a look, or are no control.
         {"import QtQuick.Controls\nButton { }", {}},
+        {"import QtQuick.Controls\nAbstractButton { }", {2}},
+        {"import QtQuick.Controls.Material as M\nItem { AbstractButton { } }", {}},
+        {"import QtQuick.Controls as C\nItem { C.AbstractButton { }\n AbstractButton { } }", {2}},
+        {"import QtQuick.Controls\nAbstractButton { HoverCover { shown: hovered } }", {}},
         {"import QtQuick.Templates as T\nimport Phosphor.Style as Style\nStyle.Button { } Button { }", {}},
         {"import QtQuick.Templates as T\nT.Popup { } T.Control { } T.ButtonGroup { } MyButton { }", {}},
     };

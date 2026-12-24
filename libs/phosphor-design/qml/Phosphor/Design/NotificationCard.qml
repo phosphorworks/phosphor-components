@@ -21,6 +21,8 @@ Item {
     property int count: 1
     property bool expanded: false
     property bool flat: false
+    // A press does something. If not, the card does not show the pointer.
+    property bool opens: true
     default property alias actions: actionRow.data
 
     signal dismissed
@@ -56,6 +58,17 @@ Item {
         height: column.height + (root.flat ? 12 : 20)
         radius: Metrics.radiusCard
         color: root.flat ? "transparent" : Theme.card
+
+        Rectangle {
+            objectName: "hoverCover"
+            anchors.fill: parent
+            radius: parent.radius
+            color: root.enabled && root.opens && hover.hovered ? Theme.hover : "transparent"
+
+            Behavior on color {
+                Tint {}
+            }
+        }
 
         HoverHandler {
             id: hover

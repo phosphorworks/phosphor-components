@@ -26,6 +26,7 @@ foreach(_test
     test_input_field
     test_layout_card
     test_list_popup
+    test_notification_card
     test_palette
     test_path_bar
     test_path_list
