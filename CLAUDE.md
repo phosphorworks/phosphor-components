@@ -64,7 +64,8 @@ apps and shell libraries use `Phosphor.Design` and `Phosphor.Style`.
 | `phosphor_components_translations` | The compiled catalogs, installed to `share/phosphor-works/translations` |
 | `phosphor-components-update-ts` | Runs `lupdate -no-obsolete` over the module's QML into every `.ts` |
 
-The only public header is `<PhosphorDesign/Fonts.h>` of `Phosphor.Design`. There is no export macro.
+The only public header is `<PhosphorDesign/Fonts.h>` of `Phosphor.Design`. Its functions have the export macro
+`PHOSPHORDESIGN_EXPORT`, which that header defines.
 `Phosphor.Components` and `Phosphor.Style` have QML files only. `Phosphor.Design` also has `DesktopAppearance` and
 `DesignFonts` (`libs/phosphor-design/src/`, namespace `PhosphorDesign`), which QML registers, and
 `DesktopAppearanceSource`. The headers of these three are private to the module and its tests.
@@ -76,7 +77,7 @@ The only public header is `<PhosphorDesign/Fonts.h>` of `Phosphor.Design`. There
 ../workspace/tools/run-slot ctest --test-dir build -R <name>  # one test
 ```
 
-Run builds and test runs through `../workspace/tools/run-slot` for the slot lock and 20 GB memory cap.
+Run builds and test runs through `../workspace/tools/run-slot` for the slot lock and 15 GB memory cap.
 `phosphor-works:build` has the rest: the job counts, the warning check and the offline archives. The first configure
 downloads the pinned phosphor-libs into `.cache/cpm`. CI is the shared C++ CI of the workspace
 repository (`cpp-ci.yml`): the `dev` preset on Arch and on Fedora 44, with `QT_QPA_PLATFORM=offscreen`, and the Nix flake.
