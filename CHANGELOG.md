@@ -186,6 +186,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
 - A disabled control does not show the pointer, and neither does a file that `FilePicker` cannot select. Before, the
   ground or the icon changed on hover, as if the control was enabled.
 - A disabled `ListRow` is at half opacity. Before, it had the look of an enabled row.
+- An option of `Segmented` that is not on, and the colors of `SwatchPicker` and `ColorPicker`, show the pointer.
 - The buttons of `SpinBox` become smaller while they are pressed, as the other buttons do. Before, their ground changed.
 - `Segmented` with a value that no option has shows nothing as on. Before, the last option kept the mark.
   Left then goes to the last option, and the mark appears at the new option and does not move there.

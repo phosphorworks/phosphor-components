@@ -465,6 +465,16 @@ Item {
                             SnapSpring {}
                         }
 
+                        Rectangle {
+                            anchors.fill: parent
+                            radius: parent.radius
+                            color: swatch.enabled && swatch.hovered ? Theme.hover : "transparent"
+
+                            Behavior on color {
+                                Tint {}
+                            }
+                        }
+
                         FocusRing {
                             target: swatch
                             around: parent.radius
