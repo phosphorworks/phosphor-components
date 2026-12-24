@@ -99,6 +99,17 @@ Item {
         Accessible.name: label
         Accessible.description: qsTr("%1%").arg(Math.round(value * 100))
 
+        // Qt calls these two for the actions of a screen reader. Its own step adds 1 to the value.
+        function accessibleIncreaseAction(): void {
+            if (enabled)
+                moved(root._unit(value + 0.01));
+        }
+
+        function accessibleDecreaseAction(): void {
+            if (enabled)
+                moved(root._unit(value - 0.01));
+        }
+
         Keys.onPressed: event => {
             const step = (event.modifiers & Qt.ShiftModifier) ? 0.1 : 0.01;
             if (event.key !== Qt.Key_Left && event.key !== Qt.Key_Right)

@@ -14,6 +14,29 @@ T.SpinBox {
     property string suffix
     readonly property real _unitGap: Metrics.unitGap(suffix, locale.name)
 
+    // Qt calls these two for the actions of a screen reader. Its own step changes the value and sends no
+    // `valueModified`. A handler of `Accessible.increaseAction` or `Accessible.decreaseAction` replaces them.
+    function accessibleIncreaseAction(): void {
+        _step(true);
+    }
+
+    function accessibleDecreaseAction(): void {
+        _step(false);
+    }
+
+    function _step(more: bool): void {
+        const old = value;
+        // At an end of the range, as for a key: a step there would remove the text that the user typed.
+        if (!enabled || !(more ? control.up : control.down).indicator?.enabled)
+            return;
+        if (more)
+            increase();
+        else
+            decrease();
+        if (value !== old)
+            valueModified();
+    }
+
     implicitWidth: Math.max(implicitBackgroundWidth + leftInset + rightInset, measure.implicitWidth + unit.implicitWidth + leftPadding + rightPadding + Metrics.space12)
     implicitHeight: Math.max(implicitBackgroundHeight + topInset + bottomInset, implicitContentHeight + topPadding + bottomPadding)
     opacity: Theme.disabledOpacity(control)

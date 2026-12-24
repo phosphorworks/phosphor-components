@@ -178,6 +178,18 @@ Item {
             Accessible.name: index === 0 ? qsTr("First handle of the curve") : qsTr("Second handle of the curve")
             Accessible.description: qsTr("%1, %2").arg(time.toFixed(2)).arg(value.toFixed(2))
 
+            // The value of the handle for a screen reader is its height. Its actions move it as the keys Up
+            // and Down do.
+            function accessibleIncreaseAction(): void {
+                if (enabled)
+                    root._move(index, time, value + 0.01);
+            }
+
+            function accessibleDecreaseAction(): void {
+                if (enabled)
+                    root._move(index, time, value - 0.01);
+            }
+
             Keys.onPressed: event => {
                 const step = (event.modifiers & Qt.ShiftModifier) ? 0.1 : 0.01;
                 let dx = 0;
