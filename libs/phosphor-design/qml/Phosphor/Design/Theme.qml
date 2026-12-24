@@ -161,24 +161,35 @@ QtObject {
     readonly property color _sysDesktop: dark ? _blend(_sysSurface, Qt.rgba(0, 0, 0, 1), 0.25) : _blend(_sysSurface, Qt.rgba(0, 0, 0, 1), 0.08)
     readonly property color _sysSidebar: _sys.alternateBase.a > 0 && _opaque(_sys.alternateBase) !== _sysCard ? _opaque(_sys.alternateBase) : _blend(_sysSurface, _sysCard, 0.5)
     readonly property color _sysField: _opaque(_sys.button)
-    readonly property color _sysTextRaw: _opaque(_sys.windowText)
+    // The text has more than 4.5 to 1 on the grounds, so that it keeps 4.5 to 1 on the track, one
+    // step nearer to it.
+    readonly property color _sysText: _ensureContrast(_sys.windowText, [_sysSurface, _sysCard, _sysField], 5.4, _now.text)
+    // The track is one step nearer to the text than each ground, as in the built-in tables: Mid of
+    // the color scheme, or a mix of the ground nearest to the text and the text. Mid can be darker
+    // than the panel in the dark mode (Breeze Dark), or too near to the text to read it there.
     readonly property color _sysTrack: {
+        const grounds = [_sysSurface, _sysCard, _sysField];
+        const start = grounds.reduce((a, b) => contrast(b, _sysText) < contrast(a, _sysText) ? b : a);
+        const raised = c => contrast(c, _sysText) < contrast(start, _sysText) && _minContrast(c, grounds) >= 1.15;
+        let mix = start;
+        for (let weight = 0.06; weight <= 0.5 && !raised(mix); weight += 0.01)
+            mix = _byte(_blend(start, _sysText, weight));
         const mid = _opaque(_sys.mid);
-        if (_sys.mid.a > 0 && mid !== _sysSurface && mid !== _sysField && contrast(mid, _sysField) <= 2.2)
-            return mid;
-        return _blend(_sysField, _sysTextRaw, dark ? 0.12 : 0.14);
+        const readable = contrast(mid, _sysText) >= Math.min(4.5, contrast(mix, _sysText));
+        return _sys.mid.a > 0 && raised(mid) && readable && contrast(mid, _sysField) <= 2.2 ? mid : mix;
     }
-    readonly property color _sysText: _ensureContrast(_sys.windowText, [_sysSurface, _sysCard, _sysField], 4.5, _now.text)
     readonly property color _sysMuted: {
         const raw = _sys.placeholderText.a > 0 ? _over(_sys.placeholderText, _sysSurface) : _blend(_sysSurface, _sysText, 0.65);
         const onGrounds = _ensureContrast(raw, [_sysSurface, _sysCard, _sysSidebar], 4.5, _sysText);
-        return _ensureContrast(onGrounds, [_sysTrack], 3.0, _sysText);
+        return _ensureContrast(onGrounds, [_sysTrack], Math.min(4.5, contrast(_sysText, _sysTrack)), _sysText);
     }
+    // The accent of the system keeps its hue. It is text on the panel and the card, and a fill or
+    // a frame on the track and behind the panel.
     readonly property color _sysAccent: {
         const raw = _sys.accent.a > 0 ? _sys.accent : (_sys.highlight.a > 0 ? _sys.highlight : _now.blue);
-        return _ensureContrast(raw, [_sysSurface, _sysTrack], 3.0, _now.blue);
+        const grounds = [_sysSurface, _sysCard];
+        return _toneOf(raw.a < 0.999 ? _over(raw, _sysSurface) : raw, c => _minContrast(c, grounds) >= 4.5 && _minContrast(c, [_sysTrack, _sysDesktop]) >= 3.0, [_sysSurface, _sysCard, _sysTrack]);
     }
-    readonly property color _sysFocus: _ensureContrast(_sysAccent, [_sysSurface], 3.0, _now.cyan)
     readonly property color _sysInk: {
         const raw = _sys.highlightedText.a > 0 ? _over(_sys.highlightedText, _sysAccent) : _now.ink;
         if (contrast(raw, _sysAccent) >= 4.5)
@@ -254,11 +265,12 @@ QtObject {
         })[accentName] ?? blue)
 
     // Keyboard focus and the cursor. A palette gives its secondary role, as Material does, and
-    // `focusStop` chooses a stop of the spectrum instead. The system scheme gives its accent
-    // with 3 to 1 on its surface, and the brand gives cyan. In every case the focus keeps 3 to 1 on each
-    // ground that it is drawn on, and a distance of `focusDistance` from the accent and from the
-    // red of danger, so that focus, selection and an error look different. When the color fails,
-    // its tone moves toward the text.
+    // `focusStop` chooses a stop of the spectrum instead. The system scheme gives its accent,
+    // and the brand gives cyan. In every case the focus keeps 3 to 1 on each ground that it is
+    // drawn on, and a distance of `focusDistance` from the accent and from the red of danger, so
+    // that focus, selection and an error look different. When the color fails, its tone moves
+    // toward the text. The focus of the system scheme keeps the hue of the accent. Dark
+    // windows with white pages can have no such tone: the focus is then the accent.
     readonly property real focusDistance: 0.05
     readonly property list<color> _focusGrounds: [desktop, surface, card, field]
     readonly property color focus: {
@@ -269,7 +281,10 @@ QtObject {
         const brandRed = _now.danger ?? rose;
         const red = _palette.danger ?? (_themed ? _palette.error ?? brandRed : brandRed);
         const apart = c => _minContrast(c, _focusGrounds) >= 3.0 && difference(c, accentNow) >= focusDistance && difference(c, red) >= focusDistance;
-        const start = _focusStop >= 0 && _focusStop < 4 ? spectrum[_focusStop] : _themed ? _palette.secondary ?? accentNow : _system ? _sysFocus : cyan;
+        const chosen = _focusStop >= 0 && _focusStop < 4;
+        const start = chosen ? spectrum[_focusStop] : _themed ? _palette.secondary ?? accentNow : cyan;
+        if (_system && !chosen && !_themed)
+            return _toneOf(_sysAccent, apart, _focusGrounds);
         return _shiftUntil(start, text, apart, _focusGrounds, 3.0);
     }
 
@@ -583,6 +598,34 @@ QtObject {
             c *= 0.85;
         }
         return Qt.rgba(0, 0, 0, 1);
+    }
+
+    // The first tone of `fg`, with its hue, for which `ok` is true: lighter in the dark mode and
+    // darker in the light mode, or the other way when that has no such tone. When no tone passes,
+    // the tone with the most contrast on `bgs`. A color that passes stays as it is. The result has
+    // 8 bits for each channel.
+    function _toneOf(fg: color, ok: var, bgs: var): color {
+        const base = _byte(fg);
+        if (ok(base))
+            return base;
+        const x = _oklab(base);
+        const chroma = Math.sqrt(x[1] * x[1] + x[2] * x[2]);
+        const hue = Math.atan2(x[2], x[1]);
+        const step = 1 / 256;
+        let best = base;
+        for (const way of dark ? [step, -step] : [-step, step]) {
+            for (let tone = x[0] + way; ; tone += way) {
+                const end = tone <= 0 || tone >= 1;
+                const c = end ? Qt.rgba(way > 0 ? 1 : 0, way > 0 ? 1 : 0, way > 0 ? 1 : 0, 1) : _byte(_fromOklch(tone, chroma, hue));
+                if (ok(c))
+                    return c;
+                if (_minContrast(c, bgs) > _minContrast(best, bgs))
+                    best = c;
+                if (end)
+                    break;
+            }
+        }
+        return best;
     }
 
     // Turns the hue of `c` toward the hue of `key` (`direction` 1) or away from it (-1), by half
