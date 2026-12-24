@@ -12,8 +12,8 @@ import QtQuick.Shapes
 // `running` is false, the picture becomes low and stops. Thus the picture shows "playing" and
 // "paused".
 //
-// The picture has the colors of the spectrum. The visualizer, the edge of ShellBody and the logos
-// are the only items that use the full spectrum.
+// The picture has the colors of the spectrum. The visualizer and the edge of ShellBody are
+// the only items that use the full spectrum as decoration.
 //
 //   Visualizer { levels: audio.spectrum; running: player.playing; style: "ribbon" }
 Item {

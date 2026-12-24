@@ -68,6 +68,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
   palette, or from purple. Its hue turns away from the accent by half the angle, 15 degrees at most. When the two hues
   are less than 30 degrees apart, it turns 30 degrees. It keeps 3:1 on the surface and the card. It keeps a distance
   from the accent and twice that distance from the focus, so that the three colors are not tints of one hue.
+- `Theme.logo` is the color of the logo of the suite. It is the cyan of the brand. With the colors of a wallpaper or of
+  another palette, it is the first stop of the spectrum. It moves until it has 3:1 on the surface, the sidebar and the
+  glass.
 - `Theme.difference()` gives the distance of two colors in OKLab.
 - `LayoutCard.cursor` shows the card of the arrow keys with `FocusRing` outside the card, when a parent moves the cursor
   and the card does not have the keyboard focus. Hover keeps `Theme.hover`, and the chosen layout (`selected`) keeps

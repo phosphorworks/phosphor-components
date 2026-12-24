@@ -305,6 +305,7 @@ Window {
     readonly property color warning: Theme.warning
     readonly property color target: Theme.target
     readonly property color shellSurface: Theme.shellSurface
+    readonly property color logo: Theme.logo
     readonly property color stop0: Theme.spectrum[0]
     readonly property color stop1: Theme.spectrum[1]
     readonly property color stop2: Theme.spectrum[2]
@@ -1289,6 +1290,124 @@ private Q_SLOTS:
         QCOMPARE(s.value("stop0").value<QColor>(), QColor(QStringLiteral("#E8C988")));
         QCOMPARE(s.value("stop1").value<QColor>(), role(palette, "secondary"));
         QCOMPARE(s.value("stop3").value<QColor>(), QColor(QStringLiteral("#D27B83")));
+    }
+
+    void theLogoIsTheBrandCyan_data()
+    {
+        QTest::addColumn<QString>("scheme");
+        QTest::addColumn<QColor>("cyan");
+        QTest::newRow("dark") << QStringLiteral("dark") << QColor(QStringLiteral("#22D3EE"));
+        QTest::newRow("light") << QStringLiteral("light") << QColor(QStringLiteral("#0E7490"));
+    }
+
+    // The logo is the cyan of the scheme. A shell publishes the brand as a palette
+    // too, with the bright stop in the two modes, and the logo stays that cyan.
+    void theLogoIsTheBrandCyan()
+    {
+        QFETCH(QString, scheme);
+        QFETCH(QColor, cyan);
+        QmlScene s;
+        QVERIFY(s.load(kScene));
+        s.window()->setProperty("scheme", scheme);
+        QCOMPARE(s.value("logo").value<QColor>(), cyan);
+        s.window()->setProperty("paletteOverrides",
+                                QVariantMap{{QStringLiteral("dark"), scheme == QLatin1String("dark")},
+                                            {QStringLiteral("primary"), QStringLiteral("#2563EB")},
+                                            {QStringLiteral("brand_stop_0"), QStringLiteral("#22D3EE")}});
+        QCOMPARE(s.value("logo").value<QColor>(), cyan);
+        // A palette that has only a state color does not change the brand.
+        s.window()->setProperty("paletteOverrides", QVariantMap{{QStringLiteral("focus"), QStringLiteral("#A855F7")}});
+        QCOMPARE(s.value("logo").value<QColor>(), cyan);
+    }
+
+    void theLogoFollowsAPalette_data()
+    {
+        matugenPaletteRoles_data();
+    }
+
+    void theLogoFollowsAPalette()
+    {
+        QFETCH(QString, name);
+        QFETCH(QString, mode);
+        QVariantMap palette = matugenPalette(name, mode);
+        QmlScene s;
+        QVERIFY(s.load(kScene));
+        s.window()->setProperty("paletteOverrides", palette);
+        const auto c = [&s](const char* property) {
+            return s.value(property).value<QColor>();
+        };
+        // The primary role of each of these palettes has the contrast on the two grounds.
+        QCOMPARE(c("logo"), c("stop0"));
+        QVERIFY(contrast(c("logo"), c("surface")) >= 3.0);
+        QVERIFY(contrast(c("logo"), c("sidebar")) >= 3.0);
+
+        // Theme.spectrum has a stop of the palette as it is. The logo gets its contrast.
+        const QColor weak = c("surface");
+        palette.insert(QStringLiteral("brand_stop_0"), weak);
+        s.window()->setProperty("paletteOverrides", palette);
+        QCOMPARE(c("stop0"), weak);
+        QVERIFY(contrast(c("logo"), c("surface")) >= 3.0);
+        QVERIFY(contrast(c("logo"), c("sidebar")) >= 3.0);
+    }
+
+    void theLogoKeepsItsContrastOnTheGlass_data()
+    {
+        openGlassKeepsTheTextOverTheWorstPart_data();
+    }
+
+    // The glass shows a part of the wallpaper, and the logo of the bar is on the glass.
+    void theLogoKeepsItsContrastOnTheGlass()
+    {
+        QFETCH(QString, scheme);
+        QFETCH(QString, palette);
+        QFETCH(double, mean);
+        QFETCH(double, low);
+        QFETCH(double, high);
+        QmlScene s;
+        QVERIFY(s.load(kScene));
+        s.window()->setProperty("scheme", scheme);
+        const bool dark = scheme == QLatin1String("dark");
+        if (!palette.isEmpty()) {
+            QVariantMap roles = matugenPalette(palette, scheme);
+            // A gray that has little more than the contrast on the opaque surface.
+            roles.insert(QStringLiteral("brand_stop_0"), dark ? QStringLiteral("#7A7A7A") : QStringLiteral("#808080"));
+            s.window()->setProperty("paletteOverrides", roles);
+        }
+        s.window()->setProperty("glassOpacity", 0.78);
+        s.window()->setProperty("backdropLuminance", mean);
+        s.window()->setProperty("backdropLuminanceLow", low);
+        s.window()->setProperty("backdropLuminanceHigh", high);
+        const QColor logo = s.value("logo").value<QColor>();
+        if (palette.isEmpty()) {
+            // The brand keeps its cyan over each wallpaper.
+            QCOMPARE(logo, QColor(dark ? QStringLiteral("#22D3EE") : QStringLiteral("#0E7490")));
+            return;
+        }
+        const QColor glass = s.value("shellSurface").value<QColor>();
+        const double part = dark ? high : low;
+        const double w = part <= 0.0031308 ? 12.92 * part : 1.055 * std::pow(part, 1.0 / 2.4) - 0.055;
+        const double a = glass.alphaF();
+        const QColor shown =
+            QColor::fromRgbF(float(a * glass.redF() + (1 - a) * w), float(a * glass.greenF() + (1 - a) * w),
+                             float(a * glass.blueF() + (1 - a) * w));
+        // The test rounds the glass to 8 bits for each channel, so the bound has a small margin.
+        QVERIFY2(contrast(logo, shown) >= 2.95, qPrintable(QString::number(contrast(logo, shown))));
+    }
+
+    // With only the mean luminance, the logo has its contrast over that mean. It does not become
+    // darker than that, as it would over a black part.
+    void theLogoUsesTheMeanWithNoWorstPart()
+    {
+        QmlScene s;
+        QVERIFY(s.load(kScene));
+        QVariantMap roles = matugenPalette(QStringLiteral("teal-tonal-spot"), QStringLiteral("light"));
+        roles.insert(QStringLiteral("brand_stop_0"), QStringLiteral("#808080"));
+        s.window()->setProperty("paletteOverrides", roles);
+        const QColor onSurface = s.value("logo").value<QColor>();
+        s.window()->setProperty("glassOpacity", 0.78);
+        s.window()->setProperty("backdropLuminance", 0.9);
+        const QColor logo = s.value("logo").value<QColor>();
+        QCOMPARE(logo, onSurface);
     }
 };
 

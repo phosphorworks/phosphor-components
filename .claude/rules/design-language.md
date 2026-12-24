@@ -35,16 +35,17 @@ The Foundations stories of the design-language repository contain the full guide
   when the cursor moves takes the text role. A selection keeps its own border when it has
   focus, and the ring goes outside it. A control with a ring of the selection keeps its focus ring outside the place
   of that ring, also when it is not chosen. `Theme.danger` shows an error, a destructive action or an unread item.
-  `Theme.target` shows a second selection, such as a drop target. Use the spectrum only in `Visualizer`, on the edge
-  of `ShellBody` and in the logos.
+  `Theme.target` shows a second selection, such as a drop target. Use the spectrum only in `Visualizer` and on the
+  edge of `ShellBody`.
 - **The brand is a part of the theme.** A component reads a role, never a brand color by its name
   (`Theme.cyan`, `blue`, `purple`, `rose`, `green`, `amber`). With no palette the roles are the brand: the accent
   is one of the four brand colors, the focus is cyan and the spectrum is the brand spectrum. A palette replaces all
   of them. The focus is its secondary role, and the spectrum its primary, secondary, tertiary and key color. The
   status colors turn toward its primary, by half the angle and 15 degrees at most. When that hue comes nearer than
   `Theme.statusDistance` to the accent or the focus, the color keeps its brand hue. When the brand hue is also too
-  near, its hue turns away from the accent. `SwatchPicker` is the one exception, because the brand colors are its
-  content.
+  near, its hue turns away from the accent. The logo of the suite reads `Theme.logo`: the cyan of the brand, or the
+  first stop of the spectrum with another palette. `SwatchPicker` is the one exception, because the brand colors are
+  its content.
 - **A derived color keeps its contrast.** In every scheme, the focus keeps 3 to 1 on the desktop, the surface, the card
   and the field. It keeps a distance of `Theme.focusDistance` from the accent and from the red of danger. The red is
   `palette.danger`, else the error role, else the danger of the scheme (rose, or `#D80941` in the light scheme). The
