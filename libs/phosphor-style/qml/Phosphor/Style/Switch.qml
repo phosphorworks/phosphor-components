@@ -6,11 +6,15 @@ import QtQuick.Templates as T
 import Phosphor.Design
 
 // When the switch is on, the track has the accent color and the knob has the ink color. The knob is
-// wider while the user holds it, and it moves on the snap spring.
+// wider while the user holds it, and it moves on the snap spring. A switch with no text is as wide as
+// its track.
 T.Switch {
     id: control
 
-    implicitWidth: Math.max(implicitBackgroundWidth + leftInset + rightInset, implicitContentWidth + leftPadding + rightPadding)
+    // The room that the text leaves for the track.
+    readonly property real _trackRoom: control.text && control.indicator ? control.indicator.width + control.spacing : 0
+
+    implicitWidth: Math.max(implicitBackgroundWidth + leftInset + rightInset, implicitContentWidth + leftPadding + rightPadding, implicitIndicatorWidth + leftPadding + rightPadding)
     implicitHeight: Math.max(implicitBackgroundHeight + topInset + bottomInset, implicitContentHeight + topPadding + bottomPadding, implicitIndicatorHeight + topPadding + bottomPadding)
     padding: 0
     spacing: Metrics.space10
@@ -58,8 +62,8 @@ T.Switch {
     }
 
     contentItem: Text {
-        leftPadding: control.indicator && !control.mirrored ? control.indicator.width + control.spacing : 0
-        rightPadding: control.indicator && control.mirrored ? control.indicator.width + control.spacing : 0
+        leftPadding: control.mirrored ? 0 : control._trackRoom
+        rightPadding: control.mirrored ? control._trackRoom : 0
         text: control.text
         textFormat: Text.PlainText
         font: control.font
