@@ -87,6 +87,8 @@ T.Control {
 
                 required property var modelData
                 readonly property bool on: modelData.value === root.value
+                // The option that is on has the accent already.
+                readonly property bool lit: enabled && hover.hovered && !on
 
                 width: text.implicitWidth + 2 * Metrics.padControl
                 height: row.height
@@ -95,13 +97,23 @@ T.Control {
                 Component.onCompleted: if (on)
                     row.current = option
 
+                Rectangle {
+                    anchors.fill: parent
+                    radius: Metrics.radiusInner + 1
+                    color: option.lit ? Theme.hover : "transparent"
+
+                    Behavior on color {
+                        Tint {}
+                    }
+                }
+
                 Text {
                     id: text
 
                     anchors.centerIn: parent
                     text: option.modelData.text
                     textFormat: Text.PlainText
-                    color: option.on ? Theme.ink : Theme.muted
+                    color: option.on ? Theme.ink : option.lit ? Theme.text : Theme.muted
                     font.family: Metrics.fontUi
                     font.pixelSize: Metrics.textLabel
                     font.weight: Metrics.weightStrong
@@ -109,6 +121,10 @@ T.Control {
                     Behavior on color {
                         Tint {}
                     }
+                }
+
+                HoverHandler {
+                    id: hover
                 }
 
                 TapHandler {

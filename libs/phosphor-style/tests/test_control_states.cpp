@@ -83,6 +83,19 @@ Window {
         }
     }
 
+    Column {
+        x: 215
+        y: 10
+        spacing: 10
+        enabled: window.on
+
+        Segmented {
+            objectName: "segmented"
+            options: [{ value: "a", text: "Dark" }, { value: "b", text: "Light" }]
+            value: "a"
+        }
+        SwatchPicker { objectName: "swatchPicker" }
+    }
     Item {
         y: 880
         enabled: window.on
@@ -276,6 +289,48 @@ private Q_SLOTS:
         settle();
         QVERIFY(control->property("hovered").toBool());
         QCOMPARE(picture(), dim);
+    }
+
+    // The parts of the design that are more than one control. `at` is the place of the pointer.
+    void hoverOnAPart_data()
+    {
+        QTest::addColumn<QString>("name");
+        QTest::addColumn<QPointF>("at");
+        QTest::addColumn<bool>("lit");
+        QTest::newRow("Segmented") << QStringLiteral("segmented") << QPointF(0.75, 0.5) << true;
+        // The option that is on has the accent, and a click on it changes nothing.
+        QTest::newRow("Segmented-on") << QStringLiteral("segmented") << QPointF(0.25, 0.5) << false;
+        QTest::newRow("SwatchPicker") << QStringLiteral("swatchPicker") << QPointF(0.4, 0.5) << true;
+        QTest::newRow("SwatchPicker-on") << QStringLiteral("swatchPicker") << QPointF(0.08, 0.5) << true;
+    }
+
+    void hoverOnAPart()
+    {
+        QFETCH(QString, name);
+        QFETCH(QPointF, at);
+        QFETCH(bool, lit);
+        QmlScene s;
+        QVERIFY(s.load(scene));
+        QQuickItem* part = s.item(name);
+        QVERIFY(part);
+        const QPoint point = part->mapToScene(QPointF(at.x() * part->width(), at.y() * part->height())).toPoint();
+        const auto picture = [&s, part] {
+            // The colors change in an animation.
+            QTest::qWait(400);
+            return s.window()->grabWindow().copy(
+                part->mapRectToScene(QRectF(0, 0, part->width(), part->height())).toRect());
+        };
+        leave(s);
+        const QImage rest = picture();
+        QTest::mouseMove(s.window(), point);
+        QCOMPARE(picture() != rest, lit);
+        leave(s);
+        QCOMPARE(picture(), rest);
+
+        QVERIFY(s.root()->setProperty("on", false));
+        const QImage off = picture();
+        QTest::mouseMove(s.window(), point);
+        QCOMPARE(picture(), off);
     }
 
     // An entry that becomes disabled while it is the current one stays highlighted for the menu.

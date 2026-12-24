@@ -55,6 +55,16 @@ Row {
                     SnapSpring {}
                 }
 
+                Rectangle {
+                    anchors.fill: parent
+                    radius: parent.radius
+                    color: swatch.enabled && swatch.hovered ? Theme.hover : "transparent"
+
+                    Behavior on color {
+                        Tint {}
+                    }
+                }
+
                 // The ring of the selection, in the text color, with a gap of the ground. The focus
                 // ring stands outside the place of this ring, also on a swatch that is not chosen. So
                 // selection and keyboard focus show apart, and the focus ring does not move when the
