@@ -13,6 +13,7 @@
 #include <vector>
 
 QT_BEGIN_NAMESPACE
+class QThread;
 class QTimer;
 QT_END_NAMESPACE
 
@@ -93,7 +94,8 @@ public:
     };
 
     /// The source of the process, made at the first call. It ends with the
-    /// application. Null after that end: a reader that comes so late
+    /// application, or with the exit of the process while the application
+    /// still lives. Null after that end: a reader that comes so late
     /// follows nothing, and no thread starts again. Use the pointer only in
     /// the thread of the application, as for existing().
     [[nodiscard]] static DesktopAppearanceSource* instance();
@@ -138,6 +140,11 @@ private:
     /// The socket of the shell for this process: an absolute path, or empty
     /// when there is nothing to follow.
     [[nodiscard]] static QString socketPath();
+
+    // Closes the connection in the thread of the source, and ends the thread.
+    static void stopThread(QThread& thread, DesktopAppearanceSource& source);
+    // Stops the thread when the process exits and the application still lives.
+    static void stopAtExit();
 
     // In the thread of the source.
     void start(const QString& path, quint64 epoch);

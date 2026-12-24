@@ -13,6 +13,7 @@
 #include <QFileInfo>
 #include <QJsonArray>
 #include <QJsonObject>
+#include <QLocalSocket>
 #include <QLoggingCategory>
 #include <QMutexLocker>
 #include <QSocketNotifier>
@@ -22,10 +23,12 @@
 #include <array>
 #include <atomic>
 #include <cerrno>
+#include <cstdlib>
 #include <cstring>
 #include <utility>
 
 #include <sys/inotify.h>
+#include <sys/socket.h>
 #include <sys/stat.h>
 #include <unistd.h>
 
@@ -94,22 +97,50 @@ constexpr int kMaxWatchReads = 4;
 // The thread and the source, for the life of the application.
 struct Holder
 {
+    // Held while the thread stops, and taken before `mutex`. An exit in one
+    // thread waits here for an end of the application in another thread.
+    QBasicMutex stopping;
+    // Guards the members below.
     QBasicMutex mutex;
     std::unique_ptr<QThread> thread;
     std::unique_ptr<DesktopAppearanceSource> source;
-    // The application ended the source. A reader that comes later gets none.
+    // The application or the process ended the source. A reader that comes
+    // later gets none.
     bool ended = false;
+    // The process that started the thread. A child that fork() makes has the
+    // memory of the holder, but not the thread. Atomic, because the child
+    // cannot take a mutex that another thread of the parent held.
+    std::atomic<pid_t> process{-1};
+
+    // True in a child that fork() made after the thread started.
+    [[nodiscard]] bool isForkedChild() const
+    {
+        const pid_t starter = process.load();
+        return starter != -1 && starter != ::getpid();
+    }
 };
 
-// The holder is never destroyed. The end of the application stops the thread
-// and destroys the source (the post routine). A program can exit while the
-// application lives: std::exit(), or an application that it never destroys.
-// The thread then still runs at the destruction of the static objects. A
-// static holder would then destroy the source while its thread uses it, and
-// then the running thread: Qt aborts at that. The two end with the process.
-// The thread can still wake in that time, for a retry or for data of the
-// shell, and then it runs while the static objects of Qt are destroyed. That
-// risk stays, but it is smaller than the abort that came at each such exit.
+// Makes the static objects that Qt Network makes at the first use of a local
+// socket (its list of socket engines, and the store of its SOCKS5 engine). An
+// exit runs its handlers in the reverse order of their registration, and the
+// destructor of a static object registers when the object is made. So an
+// object that the thread of the source made would go before stopAtExit() stops
+// that thread.
+void makeSocketStatics()
+{
+    QLocalSocket socket; // makes the list, also when no descriptor is left
+    std::array<int, 2> ends{-1, -1};
+    if (::socketpair(AF_UNIX, SOCK_STREAM | SOCK_CLOEXEC | SOCK_NONBLOCK, 0, ends.data()) != 0) {
+        return;
+    }
+    if (!socket.setSocketDescriptor(ends[0])) {
+        ::close(ends[0]);
+    }
+    ::close(ends[1]);
+}
+
+// The holder is never destroyed: the end of the application, or else the exit
+// of the process, stops the thread (stopAtExit).
 Holder& holder()
 {
     static Holder* const instance = new Holder;
@@ -117,6 +148,53 @@ Holder& holder()
 }
 
 } // namespace
+
+void DesktopAppearanceSource::stopThread(QThread& thread, DesktopAppearanceSource& source)
+{
+    if (!thread.isRunning()) {
+        return; // the system gave no thread: a wait for it never ends
+    }
+    QMetaObject::invokeMethod(
+        &source,
+        [&source] {
+            source.stop();
+            // What stop() left for the event loop of the thread.
+            QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+        },
+        Qt::BlockingQueuedConnection);
+    thread.quit();
+    thread.wait();
+}
+
+// A program can exit while the application lives: std::exit(), or an
+// application that it never destroys. The exit destroys the static objects of
+// Qt. A thread that still runs then uses objects that are gone, such as the
+// registry of the meta types, and the program crashes. So the thread stops
+// first.
+void DesktopAppearanceSource::stopAtExit()
+{
+    Holder& ending = holder();
+    if (ending.isForkedChild()) {
+        return; // the child has no such thread
+    }
+    {
+        const QMutexLocker lock(&ending.mutex);
+        if (ending.thread && ending.thread->isCurrentThread()) {
+            return; // the thread itself exits, and cannot wait for its own end
+        }
+    }
+    const QMutexLocker stopLock(&ending.stopping);
+    {
+        const QMutexLocker lock(&ending.mutex);
+        if (ending.ended) {
+            return; // the application ended the thread
+        }
+        ending.ended = true;
+    }
+    // The holder keeps the two objects. The exit can come from another thread
+    // than the one of the application, which can still use them.
+    stopThread(*ending.thread, *ending.source);
+}
 
 // One run of the source: from the first acquire to the last release. Its
 // objects belong to the thread of the source.
@@ -192,42 +270,45 @@ DesktopAppearanceSource* DesktopAppearanceSource::instance()
         held.thread->setObjectName(QStringLiteral("desktop-appearance"));
         held.source.reset(new DesktopAppearanceSource);
         held.source->moveToThread(held.thread.get());
+        held.process = ::getpid();
+        // An exit that destroys no application stops the thread too. What the
+        // thread uses is made before the handler registers.
+        makeSocketStatics();
+        if (std::atexit(&DesktopAppearanceSource::stopAtExit) != 0) {
+            qCWarning(lcDesktopAppearance) << "cannot stop the appearance thread at the exit of the process";
+        }
         held.thread->start();
         // The thread ends before the application does: the connection
         // closes in its own thread, and then nothing of it runs.
         qAddPostRoutine([] {
             Holder& ending = holder();
-            std::unique_ptr<QThread> thread;
-            std::unique_ptr<DesktopAppearanceSource> source;
-            {
-                const QMutexLocker endLock(&ending.mutex);
-                ending.ended = true;
-                thread = std::move(ending.thread);
-                source = std::move(ending.source);
-            }
-            if (!source) {
+            if (ending.isForkedChild()) {
                 return;
             }
-            QMetaObject::invokeMethod(
-                source.get(),
-                [raw = source.get()] {
-                    raw->stop();
-                    // What stop() left for the event loop of the thread.
-                    QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
-                },
-                Qt::BlockingQueuedConnection);
-            thread->quit();
-            thread->wait();
+            const QMutexLocker stopLock(&ending.stopping);
+            {
+                const QMutexLocker endLock(&ending.mutex);
+                if (std::exchange(ending.ended, true)) {
+                    return; // an exit stopped the thread
+                }
+            }
+            stopThread(*ending.thread, *ending.source);
+            // The objects go after the lock ends, the source first.
+            std::unique_ptr<QThread> thread;
+            std::unique_ptr<DesktopAppearanceSource> source;
+            const QMutexLocker endLock(&ending.mutex);
+            thread = std::move(ending.thread);
+            source = std::move(ending.source);
         });
     }
-    return held.source.get();
+    return held.ended ? nullptr : held.source.get();
 }
 
 DesktopAppearanceSource* DesktopAppearanceSource::existing()
 {
     Holder& held = holder();
     const QMutexLocker lock(&held.mutex);
-    return held.source.get();
+    return held.ended ? nullptr : held.source.get();
 }
 
 QString DesktopAppearanceSource::socketPath()

@@ -84,7 +84,8 @@ target_include_directories(test_desktop_appearance PRIVATE ${CMAKE_CURRENT_SOURC
 phosphorcomponents_add_test(test_desktop_appearance_late PhosphorDesignQml PhosphorIpc::PhosphorIpc)
 target_include_directories(test_desktop_appearance_late PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/../src)
 
-# A program that exits while the application lives: the exit does not abort.
+# A program that exits while the application lives: the exit stops the thread
+# of the source.
 phosphorcomponents_add_test(test_desktop_appearance_exit PhosphorDesignQml PhosphorIpc::PhosphorIpc)
 target_include_directories(test_desktop_appearance_exit PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/../src)
 
