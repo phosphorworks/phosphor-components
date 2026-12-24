@@ -4,8 +4,8 @@
 # phosphor_add_hover_test(<name> <directory>...)
 #
 # Adds the test <name>. It fails when a control of QtQuick.Templates or of
-# QtQuick.Controls.Basic in a QML file below one of the directories does not show the
-# pointer. The rule and the exceptions are in check_hover.cpp.
+# QtQuick.Controls.Basic, or an AbstractButton of QtQuick.Controls, in a QML file below
+# one of the directories does not show the pointer. The rule and the exceptions are in check_hover.cpp.
 #
 # A repository that uses Phosphor.Design includes this file from the source
 # tree of phosphor-components, so that all of them have one check.

@@ -31,7 +31,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
 - `libs/phosphor-design/tests/TextWeightTest.cmake` adds a test that fails when a text in a QML file sets no weight
   or no font family, or when the file names a weight that the type scale does not have, such as bold.
 - `libs/phosphor-design/tests/HoverTest.cmake` adds a test that fails when a button, a field, a slider or another
-  such control of `QtQuick.Templates` or `QtQuick.Controls.Basic` in a QML file does not use `hovered`.
+  such control of `QtQuick.Templates` or `QtQuick.Controls.Basic` in a QML file does not use `hovered`. An
+  `AbstractButton` of `QtQuick.Controls` has no look of its own, so the test covers it too.
 - `Chip.hovered` shows the pointer on a button that has the chip as its content.
 - `Metrics.unitGap()` gives the gap between a number and its unit in a locale: "40 px", "58%", and "58 %" in German.
 - `ListRow`, `PanelHeader` and `InlineMessage` have a `font`, so an app can scale their text as it scales the text of
@@ -199,6 +200,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
 - An option of `Segmented` that is not on, and the colors of `SwatchPicker` and `ColorPicker`, show the pointer.
 - `Tile`, its details button, `BigSlider` and the value field of `ColorPicker` show the pointer. The presets of
   `CurveEditorPanel` and the labels below `DisplayMap` do so too.
+- `NotificationCard` and the color of a `ParameterRow` show the pointer. Set `NotificationCard.opens` to false when a
+  press does nothing.
 - The buttons of `SpinBox` become smaller while they are pressed, as the other buttons do. Before, their ground changed.
 - `Segmented` with a value that no option has shows nothing as on. Before, the last option kept the mark.
   Left then goes to the last option, and the mark appears at the new option and does not move there.

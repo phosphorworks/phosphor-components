@@ -401,6 +401,16 @@ Item {
                 border.width: colorSwatch.activeFocus ? Design.Metrics.focusWidth : Design.Metrics.lineWidth
                 border.color: colorSwatch.activeFocus ? Design.Theme.focus : Design.Theme.line
 
+                Rectangle {
+                    anchors.fill: parent
+                    radius: parent.radius
+                    color: colorSwatch.enabled && colorSwatch.hovered ? Design.Theme.hover : "transparent"
+
+                    Behavior on color {
+                        Design.Tint {}
+                    }
+                }
+
                 MouseArea {
                     anchors.fill: parent
                     cursorShape: Qt.PointingHandCursor
