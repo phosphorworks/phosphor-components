@@ -10,6 +10,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
 
 ## [Unreleased]
 
+### Fixed
+
+- A configure tries the download of CPM.cmake again after a network fault, and the fetch script
+  (`-DPHOSPHOR_DEPS_FETCH=<dir>`) does the same for each archive. Each makes three tries at most. A 404 or a wrong
+  hash still stops it at once.
+
 ## [0.3.0] - 2026-12-19
 
 ### Added
