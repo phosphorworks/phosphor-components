@@ -224,6 +224,51 @@ private Q_SLOTS:
         QCOMPARE(wire(color(scene.root(), "accent")), dark.value(QStringLiteral("primary")).toString());
     }
 
+    void theDesktopGivesItsFontAndTheRestOfItsLook()
+    {
+        const QJsonObject roles{{QStringLiteral("primary"), QStringLiteral("#ff336699")}};
+        const QJsonObject older = payload(QStringLiteral("dark"), roles);
+        QJsonObject styled = older;
+        styled[QStringLiteral("uiFont")] = QStringLiteral("Noto Sans");
+        styled[QStringLiteral("textScale")] = 110;
+        styled[QStringLiteral("cornerRadius")] = 24;
+        styled[QStringLiteral("density")] = QStringLiteral("compact");
+        styled[QStringLiteral("animations")] = false;
+        FakeShell shell;
+        QVERIFY(shell.start(m_path, styled));
+        QmlScene scene;
+        QVERIFY(scene.load(kScene));
+        auto* const theme = scene.engine().singletonInstance<QObject*>("Phosphor.Design", "Theme");
+        QVERIFY(theme);
+        const auto look = [theme] {
+            return QVariantList{theme->property("desktopFont"), theme->property("desktopTextScale"),
+                                theme->property("desktopCornerRadius"), theme->property("desktopDensity"),
+                                theme->property("desktopAnimations")};
+        };
+        const QVariantList none{QString(), 0, -1, QString(), true};
+        QTRY_COMPARE(look(), (QVariantList{QStringLiteral("Noto Sans"), 110, 24, QStringLiteral("compact"), false}));
+
+        // Only the font changes: no other value tells a change.
+        QSignalSpy fonts(theme, SIGNAL(desktopFontChanged()));
+        QSignalSpy sizes(theme, SIGNAL(desktopTextScaleChanged()));
+        QSignalSpy accents(theme, SIGNAL(accentChanged()));
+        styled[QStringLiteral("uiFont")] = QStringLiteral("Manrope");
+        shell.publish(styled);
+        QTRY_COMPARE(theme->property("desktopFont").toString(), QStringLiteral("Manrope"));
+        QCOMPARE(fonts.count(), 1);
+        QCOMPARE(sizes.count(), 0);
+        QCOMPARE(accents.count(), 0);
+
+        // An older shell takes over, and then the shell ends.
+        shell.publish(older);
+        QTRY_COMPARE(look(), none);
+        QVERIFY(theme->property("desktopActive").toBool());
+        shell.publish(styled);
+        QTRY_COMPARE(theme->property("desktopFont").toString(), QStringLiteral("Manrope"));
+        shell.publish({});
+        QTRY_COMPARE(look(), none);
+    }
+
     void theModeOfTheDesktopCountsWhenTheRolesHaveNoBackground()
     {
         FakeShell shell;

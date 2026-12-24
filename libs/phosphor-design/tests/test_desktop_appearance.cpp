@@ -282,6 +282,57 @@ private Q_SLOTS:
         QCOMPARE(parseDesktopAppearance(none)->roles.keys(), QStringList{QStringLiteral("dark")});
     }
 
+    void theStyleIsReadAndEachFieldIsOptional()
+    {
+        using PhosphorDesign::DesktopStyle;
+        const auto base = payload(QStringLiteral("dark"), QStringLiteral("#ff336699"));
+        QCOMPARE(parseDesktopAppearance(base)->style, DesktopStyle{}); // an older shell
+
+        auto full = base;
+        full[QStringLiteral("uiFont")] = QStringLiteral(" Noto Sans ");
+        full[QStringLiteral("textScale")] = 115;
+        full[QStringLiteral("cornerRadius")] = 0;
+        full[QStringLiteral("density")] = QStringLiteral("compact");
+        full[QStringLiteral("animations")] = false;
+        const DesktopStyle told{QStringLiteral("Noto Sans"), 115, 0, QStringLiteral("compact"), false};
+        QCOMPARE(parseDesktopAppearance(full)->style, told);
+
+        // A value that cannot be used is not told, and the other fields stay.
+        const std::pair<QString, QJsonValue> broken[] = {
+            {QStringLiteral("uiFont"), 7},
+            {QStringLiteral("uiFont"), QStringLiteral("Noto\nSans")},
+            {QStringLiteral("uiFont"), QString(257, QLatin1Char('a'))},
+            {QStringLiteral("textScale"), 49},
+            {QStringLiteral("textScale"), 301},
+            {QStringLiteral("textScale"), 100.5},
+            {QStringLiteral("textScale"), QStringLiteral("100")},
+            {QStringLiteral("cornerRadius"), -2},
+            {QStringLiteral("cornerRadius"), 65},
+            {QStringLiteral("density"), QStringLiteral("dense")},
+            {QStringLiteral("animations"), QStringLiteral("no")},
+        };
+        for (const auto& [field, value] : broken) {
+            DesktopStyle expected = told;
+            if (field == QLatin1String("uiFont")) {
+                expected.uiFont.clear();
+            } else if (field == QLatin1String("textScale")) {
+                expected.textScale = 0;
+            } else if (field == QLatin1String("cornerRadius")) {
+                expected.cornerRadius = -1;
+            } else if (field == QLatin1String("density")) {
+                expected.density.clear();
+            } else {
+                expected.animations = true;
+            }
+            auto p = full;
+            p[field] = value;
+            const auto data = parseDesktopAppearance(p);
+            QVERIFY(data);
+            QVERIFY2(data->style == expected, qPrintable(field));
+            QCOMPARE(data->roles.size(), 3);
+        }
+    }
+
     // A shell that sends more roles than a palette has cannot grow the
     // reader: it takes kMaxDesktopRoles of them, and the mode.
     void theRolesHaveALimit()

@@ -12,6 +12,8 @@
 #include <QThread>
 #include <QVariant>
 
+#include <algorithm>
+#include <cmath>
 #include <utility>
 
 Q_DECLARE_LOGGING_CATEGORY(lcDesktopAppearance)
@@ -41,6 +43,35 @@ std::optional<QColor> parseColor(const QJsonValue& value)
         argb = (argb << 4) | quint32(digit);
     }
     return QColor::fromRgba(argb);
+}
+
+// A whole number from @p minimum to @p maximum, else @p none.
+int parseNumber(const QJsonValue& value, int minimum, int maximum, int none)
+{
+    const double number = value.toDouble(none);
+    return number >= minimum && number <= maximum && std::floor(number) == number ? int(number) : none;
+}
+
+// The values that a shell can publish, with room for a later shell that
+// allows more. A value outside is no size to draw with.
+DesktopStyle parseStyle(const QJsonObject& payload)
+{
+    constexpr qsizetype MaxFamily = 256;
+    DesktopStyle style;
+    const QString family = payload.value(QLatin1String("uiFont")).toString().trimmed();
+    if (family.size() <= MaxFamily && std::ranges::all_of(family, [](QChar c) {
+            return c.isPrint();
+        })) {
+        style.uiFont = family;
+    }
+    style.textScale = parseNumber(payload.value(QLatin1String("textScale")), 50, 300, 0);
+    style.cornerRadius = parseNumber(payload.value(QLatin1String("cornerRadius")), 0, 64, -1);
+    const QString density = payload.value(QLatin1String("density")).toString();
+    if (density == QLatin1String("comfortable") || density == QLatin1String("compact")) {
+        style.density = density;
+    }
+    style.animations = payload.value(QLatin1String("animations")).toBool(true);
+    return style;
 }
 
 // A reader is of the thread of the application: the end of the application
@@ -76,6 +107,7 @@ std::optional<DesktopAppearanceData> parseDesktopAppearance(const QJsonObject& p
     const QJsonValue focus = payload.value(QLatin1String("focusStop"));
     const double stop = focus.toDouble(-1);
     data.focusStop = (stop == 0 || stop == 1 || stop == 2 || stop == 3) ? int(stop) : -1;
+    data.style = parseStyle(payload);
     return data;
 }
 
@@ -198,6 +230,36 @@ int DesktopAppearance::focusStop() const
     return m_data ? m_data->focusStop : -1;
 }
 
+DesktopStyle DesktopAppearance::style() const
+{
+    return m_data ? m_data->style : DesktopStyle();
+}
+
+QString DesktopAppearance::uiFont() const
+{
+    return style().uiFont;
+}
+
+int DesktopAppearance::textScale() const
+{
+    return style().textScale;
+}
+
+int DesktopAppearance::cornerRadius() const
+{
+    return style().cornerRadius;
+}
+
+QString DesktopAppearance::density() const
+{
+    return style().density;
+}
+
+bool DesktopAppearance::animations() const
+{
+    return style().animations;
+}
+
 bool DesktopAppearance::connected() const
 {
     return m_connected;
@@ -263,6 +325,10 @@ void DesktopAppearance::read()
     if (m_told.focusStop != focusStop()) {
         m_told.focusStop = focusStop();
         Q_EMIT focusStopChanged();
+    }
+    if (m_told.style != style()) {
+        m_told.style = style();
+        Q_EMIT styleChanged();
     }
     if (!m_told.available && available()) {
         m_told.available = true;

@@ -60,6 +60,18 @@ QtObject {
     // limit: with no shell, no answer comes.
     readonly property bool desktopAnswered: _desktop !== null && _desktop.answered // qmllint disable missing-property
 
+    // The rest of the look of the desktop shell, for an app that follows it. The theme and Metrics do
+    // not use these values: an app gives the ones that it takes to Metrics and Motion. With no
+    // desktop, with a palette of the app, or when an older shell does not tell a value, it is "", 0,
+    // "", -1 and true.
+    readonly property string desktopFont: desktopActive ? _desktop.uiFont : "" // qmllint disable missing-property
+    // In percent: 100 is the size of the design.
+    readonly property int desktopTextScale: desktopActive ? _desktop.textScale : 0 // qmllint disable missing-property
+    readonly property string desktopDensity: desktopActive ? _desktop.density : "" // qmllint disable missing-property
+    // As Metrics.corners.
+    readonly property int desktopCornerRadius: desktopActive ? _desktop.cornerRadius : -1 // qmllint disable missing-property
+    readonly property bool desktopAnimations: desktopActive ? _desktop.animations : true // qmllint disable missing-property
+
     // An app can bind `palette` to null: that is no palette.
     readonly property bool _ownPalette: Object.keys(palette ?? {}).length > 0
     // The roles and the focus choice in use. The roles of the desktop have the `dark` key.

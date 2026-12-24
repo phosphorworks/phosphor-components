@@ -56,6 +56,21 @@ PHOSPHORDESIGN_EXPORT bool registerFonts();
 /// added (QGuiApplication::fontDatabaseChanged).
 [[nodiscard]] PHOSPHORDESIGN_EXPORT int strongFontWeight(const QString& family);
 
+/// Whether the interface can show its text with @p family: the family is
+/// installed, is not a private one of the system, has the letters of
+/// @p language, and is not a symbol font. For a family that comes from outside,
+/// such as the font of the desktop.
+///
+/// A letter that the bundled Manrope does not have either does not count. The
+/// family must then have A to Z.
+///
+/// It accepts the names that interfaceFontFamilies() gives. With fontconfig
+/// these include "Sans Serif", "Serif" and "Monospace", which a user can select.
+///
+/// It opens the font. The value can change when the application adds or removes
+/// a font (QGuiApplication::fontDatabaseChanged).
+[[nodiscard]] PHOSPHORDESIGN_EXPORT bool isInterfaceFont(const QString& family, const QLocale& language);
+
 /// The families that a list of interface fonts offers, in the order of the font
 /// database. @p language is the language that the interface shows.
 ///

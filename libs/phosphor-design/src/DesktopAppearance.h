@@ -14,6 +14,24 @@ namespace PhosphorDesign {
 
 class DesktopAppearanceSource;
 
+/// The parts of the look of the shell that are not colors, as plain data. An
+/// older shell publishes none of them, so each one can say "not told".
+struct DesktopStyle
+{
+    /// The family of the interface font that the shell shows. Empty: not told.
+    QString uiFont;
+    /// The size of text in percent, 100 for the sizes of the design. 0: not told.
+    int textScale = 0;
+    /// The radius of the bar in logical pixels, as `Metrics.corners`. -1: not told.
+    int cornerRadius = -1;
+    /// "comfortable" or "compact", as `Metrics.density`. Empty: not told.
+    QString density;
+    /// False when the user turned the animations of the shell off.
+    bool animations = true;
+
+    bool operator==(const DesktopStyle&) const = default;
+};
+
 /// The appearance that the desktop shell publishes, as plain data.
 struct DesktopAppearanceData
 {
@@ -24,6 +42,7 @@ struct DesktopAppearanceData
     QVariantMap roles;
     /// The focus choice: 0 to 3 is a spectrum stop, -1 follows the theme.
     int focusStop = -1;
+    DesktopStyle style;
 
     bool operator==(const DesktopAppearanceData&) const = default;
 };
@@ -44,6 +63,11 @@ inline constexpr int kMaxDesktopRoles = 256;
 /// reader adds the key `dark` from the mode after the roles, so a role of
 /// that name cannot replace the mode. At most kMaxDesktopRoles roles are
 /// read. A focus choice outside -1 to 3 is -1.
+///
+/// The style has five optional fields: `uiFont`, `textScale`, `cornerRadius`,
+/// `density` and `animations`. A field that is missing, or that has a value
+/// that the reader cannot use, is "not told" (DesktopStyle), and the rest of
+/// the appearance still counts.
 [[nodiscard]] std::optional<DesktopAppearanceData> parseDesktopAppearance(const QJsonObject& payload);
 
 /// Follows the appearance of the desktop shell.
@@ -104,6 +128,12 @@ class DesktopAppearance : public QObject
     Q_PROPERTY(bool dark READ dark NOTIFY darkChanged)
     Q_PROPERTY(QVariantMap roles READ roles NOTIFY rolesChanged)
     Q_PROPERTY(int focusStop READ focusStop NOTIFY focusStopChanged)
+    /// The style, as DesktopStyle describes it.
+    Q_PROPERTY(QString uiFont READ uiFont NOTIFY styleChanged)
+    Q_PROPERTY(int textScale READ textScale NOTIFY styleChanged)
+    Q_PROPERTY(int cornerRadius READ cornerRadius NOTIFY styleChanged)
+    Q_PROPERTY(QString density READ density NOTIFY styleChanged)
+    Q_PROPERTY(bool animations READ animations NOTIFY styleChanged)
 public:
     /// The property of the application that turns the follow off for the
     /// whole process when it is false.
@@ -120,6 +150,11 @@ public:
     [[nodiscard]] bool dark() const;
     [[nodiscard]] QVariantMap roles() const;
     [[nodiscard]] int focusStop() const;
+    [[nodiscard]] QString uiFont() const;
+    [[nodiscard]] int textScale() const;
+    [[nodiscard]] int cornerRadius() const;
+    [[nodiscard]] QString density() const;
+    [[nodiscard]] bool animations() const;
 
     /// True while the object is active and the connection of the process to
     /// the shell is open. For tests.
@@ -132,6 +167,8 @@ Q_SIGNALS:
     void darkChanged();
     void rolesChanged();
     void focusStopChanged();
+    /// One of the values of the style changed.
+    void styleChanged();
     void connectedChanged();
 
 private:
@@ -139,6 +176,7 @@ private:
     void hold(DesktopAppearanceSource* source);
     void acquireLater();
     void read();
+    [[nodiscard]] DesktopStyle style() const;
     bool m_active = false;
     // The object holds the source of the process (acquire).
     bool m_holding = false;
@@ -158,6 +196,7 @@ private:
         bool dark = true;
         QVariantMap roles;
         int focusStop = -1;
+        DesktopStyle style;
     };
     Told m_told;
 };

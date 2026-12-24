@@ -9,15 +9,26 @@
 
 #include <PhosphorDesign/Fonts.h>
 
+#include <QFile>
 #include <QFontDatabase>
 #include <QFontInfo>
 #include <QGuiApplication>
 #include <QImage>
 #include <QPainter>
 #include <QRawFont>
+#include <QScopeGuard>
 #include <QSignalSpy>
+#include <QtEndian>
 
 namespace {
+
+// Qt reads them one time, when the program starts.
+const bool kEnvironment = [] {
+    qunsetenv("LC_ALL");
+    qunsetenv("LC_MESSAGES");
+    qunsetenv("LANGUAGE");
+    return qputenv("LANG", "en_US.UTF-8") && qputenv("LC_TIME", "ru_RU.UTF-8");
+}();
 
 const QByteArray kScene = QByteArrayLiteral(R"(
 import QtQuick
@@ -194,6 +205,45 @@ private Q_SLOTS:
         QVERIFY(!english.contains(QStringLiteral("Phosphor Test Symbols")));
         QVERIFY(QFontDatabase::hasFamily(QStringLiteral("Phosphor Test Icons")));
         QVERIFY(!english.contains(QStringLiteral("Phosphor Test Icons")));
+
+        // The rule for one family gives the same answer.
+        const QLocale language(QLocale::English);
+        for (const QString& family : QFontDatabase::families()) {
+            QVERIFY2(PhosphorDesign::isInterfaceFont(family, language) == english.contains(family), qPrintable(family));
+        }
+        QVERIFY(!PhosphorDesign::isInterfaceFont(QStringLiteral("Phosphor No Such Font"), language));
+        QVERIFY(!PhosphorDesign::isInterfaceFont(QString(), language));
+        QVERIFY(!PhosphorDesign::isInterfaceFont(QStringLiteral("sans-serif"), language));
+        QVERIFY(PhosphorDesign::isInterfaceFont(QStringLiteral("manrope"), language)); // in any case
+        QVERIFY(!PhosphorDesign::isInterfaceFont(QStringLiteral("Manr"), language));
+    }
+
+    // Qt lists such a family only as "Name [Foundry]", and a setting of the
+    // desktop has the name alone.
+    void aFamilyOfTwoFoundriesIsAnInterfaceFontByItsName()
+    {
+        const QString family = QStringLiteral("Phosphor Test Semi");
+        const int medium = addTestFont(QStringLiteral("PhosphorTestSemi-Medium"));
+        QVERIFY(medium >= 0);
+        const auto removeMedium = qScopeGuard([medium] {
+            QFontDatabase::removeApplicationFont(medium);
+        });
+        QFile file(QStringLiteral(PHOSPHOR_DESIGN_TEST_FONTS "/PhosphorTestSemi-Bold.ttf"));
+        QVERIFY(file.open(QIODevice::ReadOnly));
+        QByteArray bold = file.readAll();
+        // The table directory has the offset of OS/2 8 bytes after its tag,
+        // and the vendor is at byte 58 of the table.
+        const qsizetype entry = bold.indexOf("OS/2");
+        QVERIFY(entry > 0);
+        bold.replace(qsizetype(qFromBigEndian<quint32>(bold.constData() + entry + 8)) + 58, 4, "ACME");
+        const int other = QFontDatabase::addApplicationFontFromData(bold);
+        QVERIFY(other >= 0);
+        const auto removeOther = qScopeGuard([other] {
+            QFontDatabase::removeApplicationFont(other);
+        });
+        QVERIFY(!QFontDatabase::families().contains(family));
+        QVERIFY(PhosphorDesign::isInterfaceFont(family, QLocale(QLocale::English)));
+        QVERIFY(!PhosphorDesign::isInterfaceFont(QStringLiteral("Phosphor Test"), QLocale(QLocale::English)));
     }
 
     // The test font has A to Z only. Manrope has German and Russian letters, and
@@ -218,6 +268,40 @@ private Q_SLOTS:
         const QStringList families = PhosphorDesign::interfaceFontFamilies(language);
         QTEST(families.contains(QStringLiteral("Manrope")), "manrope");
         QTEST(families.contains(QStringLiteral("Phosphor Test Sans")), "onlyAToZ");
+    }
+
+    // One family: it gives way to the bundled font only where that one is better.
+    void aFamilyWithoutTheLettersGivesWayToABetterFontOnly_data()
+    {
+        QTest::addColumn<QString>("family");
+        QTest::addColumn<QLocale>("language");
+        QTest::addColumn<bool>("usable");
+        const QString aToZ = QStringLiteral("Phosphor Test Sans");
+        QTest::newRow("Manrope has the letters") << aToZ << QLocale(QLocale::Russian) << false;
+        QTest::newRow("Manrope has them neither") << aToZ << QLocale(QLocale::Georgian) << true;
+        // Manrope has most letters of Kazakh, and the test font none.
+        QTest::newRow("Manrope has more of them") << aToZ << QLocale(QLocale::Kazakh) << false;
+        QTest::newRow("no letters at all")
+            << QStringLiteral("Phosphor Test Icons") << QLocale(QLocale::Georgian) << false;
+        QTest::newRow("a symbol font") << QStringLiteral("Phosphor Test Symbols") << QLocale(QLocale::Georgian)
+                                       << false;
+    }
+    void aFamilyWithoutTheLettersGivesWayToABetterFontOnly()
+    {
+        QFETCH(const QString, family);
+        QFETCH(const QLocale, language);
+        QTEST(PhosphorDesign::isInterfaceFont(family, language), "usable");
+    }
+
+    // English with Russian dates (the variables of kEnvironment): the names of
+    // the months are Russian, and the interface needs only English letters.
+    // Manrope has the Russian letters, so the test font would give way to it.
+    void theLanguageOfTheDatesDoesNotCount()
+    {
+        const QLocale system = QLocale::system();
+        QCOMPARE(system.language(), QLocale::English);
+        QVERIFY(system.monthName(1).contains(QChar(0x044F)));
+        QVERIFY(PhosphorDesign::isInterfaceFont(QStringLiteral("Phosphor Test Sans"), system));
     }
 
     // A generic name has no styles of its own: the font that Qt draws for it counts.
