@@ -274,6 +274,7 @@ Item {
                         text: overridePill.pillText
                         iconName: "tune"
                         tone: overridePill.isCurrent ? "accent" : "neutral"
+                        hovered: overridePill.enabled && overridePill.hovered
                     }
 
                     background: Item {

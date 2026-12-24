@@ -423,9 +423,13 @@ Item {
 
                 background: Rectangle {
                     radius: Metrics.radiusControl - 1
-                    color: Theme.field
+                    color: valueField.enabled && valueField.hovered ? Theme.track : Theme.field
                     border.width: valueField.bad || valueField.activeFocus ? Metrics.focusWidth : 0
                     border.color: valueField.bad ? Theme.danger : Theme.focus
+
+                    Behavior on color {
+                        Tint {}
+                    }
                 }
             }
         }

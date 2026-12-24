@@ -42,6 +42,17 @@ Item {
         Behavior on color {
             Tint {}
         }
+
+        // The body has no ground of its own.
+        Rectangle {
+            anchors.fill: parent
+            radius: parent.radius
+            color: main.enabled && main.hovered ? Theme.hover : "transparent"
+
+            Behavior on color {
+                Tint {}
+            }
+        }
     }
 
     T.AbstractButton {
@@ -134,6 +145,16 @@ Item {
         background: Rectangle {
             radius: 13
             color: Theme.tint(root._ink, 0.14)
+
+            Rectangle {
+                anchors.fill: parent
+                radius: parent.radius
+                color: more.enabled && more.hovered ? Theme.hover : "transparent"
+
+                Behavior on color {
+                    Tint {}
+                }
+            }
 
             FocusRing {
                 target: more

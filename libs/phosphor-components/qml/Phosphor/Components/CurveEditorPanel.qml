@@ -374,6 +374,7 @@ Item {
 
                         text: presetButton.modelData.label
                         tone: presetButton.isCurrent ? "accent" : "neutral"
+                        hovered: presetButton.enabled && presetButton.hovered
                     }
 
                     background: Item {

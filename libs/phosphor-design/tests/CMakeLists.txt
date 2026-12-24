@@ -108,3 +108,10 @@ phosphor_add_text_weight_test(test_text_weight
     ${CMAKE_CURRENT_SOURCE_DIR}/../qml
     ${CMAKE_CURRENT_SOURCE_DIR}/../../phosphor-components/qml
     ${CMAKE_CURRENT_SOURCE_DIR}/../../phosphor-style/qml)
+
+# Each control of the three modules shows the pointer.
+include(${CMAKE_CURRENT_SOURCE_DIR}/HoverTest.cmake)
+phosphor_add_hover_test(test_hover
+    ${CMAKE_CURRENT_SOURCE_DIR}/../qml
+    ${CMAKE_CURRENT_SOURCE_DIR}/../../phosphor-components/qml
+    ${CMAKE_CURRENT_SOURCE_DIR}/../../phosphor-style/qml)

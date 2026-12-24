@@ -8,12 +8,15 @@ import QtQuick
 //
 // `tone` gives the chip a color for a state: "accent", "success", "warning" or "danger". A chip
 // that only gives a category keeps the "neutral" tone.
+//
+// A button that has a chip as its content sets `hovered`, and the chip then shows the pointer.
 Rectangle {
     id: root
 
     property string text
     property string iconName
     property string tone: "neutral"
+    property bool hovered: false
 
     readonly property color _color: tone === "accent" ? Theme.accent : tone === "success" ? Theme.success : tone === "warning" ? Theme.warning : tone === "danger" ? Theme.danger : Theme.muted
 
@@ -24,6 +27,16 @@ Rectangle {
 
     Accessible.role: Accessible.StaticText
     Accessible.name: text
+
+    Rectangle {
+        anchors.fill: parent
+        radius: parent.radius
+        color: root.hovered ? Theme.hover : "transparent"
+
+        Behavior on color {
+            Tint {}
+        }
+    }
 
     Row {
         id: row

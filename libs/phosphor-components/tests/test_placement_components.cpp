@@ -503,6 +503,70 @@ Window {
         QCOMPARE(s.value("clicks").toInt(), 1);
     }
 
+    // The chips that are buttons: the one that is on and another one.
+    void chipButtonsShowThePointer_data()
+    {
+        QTest::addColumn<QByteArray>("component");
+        QTest::addColumn<QString>("button");
+        QTest::newRow("CurveEditorPanel") << QByteArray(R"QML(CurveEditorPanel {
+            width: 480
+            curve: "cubic-bezier(0.33, 1.00, 0.68, 1.00)"
+    })QML") << QStringLiteral("curveEditorPresetButton");
+        QTest::newRow("DisplayMap") << QByteArray(R"QML(DisplayMap {
+            width: 480
+            selectedScreenName: "A"
+            screens: [{ name: "A", x: 0, y: 0, width: 1920, height: 1080, overrideCount: 1, hasOverrides: true },
+                      { name: "B", x: 1920, y: 0, width: 1920, height: 1080, overrideCount: 2, hasOverrides: true }]
+        })QML") << QStringLiteral("displayMapOverridePill");
+    }
+
+    void chipButtonsShowThePointer()
+    {
+        QFETCH(QByteArray, component);
+        QFETCH(QString, button);
+        QmlScene s;
+        QVERIFY(
+            s.load("import QtQuick\nimport Phosphor.Components\nWindow { id: window; width: 600; height: 700\n"
+                   "property bool on: true\nItem { enabled: window.on; anchors.fill: parent\n"
+                   + component + "\n} }"));
+        s.settle();
+        QList<QQuickItem*> buttons;
+        for (QQuickItem* item : QmlScene::descendants(s.window()->contentItem())) {
+            if (item->objectName() == button) {
+                buttons.append(item);
+            }
+        }
+        const auto isOn = [](QQuickItem* item) {
+            return item->property("isCurrent").toBool();
+        };
+        QVERIFY(std::any_of(buttons.cbegin(), buttons.cend(), isOn));
+        QVERIFY(!std::all_of(buttons.cbegin(), buttons.cend(), isOn));
+
+        const auto leave = [&s] {
+            // Qt drops a move to the position where the pointer is already.
+            QTest::mouseMove(s.window(), QPoint(595, 695));
+            QTest::mouseMove(s.window(), QPoint(590, 690));
+        };
+        const auto picture = [&s](QQuickItem* item) {
+            // The colors change in an animation.
+            QTest::qWait(400);
+            return s.window()->grabWindow().copy(
+                item->mapRectToScene(QRectF(0, 0, item->width(), item->height())).toRect());
+        };
+        for (QQuickItem* item : {*std::find_if(buttons.cbegin(), buttons.cend(), isOn),
+                                 *std::find_if_not(buttons.cbegin(), buttons.cend(), isOn)}) {
+            leave();
+            const QImage rest = picture(item);
+            QTest::mouseMove(s.window(), s.center(item));
+            QVERIFY(picture(item) != rest);
+            QVERIFY(s.root()->setProperty("on", false));
+            const QImage off = picture(item);
+            leave();
+            QCOMPARE(picture(item), off);
+            QVERIFY(s.root()->setProperty("on", true));
+        }
+    }
+
     void curveEditorPanelWorkflow()
     {
         QmlScene s;

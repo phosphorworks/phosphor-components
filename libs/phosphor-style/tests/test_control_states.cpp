@@ -95,6 +95,10 @@ Window {
             value: "a"
         }
         SwatchPicker { objectName: "swatchPicker" }
+        Tile { objectName: "tile"; width: 170; icon: "moon"; text: "Wi-Fi"; hasMore: true }
+        Tile { objectName: "tileOn"; width: 170; icon: "moon"; text: "Wi-Fi"; checked: true }
+        BigSlider { objectName: "bigSlider"; width: 170; iconName: "sun"; value: 0.5 }
+        ColorPicker { objectName: "colorPicker"; width: 170; swatches: [] }
     }
     Item {
         y: 880
@@ -302,6 +306,11 @@ private Q_SLOTS:
         QTest::newRow("Segmented-on") << QStringLiteral("segmented") << QPointF(0.25, 0.5) << false;
         QTest::newRow("SwatchPicker") << QStringLiteral("swatchPicker") << QPointF(0.4, 0.5) << true;
         QTest::newRow("SwatchPicker-on") << QStringLiteral("swatchPicker") << QPointF(0.08, 0.5) << true;
+        QTest::newRow("Tile") << QStringLiteral("tile") << QPointF(0.4, 0.5) << true;
+        QTest::newRow("Tile-details") << QStringLiteral("tile") << QPointF(0.87, 0.5) << true;
+        QTest::newRow("Tile-on") << QStringLiteral("tileOn") << QPointF(0.4, 0.5) << true;
+        QTest::newRow("BigSlider") << QStringLiteral("bigSlider") << QPointF(0.8, 0.5) << true;
+        QTest::newRow("ColorPicker-value") << QStringLiteral("colorPicker") << QPointF(0.7, 0.9) << true;
     }
 
     void hoverOnAPart()
