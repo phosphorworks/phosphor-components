@@ -17,7 +17,7 @@
 # into this library's own catalog, translations/phosphor-components_<lang>.ts,
 # installed to the suite's shared share/phosphor-works/translations.
 
-cmake_minimum_required(VERSION 3.16)
+cmake_minimum_required(VERSION 3.20)
 
 set(PHOSPHORCOMPONENTS_VERSION "0.1.0")
 
@@ -32,7 +32,7 @@ endif()
 
 if(NOT PROJECT_VERSION)
     project(PhosphorComponents VERSION ${PHOSPHORCOMPONENTS_VERSION} LANGUAGES CXX)
-    set(CMAKE_CXX_STANDARD 20)
+    set(CMAKE_CXX_STANDARD 23)
     set(CMAKE_CXX_STANDARD_REQUIRED ON)
     set(CMAKE_AUTOMOC ON)
 endif()
