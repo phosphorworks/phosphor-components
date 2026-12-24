@@ -11,6 +11,10 @@ import QtQuick
 // optional. Below 60 units of width, the picture shows no icons, and a window with `floating` has
 // an edge in the color of the surface around it, so that it stands out from the window below it.
 //
+// `icon` is a line icon of the set. `art` is for the icons of the apps: the component fills the
+// place of the icon in each window, and it reads the window from `parent.window`. An entry with a
+// `label` is a zone, and shows its number and no `art`.
+//
 // The picture also shows the zones of a layout. A zone has a `label`, which is its number, and
 // `selected` gives it the accent color: the zone that gets the window. `axis` is "horizontal" or
 // "vertical" for a strip that continues past the screen. An arrow at each end then shows the
@@ -26,6 +30,7 @@ Item {
     property real radius: width < 60 ? 2 : Metrics.radiusInner
     property color windowColor: Theme.surface
     property string axis
+    property Component art: null
 
     implicitWidth: 160
     implicitHeight: 100
@@ -39,6 +44,8 @@ Item {
             required property var modelData
             readonly property bool focused: modelData.focused === true
             readonly property bool selected: modelData.selected === true
+            // A window that is smaller than the icon shows no icon.
+            readonly property bool _iconFits: root.width >= 60 && width >= Metrics.iconSmall + Metrics.space6 && height >= Metrics.iconSmall + Metrics.space6
 
             x: Math.round(modelData.x * root.width) + root.gap
             y: Math.round(modelData.y * root.height) + root.gap
@@ -76,10 +83,19 @@ Item {
                 FlowSpring {}
             }
 
+            Loader {
+                readonly property var window: parent.modelData
+
+                anchors.centerIn: parent
+                width: Metrics.iconSmall
+                height: Metrics.iconSmall
+                active: root.art !== null && parent._iconFits && (parent.modelData.label ?? "") === ""
+                sourceComponent: root.art
+            }
+
             Icon {
                 anchors.centerIn: parent
-                // A window that is smaller than the icon shows no icon.
-                visible: root.width >= 60 && parent.modelData.icon !== undefined && parent.width >= size + Metrics.space6 && parent.height >= size + Metrics.space6
+                visible: root.art === null && parent._iconFits && parent.modelData.icon !== undefined
                 name: parent.modelData.icon ?? ""
                 size: Metrics.iconSmall
                 color: parent.focused ? Theme.text : Theme.muted
@@ -88,7 +104,7 @@ Item {
             // The number of a zone. A zone that is too small shows no number.
             Text {
                 anchors.centerIn: parent
-                visible: root.width >= 60 && (parent.modelData.label ?? "") !== "" && parent.modelData.icon === undefined && parent.width >= 16 && parent.height >= 16
+                visible: root.width >= 60 && (parent.modelData.label ?? "") !== "" && (root.art !== null || parent.modelData.icon === undefined) && parent.width >= 16 && parent.height >= 16
                 text: parent.modelData.label ?? ""
                 textFormat: Text.PlainText
                 color: parent.selected ? Theme.text : Theme.muted

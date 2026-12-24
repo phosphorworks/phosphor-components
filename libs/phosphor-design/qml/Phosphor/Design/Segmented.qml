@@ -23,8 +23,11 @@ T.Control {
     signal picked(var value)
 
     function _step(by: int) {
-        const at = options.findIndex(option => option.value === value);
-        const next = options[(at + by + options.length) % options.length];
+        const all = options ?? [];
+        const at = all.findIndex(option => option.value === value);
+        // With nothing on, Right goes to the first option, and Left goes to the last one.
+        const from = at < 0 && by < 0 ? 0 : at;
+        const next = all[(from + by + all.length) % all.length];
         if (next) {
             value = next.value;
             picked(next.value);
@@ -37,6 +40,10 @@ T.Control {
 
     Accessible.role: Accessible.RadioButton
     Accessible.name: label
+
+    // With a value that no option has, nothing is on.
+    onValueChanged: if (!(options ?? []).some(option => option.value === value))
+        row.current = null
 
     Keys.onLeftPressed: {
         focusReason = Qt.TabFocusReason;

@@ -12,6 +12,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
 
 ### Added
 
+- `ListRow.art` and `LayoutPreview.art` show the icon of an app in the place of the line icon, as `AppButton.art` does.
+- `ListRow.description` tells a screen reader what the row does not show. `ListRow.tabStop` lets a list with a
+  cursor of its own be one Tab stop, and `ListRow.hovered` lets a list show the tooltip of a row.
 - `PopupFrame.backdropBlurred`: a host that draws a blur behind the card sets it to true, and the body is then glass
   (`PopupFrame.glassColor`). `PopupFrame.backdropRadius` gives the host the corners. The body stays opaque on every
   other host.
@@ -147,6 +150,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
 
 ### Fixed
 
+- `Segmented` with a value that no option has shows nothing as on. Before, the last option kept the mark.
+  Left then goes to the last option, and the mark appears at the new option and does not move there.
 - A `Switch` of Phosphor.Style with no text is as wide as its track, 44 px. Before, it was 10 px wider, so its track
   ended 5 px before the edge of its row.
 - The list of a `ComboBox` of Phosphor.Style has the text size of the box, so an app can scale both.
