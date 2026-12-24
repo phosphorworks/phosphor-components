@@ -25,9 +25,15 @@ T.CheckBox {
         radius: Metrics.radiusInner + 1
         opacity: control.enabled ? 1 : Theme.disabled
         color: control.checkState !== Qt.Unchecked ? Theme.accent : Theme.track
+        // The track is almost the color of the ground, so the edge shows an empty box.
+        border.width: Metrics.markEdge
+        border.color: control.checkState !== Qt.Unchecked ? Theme.accent : Theme.muted
         scale: control.down ? Metrics.pressScaleSmall : 1
 
         Behavior on color {
+            Tint {}
+        }
+        Behavior on border.color {
             Tint {}
         }
         Behavior on scale {
