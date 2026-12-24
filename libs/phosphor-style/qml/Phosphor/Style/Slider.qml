@@ -35,6 +35,19 @@ T.Slider {
     readonly property bool _shown: valueVisible && horizontal
     readonly property bool _hasUnit: suffix !== "" && !format
 
+    // The fill shows at each value above the lowest one, and the grip is on it at each of these values.
+    readonly property bool _filled: position > 0
+
+    // The length of the fill, from the side of the lowest value. The fill and the grip both take their
+    // place from it. They keep their limits when the spring moves past its target.
+    property real _length: position * availableWidth
+
+    Behavior on _length {
+        enabled: !control.pressed
+
+        FlowSpring {}
+    }
+
     // The width of the number and the unit, and the gap between them and the track.
     readonly property real implicitReadoutWidth: _shown ? Math.max(low.implicitWidth, high.implicitWidth) + (_hasUnit ? unit.implicitWidth + _unitGap : 0) + Metrics.space12 : 0
     readonly property real _readout: _shown ? Math.max(implicitReadoutWidth, _group?.readoutWidth ?? 0) : 0
@@ -124,17 +137,13 @@ T.Slider {
         color: Theme.track
 
         Rectangle {
-            width: Math.max(parent.radius * 2, control.visualPosition * parent.width)
+            x: control.mirrored ? parent.width - width : 0
+            // The least width has room for the grip.
+            width: Math.max(parent.radius * 2, 12, Math.min(parent.width, control._length))
             height: parent.height
             radius: parent.radius
             color: Theme.accent
-            visible: control.visualPosition > 0
-
-            Behavior on width {
-                enabled: !control.pressed
-
-                FlowSpring {}
-            }
+            visible: control._filled
         }
 
         FocusRing {
@@ -144,17 +153,14 @@ T.Slider {
     }
 
     handle: Rectangle {
-        x: control.leftPadding + Math.max(4, Math.min(control.availableWidth - 8, control.visualPosition * control.availableWidth - 8))
+        // The distance from the side of the lowest value.
+        readonly property real _from: Math.max(4, Math.min(control.availableWidth - 8, control._length - 8))
+
+        x: control.leftPadding + (control.mirrored ? control.availableWidth - width - _from : _from)
         y: control.topPadding + (control.availableHeight - height) / 2
         implicitWidth: 4
         implicitHeight: 12
         radius: 2
-        color: control.visualPosition > 0.06 ? Theme.ink : Theme.text
-
-        Behavior on x {
-            enabled: !control.pressed
-
-            FlowSpring {}
-        }
+        color: control._filled ? Theme.ink : Theme.text
     }
 }

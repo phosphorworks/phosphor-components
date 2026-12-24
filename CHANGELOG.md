@@ -158,6 +158,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
 
 - A project that builds `phosphor-design` from source with an installed phosphor-libs can find `PhosphorIpc` in another
   directory. Before, only one target of that package was global, and the second `find_package(PhosphorIpc)` failed.
+- `Slider` of `Phosphor.Style`: the grip has the color for the fill at each value above the lowest one. Before, a value
+  below 6% of the range showed the grip in the color for the empty track, on the fill.
+- `Slider` of `Phosphor.Style` in a right-to-left layout fills the track from the right. Before, the lowest value showed
+  a full track, and the highest value showed an empty one.
 - `Segmented` with a value that no option has shows nothing as on. Before, the last option kept the mark.
   Left then goes to the last option, and the mark appears at the new option and does not move there.
 - A `Switch` of Phosphor.Style with no text is as wide as its track, 44 px. Before, it was 10 px wider, so its track
