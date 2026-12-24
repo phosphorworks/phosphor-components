@@ -175,6 +175,57 @@ QPalette makeLowContrastPalette()
     return pal;
 }
 
+// The grounds of a color scheme, with the accent of the user.
+QPalette makeSchemePalette(const QString& scheme, const QColor& accent)
+{
+    struct Grounds
+    {
+        const char* window;
+        const char* base;
+        const char* alternate;
+        const char* button;
+        const char* mid;
+        const char* text;
+        const char* muted;
+    };
+    // Breeze as the platform theme of Plasma gives it: Mid of Breeze Dark is darker than its panel.
+    static const QHash<QString, Grounds> schemes = {
+        {QStringLiteral("breeze-dark"), {"#202326", "#141618", "#1D1F22", "#292C30", "#1C1F21", "#FCFCFC", "#A1A9B1"}},
+        {QStringLiteral("breeze-light"), {"#EFF0F1", "#FFFFFF", "#F7F7F7", "#FCFCFC", "#C3C6CA", "#232629", "#707D8A"}},
+        // Mid is the panel, and the button is darker than the panel.
+        {QStringLiteral("flat-dark"), {"#2E3440", "#242933", "#292E39", "#272C36", "#2E3440", "#ECEFF4", "#9AA3B2"}},
+        // Mid is lighter than the panel in the light mode.
+        {QStringLiteral("raised-light"), {"#D8DEE9", "#ECEFF4", "#E5E9F0", "#E5E9F0", "#FFFFFF", "#2E3440", "#5C6880"}},
+        // Text of a low contrast. Mid of the dark scheme is darker than the panel, and Mid of the
+        // light scheme is too near to the text.
+        {QStringLiteral("solarized-dark"),
+         {"#073642", "#002B36", "#04303C", "#073642", "#05272F", "#839496", "#586E75"}},
+        {QStringLiteral("solarized-light"),
+         {"#EEE8D5", "#FDF6E3", "#F5EFDC", "#EEE8D5", "#C0BBA8", "#657B83", "#93A1A1"}},
+        // Grounds of a middle gray: a dark mode where no lighter tone passes.
+        {QStringLiteral("gray-dark"), {"#808080", "#8A8A8A", "#858585", "#8C8C8C", "#777777", "#000000", "#202020"}},
+    };
+    const Grounds g = schemes.value(scheme);
+    QPalette pal;
+    pal.setColor(QPalette::Window, QColor(QLatin1String(g.window)));
+    pal.setColor(QPalette::Base, QColor(QLatin1String(g.base)));
+    pal.setColor(QPalette::AlternateBase, QColor(QLatin1String(g.alternate)));
+    pal.setColor(QPalette::Button, QColor(QLatin1String(g.button)));
+    pal.setColor(QPalette::Mid, QColor(QLatin1String(g.mid)));
+    pal.setColor(QPalette::WindowText, QColor(QLatin1String(g.text)));
+    pal.setColor(QPalette::PlaceholderText, QColor(QLatin1String(g.muted)));
+    pal.setColor(QPalette::Accent, accent);
+    pal.setColor(QPalette::Highlight, accent);
+    pal.setColor(QPalette::HighlightedText, QColor(QStringLiteral("#FFFFFF")));
+    return pal;
+}
+
+double chroma(const QColor& c)
+{
+    const auto x = oklab(c);
+    return std::hypot(x[1], x[2]);
+}
+
 const QByteArray kScene = QByteArrayLiteral(R"(
 import QtQuick
 import Phosphor.Design
@@ -528,6 +579,159 @@ private Q_SLOTS:
                  qPrintable(QString::number(s.value("focusOnSurface").toDouble())));
         // On a bright yellow accent, white highlightedText fails contrast so ink flips to black.
         QCOMPARE(s.value("ink").value<QColor>(), QColor(QStringLiteral("#000000")));
+    }
+
+    void systemSchemeKeepsTheAccentOfTheUser_data()
+    {
+        QTest::addColumn<QString>("scheme");
+        QTest::addColumn<QColor>("own");
+        for (const char* scheme : {"breeze-dark", "breeze-light", "flat-dark", "raised-light", "solarized-dark",
+                                   "solarized-light", "gray-dark"}) {
+            for (const char* accent : {"#3DAEE9", "#26A269", "#E95420", "#FACC15", "#808080", "#0A0A0C", "#100020",
+                                       "#F8F8FF", "#000000", "#FFFFFF"})
+                QTest::addRow("%s %s", scheme, accent) << QString::fromLatin1(scheme) << QColor(QLatin1String(accent));
+        }
+    }
+
+    // The accent changes its tone only, and only when it must. It is readable as text on the panel
+    // and the card, and it stands out from the track. The track stands out from the panel and the
+    // field, on the side of the text.
+    void systemSchemeKeepsTheAccentOfTheUser()
+    {
+        QFETCH(QString, scheme);
+        QFETCH(QColor, own);
+        QGuiApplication::styleHints()->setColorScheme(scheme.endsWith(QLatin1String("-dark")) ? Qt::ColorScheme::Dark
+                                                                                              : Qt::ColorScheme::Light);
+        QGuiApplication::setPalette(makeSchemePalette(scheme, own));
+        QmlScene s;
+        QVERIFY(s.load(kScene));
+        s.window()->setProperty("scheme", QStringLiteral("system"));
+        const auto color = [&s](const char* name) {
+            return s.value(name).value<QColor>();
+        };
+        const QColor accent = color("accent");
+        const QColor track = color("track");
+        const auto passes = [&](const QColor& c) {
+            return contrast(c, color("surface")) >= 4.5 && contrast(c, color("card")) >= 4.5
+                && contrast(c, track) >= 3.0;
+        };
+        QVERIFY2(passes(accent), qPrintable(accent.name() + QLatin1String(" on track ") + track.name()));
+        if (passes(own)) {
+            QCOMPARE(accent, own);
+        } else if (scheme != QLatin1String("gray-dark")) {
+            // The nearest tone that passes: one of the bounds is tight.
+            const double spare = std::min({contrast(accent, color("surface")) - 4.5,
+                                           contrast(accent, color("card")) - 4.5, contrast(accent, track) - 3.0});
+            QVERIFY2(spare < 0.15, qPrintable(QString::number(spare)));
+        }
+        // On the grounds of a middle gray only an almost black tone passes, which holds little hue.
+        if (chroma(own) > 0.04 && scheme != QLatin1String("gray-dark")) {
+            QVERIFY2(chroma(accent) > 0.04, qPrintable(accent.name()));
+            QVERIFY2(hueDistance(hue(own), hue(accent)) < 6.0,
+                     qPrintable(own.name() + QLatin1Char(' ') + accent.name()));
+        }
+        if (chroma(own) < 0.001)
+            QVERIFY2(chroma(accent) < 0.001, qPrintable(accent.name()));
+        QVERIFY(contrast(color("ink"), accent) >= 4.5);
+        // The focus is another tone of the accent.
+        const QColor focus = color("focus");
+        QVERIFY2(difference(focus, accent) >= 0.05, qPrintable(focus.name()));
+        if (chroma(focus) > 0.04 && chroma(accent) > 0.04)
+            QVERIFY2(hueDistance(hue(accent), hue(focus)) < 6.0,
+                     qPrintable(accent.name() + QLatin1Char(' ') + focus.name()));
+        for (const char* ground : {"desktop", "surface", "card", "field"})
+            QVERIFY(contrast(focus, color(ground)) >= 3.0);
+        for (const char* ground : {"surface", "card", "field"}) {
+            QVERIFY2(contrast(track, color(ground)) >= 1.15,
+                     qPrintable(track.name() + QLatin1String(" on ") + color(ground).name()));
+            QVERIFY(contrast(track, color("text")) < contrast(color(ground), color("text")));
+        }
+        // The text of a key cap, and of an option that is off.
+        const double onTrack = contrast(color("text"), track);
+        if (scheme != QLatin1String("gray-dark"))
+            QVERIFY2(onTrack >= 4.5, qPrintable(QString::number(onTrack)));
+        QVERIFY2(contrast(color("muted"), track) >= std::min(4.5, onTrack), qPrintable(color("muted").name()));
+        for (const char* ground : {"surface", "card"}) {
+            const double muted = contrast(color("muted"), color(ground));
+            QVERIFY2(muted >= 4.5 && muted <= contrast(color("text"), color(ground)),
+                     qPrintable(color("muted").name()));
+        }
+        // The edge of a check box: muted when it is empty, the accent when it is marked.
+        for (const char* ground : {"desktop", "sidebar", "surface", "card", "field", "track"}) {
+            for (const char* edge : {"muted", "accent"}) {
+                const double seen = contrast(color(edge), color(ground));
+                QVERIFY2(seen >= 3.0,
+                         qPrintable(
+                             QStringLiteral("%1 on %2: %3").arg(QLatin1String(edge), QLatin1String(ground)).arg(seen)));
+            }
+        }
+        // A Mid that stands out is the track.
+        if (scheme == QLatin1String("breeze-light"))
+            QCOMPARE(track, QColor(QStringLiteral("#C3C6CA")));
+    }
+
+    // Dark windows with white pages: no tone is readable on both. The accent is then the tone of its
+    // hue with the most contrast.
+    void systemSchemeKeepsTheHueWhenNoTonePasses_data()
+    {
+        QTest::addColumn<QColor>("own");
+        for (const char* accent : {"#3DAEE9", "#0000FF", "#2563EB", "#E95420"})
+            QTest::addRow("%s", accent) << QColor(QLatin1String(accent));
+    }
+    void systemSchemeKeepsTheHueWhenNoTonePasses()
+    {
+        QFETCH(QColor, own);
+        QGuiApplication::styleHints()->setColorScheme(Qt::ColorScheme::Dark);
+        QPalette pal = makeSchemePalette(QStringLiteral("breeze-dark"), own);
+        pal.setColor(QPalette::Window, QColor(QStringLiteral("#3C3C3C")));
+        pal.setColor(QPalette::Base, QColor(QStringLiteral("#FFFFFF")));
+        QGuiApplication::setPalette(pal);
+        QmlScene s;
+        QVERIFY(s.load(kScene));
+        s.window()->setProperty("scheme", QStringLiteral("system"));
+        const QColor accent = s.value("accent").value<QColor>();
+        const double least = std::min({contrast(accent, s.value("surface").value<QColor>()),
+                                       contrast(accent, s.value("card").value<QColor>()),
+                                       contrast(accent, s.value("track").value<QColor>())});
+        QVERIFY2(least >= 3.2, qPrintable(accent.name() + QLatin1Char(' ') + QString::number(least)));
+        QVERIFY2(hueDistance(hue(own), hue(accent)) < 6.0, qPrintable(accent.name()));
+    }
+
+    // The built-in schemes read nothing of the palette of the system.
+    void builtInSchemesIgnoreTheSystemPalette()
+    {
+        QGuiApplication::styleHints()->setColorScheme(Qt::ColorScheme::Light);
+        QGuiApplication::setPalette(
+            makeSchemePalette(QStringLiteral("breeze-light"), QColor(QStringLiteral("#E95420"))));
+        const struct
+        {
+            const char* role;
+            const char* dark;
+            const char* light;
+        } roles[] = {
+            {"desktop", "#ff050916", "#ffdde4ef"}, {"sidebar", "#ff060c1b", "#ffeef2f8"},
+            {"surface", "#ff070f22", "#fff8fafc"}, {"card", "#ff0b1730", "#ffffffff"},
+            {"field", "#ff101a36", "#ffeaeff7"},   {"track", "#ff18244a", "#ffd3dcea"},
+            {"text", "#ffe6edff", "#ff0b1730"},    {"muted", "#ff94a3b8", "#ff4b5a75"},
+            {"ink", "#ff050916", "#ffffffff"},     {"line", "#2494a3b8", "#210b1730"},
+            {"hover", "#12e6edff", "#0f0b1730"},   {"shade", "#80000000", "#330b1730"},
+            {"accent", "#ff3b82f6", "#ff2563eb"},  {"focus", "#ff22d3ee", "#ff0e7490"},
+            {"target", "#ffc148df", "#ffac20d1"},  {"danger", "#fff43f5e", "#ffd80941"},
+            {"success", "#ff34d399", "#ff027c56"}, {"warning", "#fffbbf24", "#ffb15103"},
+        };
+        QmlScene s;
+        QVERIFY(s.load(kScene));
+        QStringList changed;
+        for (const bool dark : {true, false}) {
+            s.window()->setProperty("scheme", dark ? QStringLiteral("dark") : QStringLiteral("light"));
+            for (const auto& r : roles) {
+                const QString now = s.value(r.role).value<QColor>().name(QColor::HexArgb);
+                if (now != QLatin1String(dark ? r.dark : r.light))
+                    changed += QStringLiteral("%1 %2 %3")
+                                   .arg(QLatin1String(dark ? "dark" : "light"), QLatin1String(r.role), now);
+            }
+        }
+        QVERIFY2(changed.isEmpty(), qPrintable(changed.join(QLatin1String(", "))));
     }
 
     void paletteOverridesRouteStatusAndStateRoles()

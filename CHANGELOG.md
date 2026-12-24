@@ -165,6 +165,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
   a full track, and the highest value showed an empty one.
 - `CheckBox`, `RadioButton` and the check boxes of `FilePicker` have an edge (`Metrics.markEdge`). Before, an empty one
   had almost the color of its ground, with a contrast of 1.3 to 1 in the dark mode and 1.2 to 1 in the light mode.
+- The system scheme of `Theme` keeps the hue of the accent of the system. An accent with too little contrast becomes
+  darker or lighter, and is readable as text on the surface and the card. Before, it moved toward the brand blue.
+  The focus keeps that hue too.
+- `Theme.track` stands out from the surface and the field in the system scheme. Before, a color scheme with a dark Mid,
+  such as Breeze Dark, made key caps, chips and the unlit part of a slider almost disappear.
+  Text and muted text have 4.5 to 1 on the track, so they are stronger in a scheme with less contrast.
 - `Segmented` with a value that no option has shows nothing as on. Before, the last option kept the mark.
   Left then goes to the last option, and the mark appears at the new option and does not move there.
 - A `Switch` of Phosphor.Style with no text is as wide as its track, 44 px. Before, it was 10 px wider, so its track
