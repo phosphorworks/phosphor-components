@@ -34,6 +34,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
 - `ContextMenu`: an in-scene context menu positioned inside container bounds with automatic horizontal and vertical
   edge flipping and overflow scrolling. It supports actions, icons, shortcut keycaps, checkable items, danger items,
   separators, section headers, single-level submenus and keyboard navigation.
+- `Icons` has `cup`, the icon of a computer that stays awake.
+- `Tile.name` is the name of the item for a screen reader, when the text of the tile gives a value in place of the
+  name. The text is then the description. A `ListRow` gives its `value` as its description.
 - `ControlIcon`: the icon of a control that takes the `icon` group of Qt Quick Controls.
 - `Palette`: `highlightQuery` underlines matched query characters in item labels, and `matchRanges` underlines explicit
   character ranges. `footerHints` shows an optional key-hint bar below the list, and stays hidden when empty.

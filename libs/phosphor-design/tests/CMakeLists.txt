@@ -15,6 +15,7 @@ target_compile_definitions(test_design_load PRIVATE
 # loads the scene, presses the pointer and the keys, and fails on a QML
 # warning.
 foreach(_test
+    test_accessible_names
     test_artwork
     test_bar_chip
     test_big_slider
