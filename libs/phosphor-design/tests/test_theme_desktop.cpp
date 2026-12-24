@@ -24,7 +24,12 @@
 #include <QTemporaryDir>
 #include <QtQml/QQmlExtensionPlugin>
 
+#include <cstring>
 #include <memory>
+
+#include <sys/socket.h>
+#include <sys/un.h>
+#include <unistd.h>
 
 Q_IMPORT_QML_PLUGIN(Phosphor_DesignPlugin)
 
@@ -56,6 +61,13 @@ Window {
     readonly property color stop2: Theme.spectrum[2]
     readonly property color brandBlue: Theme.blue
     readonly property color brandCyan: Theme.cyan
+
+    // The accent when the change of desktopAnswered is told.
+    property color accentAtAnswer
+    Connections {
+        target: Theme
+        function onDesktopAnsweredChanged() { win.accentAtAnswer = Theme.accent }
+    }
 
     Binding { target: Theme; property: "followDesktop"; value: win.follow }
     Binding { target: Theme; property: "palette"; value: win.own }
@@ -352,6 +364,120 @@ private Q_SLOTS:
         QVERIFY(scene.root()->property("desktopActive").toBool());
         QCOMPARE(color(scene.root(), "accent"), QColor(0x33, 0x66, 0x99));
         QTRY_COMPARE(shell.connections, 2);
+    }
+
+    // `desktopAnswered` tells the colors of the shell of now from the last
+    // ones that an earlier connection gave.
+    void theAnswerOfTheShellTellsNewColorsFromOldOnes()
+    {
+        const auto primary = [](const char* value) {
+            return payload(QStringLiteral("light"), QJsonObject{{QStringLiteral("primary"), QLatin1String(value)}});
+        };
+        FakeShell shell;
+        QVERIFY(shell.start(m_path, primary("#ff336699")));
+        QmlScene scene;
+        QVERIFY(scene.load(kScene));
+        QObject* theme = scene.root()->property("theme").value<QObject*>();
+        QVERIFY(theme);
+        QVERIFY(!theme->property("desktopAnswered").toBool());
+        QTRY_VERIFY(theme->property("desktopAnswered").toBool());
+        QVERIFY(theme->property("desktopActive").toBool());
+        // A follow that comes back while the connection lingers has the answer.
+        scene.root()->setProperty("follow", false);
+        QVERIFY(!theme->property("desktopAnswered").toBool());
+        scene.root()->setProperty("follow", true);
+        QVERIFY(theme->property("desktopAnswered").toBool());
+
+        // The connection closes, and the shell changes its colors.
+        DesktopAppearanceSource::setLingerForTest(0);
+        const auto restoreLinger = qScopeGuard([] {
+            DesktopAppearanceSource::setLingerForTest(DesktopAppearanceSource::kLingerMs);
+        });
+        const auto end = [&] {
+            scene.root()->setProperty("follow", false);
+            QTRY_COMPARE(shell.router.connectionCount(), 0);
+        };
+        end();
+        shell.target.current = primary("#ff993366");
+        scene.root()->setProperty("follow", true);
+        QVERIFY(theme->property("desktopActive").toBool());
+        QVERIFY(!theme->property("desktopAnswered").toBool());
+        QCOMPARE(color(scene.root(), "accent"), QColor(0x33, 0x66, 0x99));
+        // The colors are new when the change of `desktopAnswered` is told.
+        QTRY_VERIFY(theme->property("desktopAnswered").toBool());
+        QCOMPARE(color(scene.root(), "accentAtAnswer"), QColor(0x99, 0x33, 0x66));
+
+        // The same colors as before are an answer too, and so is a shell that
+        // publishes nothing.
+        end();
+        scene.root()->setProperty("follow", true);
+        QVERIFY(!theme->property("desktopAnswered").toBool());
+        QTRY_VERIFY(theme->property("desktopAnswered").toBool());
+        QCOMPARE(color(scene.root(), "accent"), QColor(0x99, 0x33, 0x66));
+        end();
+        shell.target.current = {};
+        scene.root()->setProperty("follow", true);
+        QVERIFY(theme->property("desktopActive").toBool());
+        QTRY_VERIFY(theme->property("desktopAnswered").toBool());
+        QVERIFY(!theme->property("desktopActive").toBool());
+    }
+
+    // The socket file is gone while a run starts: its old colors go, and no
+    // shell answered.
+    void aShellThatIsGoneIsNoAnswer()
+    {
+        QmlScene scene;
+        QVERIFY(scene.load(kScene));
+        QObject* theme = scene.root()->property("theme").value<QObject*>();
+        QVERIFY(theme);
+        DesktopAppearanceSource::setLingerForTest(0);
+        const auto restoreLinger = qScopeGuard([] {
+            DesktopAppearanceSource::setLingerForTest(DesktopAppearanceSource::kLingerMs);
+        });
+        {
+            FakeShell shell;
+            QVERIFY(shell.start(m_path,
+                                payload(QStringLiteral("light"),
+                                        QJsonObject{{QStringLiteral("primary"), QStringLiteral("#ff336699")}})));
+            QTRY_VERIFY(theme->property("desktopAnswered").toBool());
+            scene.root()->setProperty("follow", false);
+            QTRY_COMPARE(shell.router.connectionCount(), 0);
+            scene.root()->setProperty("follow", true);
+            QVERIFY(theme->property("desktopActive").toBool());
+        }
+        // The turn that starts the run finds no socket file.
+        QTRY_VERIFY(!theme->property("desktopActive").toBool());
+        QTest::qWait(100);
+        QVERIFY(!theme->property("desktopAnswered").toBool());
+
+        // The same with a file that refuses the connection: the last colors
+        // stay until the file goes.
+        {
+            FakeShell shell;
+            QVERIFY(shell.start(m_path,
+                                payload(QStringLiteral("light"),
+                                        QJsonObject{{QStringLiteral("primary"), QStringLiteral("#ff336699")}})));
+            QTRY_VERIFY(theme->property("desktopAnswered").toBool());
+            scene.root()->setProperty("follow", false);
+            QTRY_COMPARE(shell.router.connectionCount(), 0);
+        }
+        const int stale = ::socket(AF_UNIX, SOCK_STREAM, 0);
+        QVERIFY(stale >= 0);
+        sockaddr_un address{};
+        address.sun_family = AF_UNIX;
+        const QByteArray name = QFile::encodeName(m_path);
+        QVERIFY(size_t(name.size()) < sizeof(address.sun_path));
+        memcpy(address.sun_path, name.constData(), size_t(name.size()));
+        const int bound = ::bind(stale, reinterpret_cast<sockaddr*>(&address), sizeof(address));
+        ::close(stale); // bound, never listening
+        QCOMPARE(bound, 0);
+        scene.root()->setProperty("follow", true);
+        QTest::qWait(100);
+        QVERIFY(theme->property("desktopActive").toBool());
+        QVERIFY(!theme->property("desktopAnswered").toBool());
+        QVERIFY(QFile::remove(m_path));
+        QTRY_VERIFY(!theme->property("desktopActive").toBool());
+        QVERIFY(!theme->property("desktopAnswered").toBool());
     }
 
     // The roles of the theme change once when the desktop comes and once

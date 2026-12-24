@@ -45,6 +45,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
   character ranges. `footerHints` shows an optional key-hint bar below the list, and stays hidden when empty.
 - `Theme.followDesktop` makes the theme take the roles, the mode and the focus choice that a desktop shell publishes.
   `Theme.desktopActive` is true while the colors come from the shell. A `Theme.palette` of the app comes first.
+- `Theme.desktopAnswered` is true when the shell answered on the open connection of the process. Before that, the
+  colors can be the last ones of an earlier connection. An app that must not start in old colors waits for it,
+  with a limit.
 - `DesktopAppearance`, the reader of that appearance, a C++ type that QML registers. A process has one connection to
   the shell for all its QML engines, in a thread of its own. The first connection starts when the theme first
   follows. The connection stays 2 s after the last reader goes, so a reader that comes back has the colors at once.
