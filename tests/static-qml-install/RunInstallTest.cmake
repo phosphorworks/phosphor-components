@@ -47,6 +47,18 @@ if(DEFINED ENV{CMAKE_PREFIX_PATH} AND NOT "$ENV{CMAKE_PREFIX_PATH}" STREQUAL "")
     endif()
 endif()
 set(ENV{CMAKE_PREFIX_PATH} "${dependency_prefix_path}")
+
+# Configure alone: the fault that this finds is a target that a directory
+# cannot see.
+run_step("configure a project with phosphor-design as a subproject" ${CMAKE_COMMAND}
+    -S "${PHOSPHOR_SUBPROJECT_DIR}" -B "${PHOSPHOR_WORK_DIR}/subproject-build"
+    -G "${PHOSPHOR_GENERATOR}"
+    "-DCMAKE_MAKE_PROGRAM=${PHOSPHOR_MAKE_PROGRAM}"
+    "-DCMAKE_CXX_COMPILER=${PHOSPHOR_CXX_COMPILER}"
+    "-DCMAKE_BUILD_TYPE=${PHOSPHOR_BUILD_TYPE}"
+    "-DCMAKE_PREFIX_PATH=${prefix}"
+    -DCMAKE_FIND_USE_PACKAGE_REGISTRY=OFF)
+
 run_step("configure the consumer" ${CMAKE_COMMAND}
     -S "${PHOSPHOR_CONSUMER_DIR}" -B "${consumer_build}"
     -G "${PHOSPHOR_GENERATOR}"

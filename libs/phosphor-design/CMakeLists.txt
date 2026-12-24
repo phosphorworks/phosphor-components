@@ -1,7 +1,8 @@
 # SPDX-FileCopyrightText: 2026 Phosphor Works Team
 # SPDX-License-Identifier: LGPL-2.1-or-later
 
-cmake_minimum_required(VERSION 3.16)
+# 3.24 for find_package(... GLOBAL).
+cmake_minimum_required(VERSION 3.24)
 
 # Library version. Bumped on each release.
 set(PHOSPHORDESIGN_VERSION "0.1.0")
@@ -143,10 +144,11 @@ set(_phosphor_design_qml
 # the desktop shell over phosphor-ipc. A phosphor-libs subproject makes the
 # target. With an installed phosphor-libs, or a library configured on its own,
 # the package is found here. The static module passes the link on, so each
-# directory that links the module must see the target: it is global.
+# directory that links the module must see the target: it is global. GLOBAL makes
+# each target of the package global. With only some of them global,
+# find_package(PhosphorIpc) fails in every other directory of the build.
 if(NOT TARGET PhosphorIpc::PhosphorIpc)
-    find_package(PhosphorIpc CONFIG REQUIRED)
-    set_target_properties(PhosphorIpc::PhosphorIpc PROPERTIES IMPORTED_GLOBAL TRUE)
+    find_package(PhosphorIpc CONFIG REQUIRED GLOBAL)
 endif()
 phosphor_components_add_qml_module(Design
     URI Phosphor.Design
