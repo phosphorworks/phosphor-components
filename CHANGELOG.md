@@ -22,6 +22,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
 - `Metrics.weightStrongMono` is the strong weight for text in `Metrics.fontMono`.
 - `<PhosphorDesign/Fonts.h>` gives the same fonts and weights to C++ code: `registerFonts()`, `uiFontFamily()`,
   `monoFontFamily()` and `strongFontWeight()`.
+- `interfaceFontFamilies()` in the same header gives the families that a list of interface fonts offers. It leaves out
+  each font without the letters of the interface language, such as cursor and icon fonts, and symbolic fonts.
 - `libs/phosphor-design/tests/TextWeightTest.cmake` adds a test that fails when a text in a QML file sets no weight
   or no font family.
 - `Metrics.unitGap()` gives the gap between a number and its unit in a locale: "40 px", "58%", and "58 %" in German.

@@ -8,7 +8,11 @@
 #include <QFontInfo>
 #include <QGuiApplication>
 #include <QLoggingCategory>
+#include <QRawFont>
+#include <QSet>
 #include <QStringList>
+
+#include <algorithm>
 
 namespace PhosphorDesign {
 namespace {
@@ -40,6 +44,50 @@ int lightestStrongFace(const QString& family)
         }
     }
     return found;
+}
+
+// The letters that text in @p language needs. Qt has no list of them, so they
+// come from the names of the months, the days and the language itself. A
+// language with Latin letters needs A to Z too, for the letters that these
+// names do not use.
+QSet<char32_t> lettersOf(const QLocale& language)
+{
+    QString text = language.nativeLanguageName();
+    for (int month = 1; month <= 12; ++month) {
+        text += language.standaloneMonthName(month) + language.monthName(month);
+    }
+    for (int day = 1; day <= 7; ++day) {
+        text += language.standaloneDayName(day) + language.dayName(day);
+    }
+    const QLocale::Script script = language.script();
+    if (script == QLocale::LatinScript) {
+        text += QStringLiteral("abcdefghijklmnopqrstuvwxyz");
+    }
+    // Only these scripts have capitals in normal text. Unicode has capitals for
+    // Georgian too, which most Georgian fonts do not have.
+    if (script == QLocale::LatinScript || script == QLocale::CyrillicScript || script == QLocale::GreekScript) {
+        text += language.toUpper(text);
+    }
+    QSet<char32_t> letters;
+    const QList<uint> characters = text.toUcs4();
+    for (const uint character : characters) {
+        // Not a modifier letter: some languages write one as an apostrophe, such as
+        // U+02BC in Ukrainian, and most fonts do not have it.
+        if (QChar::isLetter(character) && QChar::category(character) != QChar::Letter_Modifier) {
+            letters.insert(character);
+        }
+    }
+    return letters;
+}
+
+// Whether the file of @p font says that it has symbols on the places of the
+// letters: the class 12 of the field sFamilyClass in its OS/2 table.
+bool isSymbolic(const QRawFont& font)
+{
+    constexpr qsizetype kClassOffset = 30;
+    constexpr char kSymbolicClass = 12;
+    const QByteArray table = font.fontTable("OS/2");
+    return table.size() > kClassOffset && table.at(kClassOffset) == kSymbolicClass;
 }
 
 } // namespace
@@ -89,6 +137,23 @@ int strongFontWeight(const QString& family)
     // has no faces of its own.
     const int weight = lightestStrongFace(QFontInfo(QFont(family)).family());
     return weight != 0 ? weight : QFont::Bold;
+}
+
+QStringList interfaceFontFamilies(const QLocale& language)
+{
+    registerFonts();
+    const QSet<char32_t> letters = lettersOf(language);
+    QStringList families = QFontDatabase::families();
+    families.removeIf([&letters](const QString& family) {
+        if (QFontDatabase::isPrivateFamily(family)) {
+            return true;
+        }
+        const QRawFont font = QRawFont::fromFont(QFont(family));
+        return isSymbolic(font) || !std::ranges::all_of(letters, [&font](char32_t letter) {
+                   return font.supportsCharacter(letter);
+               });
+    });
+    return families;
 }
 
 } // namespace PhosphorDesign
