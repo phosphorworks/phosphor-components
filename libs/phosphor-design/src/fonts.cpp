@@ -50,8 +50,11 @@ int lightestStrongFace(const QString& family)
 // come from the names of the months, the days and the language itself. A
 // language with Latin letters needs A to Z too, for the letters that these
 // names do not use.
-QSet<char32_t> lettersOf(const QLocale& language)
+QSet<char32_t> lettersOf(const QLocale& locale)
 {
+    // The system locale takes these names from LC_TIME, which can be another
+    // language than the one of the interface.
+    const QLocale language(locale.language(), locale.script(), locale.territory());
     QString text = language.nativeLanguageName();
     for (int month = 1; month <= 12; ++month) {
         text += language.standaloneMonthName(month) + language.monthName(month);
@@ -88,6 +91,18 @@ bool isSymbolic(const QRawFont& font)
     constexpr char kSymbolicClass = 12;
     const QByteArray table = font.fontTable("OS/2");
     return table.size() > kClassOffset && table.at(kClassOffset) == kSymbolicClass;
+}
+
+// Whether text with @p letters can use the installed @p family.
+bool drawsLetters(const QString& family, const QSet<char32_t>& letters)
+{
+    if (QFontDatabase::isPrivateFamily(family)) {
+        return false;
+    }
+    const QRawFont font = QRawFont::fromFont(QFont(family));
+    return !isSymbolic(font) && std::ranges::all_of(letters, [&font](char32_t letter) {
+        return font.supportsCharacter(letter);
+    });
 }
 
 } // namespace
@@ -139,19 +154,46 @@ int strongFontWeight(const QString& family)
     return weight != 0 ? weight : QFont::Bold;
 }
 
+bool isInterfaceFont(const QString& family, const QLocale& language)
+{
+    registerFonts();
+    // The names of interfaceFontFamilies(). hasFamily() would also accept an
+    // empty name or an alias that is in no list, for which fontconfig gives
+    // another family. The list has "Name [Foundry]" for a family with faces of
+    // two foundries.
+    const QStringList families = QFontDatabase::families();
+    const bool installed = !family.isEmpty() && std::ranges::any_of(families, [&family](const QString& entry) {
+        return entry.startsWith(family, Qt::CaseInsensitive)
+            && (entry.size() == family.size()
+                || (entry.endsWith(QLatin1Char(']'))
+                    && entry.indexOf(QLatin1String(" ["), family.size()) == family.size()));
+    });
+    if (!installed) {
+        return false;
+    }
+    const QSet<char32_t> letters = lettersOf(language);
+    if (drawsLetters(family, letters)) {
+        return true;
+    }
+    // A letter that the bundled font does not have either is no reason to
+    // prefer that font: both take it from another font.
+    const QRawFont bundled = QRawFont::fromFont(QFont(QStringLiteral("Manrope")));
+    QSet<char32_t> needed = lettersOf(QLocale(QLocale::English));
+    for (const char32_t letter : letters) {
+        if (bundled.supportsCharacter(letter)) {
+            needed.insert(letter);
+        }
+    }
+    return drawsLetters(family, needed);
+}
+
 QStringList interfaceFontFamilies(const QLocale& language)
 {
     registerFonts();
     const QSet<char32_t> letters = lettersOf(language);
     QStringList families = QFontDatabase::families();
     families.removeIf([&letters](const QString& family) {
-        if (QFontDatabase::isPrivateFamily(family)) {
-            return true;
-        }
-        const QRawFont font = QRawFont::fromFont(QFont(family));
-        return isSymbolic(font) || !std::ranges::all_of(letters, [&font](char32_t letter) {
-                   return font.supportsCharacter(letter);
-               });
+        return !drawsLetters(family, letters);
     });
     return families;
 }

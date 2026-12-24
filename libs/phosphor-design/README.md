@@ -114,6 +114,7 @@ follows it, so each app of the suite has the colors of the shell with no code of
 | `followDesktop` | Follow the appearance of the desktop shell. The default is `true`. An app with colors of its own sets it to `false` |
 | `desktopActive` | Read-only. True while the colors come from the desktop shell |
 | `desktopAnswered` | Read-only. True when the shell answered on the open connection of the process, also when it publishes no appearance. While it is false, the colors can be the last ones of an earlier connection |
+| `desktopFont`, `desktopTextScale`, `desktopDensity`, `desktopCornerRadius`, `desktopAnimations` | Read-only. The rest of the look of the shell. An app gives the values that it follows to `Metrics` and `Motion` |
 
 The order is:
 
@@ -146,7 +147,8 @@ does not follow itself.
   at its connection limit, and for the file that a killed shell left.
 
 ```json
-{"version": 1, "mode": "dark", "roles": {"primary": "#ff8ab4f8", "background": "#ff101418"}, "focusStop": -1}
+{"version": 1, "mode": "dark", "roles": {"primary": "#ff8ab4f8", "background": "#ff101418"}, "focusStop": -1,
+ "uiFont": "Manrope", "textScale": 100, "cornerRadius": 18, "density": "comfortable", "animations": true}
 ```
 
 - `mode` is `dark` or `light`.
@@ -156,6 +158,14 @@ does not follow itself.
   1 MiB ends the connection. The last colors then stay, and the reader tries again at the pace of a socket that
   gives no connection.
 - `focusStop` is 0 to 3 for a stop of the spectrum, and -1 to follow the theme.
+- `uiFont` is the family that the shell shows, also when its user selected none.
+- `textScale` is the size of text in percent, a whole number from 50 to 300.
+- `cornerRadius` is the radius of the bar in logical pixels, a whole number from 0 to 64, as `Metrics.corners`.
+- `density` is `comfortable` or `compact`.
+- `animations` is `false` when the user turned the animations of the shell off.
+- The last five fields are optional. A field that is missing or not valid counts as not told.
+- For a field that is not told, `Theme` gives an empty string, 0 for the text scale, -1 for the radius and `true` for
+  the animations. It gives the same values while the app does not follow the shell, or has a `Theme.palette`.
 - An empty object means that the shell publishes nothing (it shuts down), and the app uses its own colors.
 - The reader ignores a field or a role that it does not know. It uses its own colors when `version` is not 1.
 - When the connection ends with no empty object (the shell crashed), the last colors stay. The reader connects
