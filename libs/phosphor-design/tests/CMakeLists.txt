@@ -60,6 +60,14 @@ if(TARGET PhosphorDesignQmlSharedplugin)
     phosphorcomponents_add_test(test_fonts_plugin Qt6::QuickTest)
     add_dependencies(test_fonts_plugin PhosphorDesignQmlSharedplugin)
     target_compile_definitions(test_fonts_plugin PRIVATE PHOSPHOR_DESIGN_IMPORT_DIR="${CMAKE_BINARY_DIR}/qml_install")
+    # A plugin that links the shared library, as the plugin of a program does.
+    add_library(phosphor_design_test_fonts_plugin MODULE FontsTestPlugin.cpp)
+    target_link_libraries(phosphor_design_test_fonts_plugin PRIVATE PhosphorDesignQmlShared Qt6::Gui)
+    phosphorcomponents_add_test(test_fonts_shared Qt6::QuickTest)
+    add_dependencies(test_fonts_shared phosphor_design_test_fonts_plugin PhosphorDesignQmlSharedplugin)
+    target_compile_definitions(test_fonts_shared PRIVATE
+        PHOSPHOR_DESIGN_TEST_PLUGIN="$<TARGET_FILE:phosphor_design_test_fonts_plugin>"
+        PHOSPHOR_DESIGN_IMPORT_DIR="${CMAKE_BINARY_DIR}/qml_install")
 endif()
 phosphorcomponents_add_test(test_fonts_source Qt6::QuickTest)
 phosphor_design_add_fonts(test_fonts_source SOURCES)

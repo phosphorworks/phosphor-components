@@ -7,6 +7,16 @@
 #include <QStringList>
 #include <QtGlobal>
 
+// The build of the shared library defines the first name, and each target that
+// links it gets the second one. The static library needs neither.
+#if defined(PHOSPHORDESIGN_BUILD_SHARED)
+#define PHOSPHORDESIGN_EXPORT Q_DECL_EXPORT
+#elif defined(PHOSPHORDESIGN_USE_SHARED)
+#define PHOSPHORDESIGN_EXPORT Q_DECL_IMPORT
+#else
+#define PHOSPHORDESIGN_EXPORT
+#endif
+
 // The fonts of the design, for C++ code that draws text. QML code reads
 // `Metrics` of Phosphor.Design, which uses these functions.
 //
@@ -25,17 +35,17 @@ namespace PhosphorDesign {
 /// bundled files add the weights 500 and 600 where that copy has none.
 ///
 /// False when Qt did not accept a file.
-Q_DECL_EXPORT bool registerFonts();
+PHOSPHORDESIGN_EXPORT bool registerFonts();
 
 /// The font for UI text: @p selected, the family that the user chose, when it is
 /// available. For an empty or a missing family it is the bundled Manrope, or
 /// the font of the application when that one is not available.
-[[nodiscard]] Q_DECL_EXPORT QString uiFontFamily(const QString& selected = {});
+[[nodiscard]] PHOSPHORDESIGN_EXPORT QString uiFontFamily(const QString& selected = {});
 
 /// The font for values, keys and code: @p selected when it is available, else
 /// the bundled JetBrains Mono, or the fixed-width font of the system when that
 /// one is not available.
-[[nodiscard]] Q_DECL_EXPORT QString monoFontFamily(const QString& selected = {});
+[[nodiscard]] PHOSPHORDESIGN_EXPORT QString monoFontFamily(const QString& selected = {});
 
 /// The weight for strong text in @p family: 600 when the family has it, else
 /// its next heavier weight. For a family with nothing heavier than 500 it is
@@ -44,7 +54,7 @@ Q_DECL_EXPORT bool registerFonts();
 ///
 /// The faces of the family decide, so the value can change when a font is
 /// added (QGuiApplication::fontDatabaseChanged).
-[[nodiscard]] Q_DECL_EXPORT int strongFontWeight(const QString& family);
+[[nodiscard]] PHOSPHORDESIGN_EXPORT int strongFontWeight(const QString& family);
 
 /// The families that a list of interface fonts offers, in the order of the font
 /// database. @p language is the language that the interface shows.
@@ -59,6 +69,6 @@ Q_DECL_EXPORT bool registerFonts();
 ///
 /// It opens each font of the system, which takes about 0.4 s for 700 families
 /// at the first call. Call it when a list is about to show, and not at start.
-[[nodiscard]] Q_DECL_EXPORT QStringList interfaceFontFamilies(const QLocale& language);
+[[nodiscard]] PHOSPHORDESIGN_EXPORT QStringList interfaceFontFamilies(const QLocale& language);
 
 } // namespace PhosphorDesign
