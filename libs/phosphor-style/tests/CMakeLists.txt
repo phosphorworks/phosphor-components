@@ -16,7 +16,7 @@ target_compile_definitions(test_style_load PRIVATE
 # is the one of the Phosphor.Design tests.
 foreach(_test test_menu_item test_text_field test_style_plain_text test_progress_bar test_slider_group
     test_unit_gap test_control_icon test_switch test_slider_grip test_mark_edge
-    test_control_states)
+    test_control_states test_accessible_steps)
     phosphorcomponents_add_test(${_test}
         PhosphorStyleQml PhosphorStyleQmlplugin PhosphorDesignQmlplugin Qt6::QuickTest)
     target_include_directories(${_test} PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/../../phosphor-design/tests)

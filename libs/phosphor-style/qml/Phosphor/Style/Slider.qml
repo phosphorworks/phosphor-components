@@ -23,6 +23,28 @@ T.Slider {
     property var format: null
     property bool valueVisible: true
 
+    // Qt calls these two for the actions of a screen reader. Its own step changes the value and sends no
+    // `moved`. A handler of `Accessible.increaseAction` or `Accessible.decreaseAction` replaces them.
+    function accessibleIncreaseAction(): void {
+        _step(true);
+    }
+
+    function accessibleDecreaseAction(): void {
+        _step(false);
+    }
+
+    function _step(up: bool): void {
+        const old = value;
+        if (!enabled)
+            return;
+        if (up)
+            increase();
+        else
+            decrease();
+        if (value !== old)
+            moved();
+    }
+
     function _text(number) {
         if (format)
             return format(number);
