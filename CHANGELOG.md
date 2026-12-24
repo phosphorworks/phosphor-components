@@ -144,6 +144,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
 
 ### Fixed
 
+- A `Switch` of Phosphor.Style with no text is as wide as its track, 44 px. Before, it was 10 px wider, so its track
+  ended 5 px before the edge of its row.
 - The list of a `ComboBox` of Phosphor.Style has the text size of the box, so an app can scale both.
 - `icon.name` of `PushButton` and of the `ItemDelegate`, `MenuItem`, `TabButton` and `ToolButton` of `Phosphor.Style`
   shows a symbol of `Icons`. Before, such a name showed nothing and left a gap. A name that is not in the set still
