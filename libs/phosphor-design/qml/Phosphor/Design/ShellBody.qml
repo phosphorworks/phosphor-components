@@ -26,7 +26,7 @@ import QtQuick.Shapes
 // opens away from that edge, and the side of its content that is next to the bar shows first. At
 // the left and at the right edge, the bar is vertical: put its controls in a column.
 //
-// The edge has the spectrum. No other item in the shell has it. The edge becomes bright when the
+// The edge has the spectrum. As decoration, only the visualizer also has it. The edge becomes bright when the
 // shell body changes shape, and the glow fades in `Motion.glowFade`.
 Item {
     id: root

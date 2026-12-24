@@ -213,7 +213,7 @@ QtObject {
 
     // ── The brand colors ────────────────────────────────────────────────────
     // A component does not read these: it reads a role. They are the values of the built-in
-    // theme, and the content of a page that shows the brand.
+    // theme, and the content of a page that shows the brand. The logo of the suite reads `logo`.
     readonly property color cyan: _now.cyan
     readonly property color blue: _now.blue
     readonly property color purple: _now.purple
@@ -221,8 +221,9 @@ QtObject {
     readonly property color green: _now.green
     readonly property color amber: _now.amber
 
-    // The spectrum does not show a state. Use it only on the edge of the shell body, in the
-    // visualizer and in the logos. With no palette it is the brand, the same in the two schemes.
+    // The spectrum does not show a state. Use it only on the edge of the shell body and in the
+    // visualizer. It also gives the swatches of a color picker. With no palette it is the brand, the
+    // same in the two schemes.
     // A palette gives primary, secondary, tertiary and the key color (source_color), each with 3
     // to 1 on the surface. brand_stop_0 to brand_stop_3 in the palette replace a stop as it is.
     readonly property list<color> _brandStops: ["#22D3EE", "#3B82F6", "#A855F7", "#F43F5E"]
@@ -234,6 +235,25 @@ QtObject {
             stops.push(own !== undefined ? own : from ? _ensureContrast(from[i], [surface], 3.0, text) : _brandStops[i]);
         }
         return stops;
+    }
+
+    // The logo of the suite. It is the cyan of the brand. With the colors of a wallpaper or of
+    // another palette, it is the first stop of the spectrum. The palette can give that stop as it is,
+    // with too little contrast. The logo then moves toward the text until it has 3 to 1 on the
+    // surface, the sidebar and the glass. The glass counts over the worst part of the backdrop. A
+    // shell also publishes the brand as a palette, with the brand stop in the two modes. The logo is
+    // then the cyan too.
+    readonly property color logo: {
+        const stop = spectrum[0];
+        if (Qt.colorEqual(stop, _brandStops[0]))
+            return cyan;
+        const grounds = [surface, sidebar];
+        if (material === "glass" && backdropLuminance >= 0) {
+            const low = backdropLuminanceLow >= 0 ? backdropLuminanceLow : backdropLuminance;
+            const worst = _gamma(_luminance(text) > _luminance(surface) ? Math.max(backdropLuminanceHigh, backdropLuminance) : Math.min(low, backdropLuminance));
+            grounds.push(_over(shellSurface, Qt.rgba(worst, worst, worst, 1)));
+        }
+        return _ensureContrast(stop, grounds, 3.0, text);
     }
 
     // ── Grounds, from the back forward ──────────────────────────────────────
