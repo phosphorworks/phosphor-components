@@ -94,7 +94,7 @@ T.AbstractButton {
 
     background: Rectangle {
         radius: Math.min(height / 2, Metrics.radiusControl + root.size * 0.2)
-        color: (root.focused && root.pillVisible) || root.active ? Theme.selected : root.hovered ? Theme.hover : "transparent"
+        color: (root.focused && root.pillVisible) || root.active ? Theme.selected : root.enabled && root.hovered ? Theme.hover : "transparent"
 
         Behavior on color {
             Tint {}

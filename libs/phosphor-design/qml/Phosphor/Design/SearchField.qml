@@ -11,6 +11,7 @@ T.TextField {
 
     implicitWidth: 240
     implicitHeight: Metrics.fieldHeight
+    opacity: Theme.disabledOpacity(control)
     leftPadding: Metrics.space12 + Metrics.iconSmall + Metrics.iconGap
     rightPadding: clearButton.visible ? clearButton.width + Metrics.space6 : Metrics.space12
     topPadding: 0
@@ -68,9 +69,12 @@ T.TextField {
 
     background: Rectangle {
         radius: Metrics.radiusControl + 2
-        opacity: control.enabled ? 1 : Theme.disabled
-        color: Theme.field
+        color: control.enabled && control.hovered ? Theme.track : Theme.field
         border.width: control.activeFocus ? 1.5 : 0
         border.color: Theme.focus
+
+        Behavior on color {
+            Tint {}
+        }
     }
 }

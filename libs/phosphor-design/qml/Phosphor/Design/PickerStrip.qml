@@ -62,7 +62,7 @@ Row {
                     radius: Metrics.radiusInner + Metrics.space4
                     color: "transparent"
                     border.width: Metrics.focusWidth
-                    border.color: cell.selected ? Theme.accent : cell.hovered ? Theme.line : "transparent"
+                    border.color: cell.selected ? Theme.accent : cell.enabled && cell.hovered ? Theme.line : "transparent"
 
                     Loader {
                         id: picture

@@ -126,7 +126,7 @@ Item {
                         anchors.margins: Metrics.space2
                         // Today is on, so it is rounder than a day that is only selected.
                         radius: day.isToday ? height / 2 : Metrics.radiusControl
-                        color: day.isToday ? Theme.accent : day.isSelected ? Theme.selected : day.hovered ? Theme.hover : "transparent"
+                        color: day.isToday ? Theme.accent : day.isSelected ? Theme.selected : day.enabled && day.hovered ? Theme.hover : "transparent"
                         scale: day.down ? Metrics.pressScaleSmall : 1
 
                         Behavior on color {

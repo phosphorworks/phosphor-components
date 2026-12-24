@@ -86,10 +86,13 @@ Column {
     Column {
         id: body
 
+        // See Theme.disabledOpacity().
+        readonly property bool dimsContent: !root.active
+
         width: parent.width
         spacing: Metrics.gapLoose
         enabled: root.active
-        opacity: root.active ? 1 : Theme.disabled
+        opacity: root.active ? 1 : Theme.disabledOpacity(body)
 
         Behavior on opacity {
             Fade {}

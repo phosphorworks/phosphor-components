@@ -249,6 +249,43 @@ private Q_SLOTS:
         QVERIFY(s.value("selectedFiles").toStringList().isEmpty());
     }
 
+    // A MouseArea in a disabled part has the pointer also. The entry does not show it.
+    void unselectableFilesDoNotShowThePointer_data()
+    {
+        QTest::addColumn<QString>("mode");
+        QTest::addColumn<QString>("name");
+        QTest::newRow("list") << QStringLiteral("list") << QStringLiteral("entryRow_");
+        QTest::newRow("grid") << QStringLiteral("grid") << QStringLiteral("entryTile_");
+    }
+
+    void unselectableFilesDoNotShowThePointer()
+    {
+        QFETCH(QString, mode);
+        QFETCH(QString, name);
+        QmlScene s;
+        QVERIFY(s.load(makeScene("mode: \"open\"; viewMode: \"" + mode.toUtf8() + "\"")));
+        s.settle();
+        // The colors change in an animation.
+        const auto picture = [&s](QQuickItem* entry) {
+            QTest::qWait(400);
+            return s.window()->grabWindow().copy(
+                entry->mapRectToScene(QRectF(0, 0, entry->width(), entry->height())).toRect());
+        };
+        QQuickItem* file = s.item(name + QStringLiteral("1"));
+        QQuickItem* locked = s.item(name + QStringLiteral("3"));
+        QVERIFY(file && locked);
+        QVERIFY(file->isEnabled() && !locked->isEnabled());
+        QTest::mouseMove(s.window(), QPoint(2, 2));
+        const QImage fileAtRest = picture(file);
+        const QImage lockedAtRest = picture(locked);
+
+        QTest::mouseMove(s.window(), s.center(file));
+        QVERIFY(picture(file) != fileAtRest);
+        QTest::mouseMove(s.window(), s.center(locked));
+        QTRY_VERIFY(locked->property("hovered").toBool());
+        QCOMPARE(picture(locked), lockedAtRest);
+    }
+
     void saveModeAndReplaceButton()
     {
         QmlScene s;

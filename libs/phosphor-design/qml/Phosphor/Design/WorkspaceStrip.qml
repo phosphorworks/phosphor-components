@@ -105,7 +105,7 @@ Item {
                         radius: 3
                         color: dot.isCurrent ? Theme.ink : dot.isUrgent ? Theme.danger : Theme.text
                         opacity: dot.isCurrent || dot.isUrgent || root.occupied.includes(dot.number) ? 1 : 0.3
-                        scale: dot.down ? Metrics.pressScaleSmall : dot.hovered && !dot.isCurrent ? 1.3 : 1
+                        scale: dot.down ? Metrics.pressScaleSmall : (dot.enabled && dot.hovered) && !dot.isCurrent ? 1.3 : 1
 
                         Behavior on width {
                             FlowSpring {}

@@ -97,7 +97,7 @@ Rectangle {
 
             background: Rectangle {
                 radius: Metrics.radiusControl - 2
-                color: act.hovered ? Theme.hover : "transparent"
+                color: act.enabled && act.hovered ? Theme.hover : "transparent"
 
                 FocusRing {
                     target: act

@@ -12,6 +12,7 @@ T.TabBar {
 
     implicitWidth: Math.max(implicitBackgroundWidth + leftInset + rightInset, contentWidth + leftPadding + rightPadding)
     implicitHeight: Math.max(implicitBackgroundHeight + topInset + bottomInset, contentHeight + topPadding + bottomPadding)
+    opacity: Theme.disabledOpacity(control)
     spacing: Metrics.space2
 
     contentItem: ListView {

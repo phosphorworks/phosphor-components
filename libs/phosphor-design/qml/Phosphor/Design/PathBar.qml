@@ -176,7 +176,7 @@ Item {
         implicitWidth: Metrics.targetMin
         iconName: open ? "chevronDown" : "chevronRight"
         text: qsTr("Folders in %1").arg(root._name(owner))
-        color: open ? Theme.accent : hovered || down ? Theme.text : Theme.muted
+        color: open ? Theme.accent : (enabled && hovered) || down ? Theme.text : Theme.muted
         onClicked: root._openFolders(owner)
 
         ListPopup {
@@ -237,7 +237,7 @@ Item {
 
         background: Rectangle {
             radius: Metrics.radiusInner
-            color: step.lit ? Theme.selected : step.hovered ? Theme.hover : "transparent"
+            color: step.lit ? Theme.selected : step.enabled && step.hovered ? Theme.hover : "transparent"
             border.width: step.lit ? Metrics.lineWidth : 0
             // A drop target has the color of a second selection, because the focus color shows only
             // focus.
@@ -343,7 +343,7 @@ Item {
                             anchors.verticalCenter: parent.verticalCenter
                             iconName: "more"
                             text: qsTr("Hidden folders")
-                            color: root.foldOpen ? Theme.accent : hovered || down ? Theme.text : Theme.muted
+                            color: root.foldOpen ? Theme.accent : (enabled && hovered) || down ? Theme.text : Theme.muted
                             onClicked: root.foldOpen = !root.foldOpen
 
                             // The parts that the bar does not show, from the place down.

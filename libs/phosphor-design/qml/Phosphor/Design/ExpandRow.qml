@@ -64,7 +64,7 @@ Item {
                 anchors.verticalCenter: parent.verticalCenter
                 name: "chevronRight"
                 size: Metrics.iconSmall
-                color: header.hovered ? Theme.text : Theme.muted
+                color: header.enabled && header.hovered ? Theme.text : Theme.muted
                 rotation: root.expanded ? 90 : 0
 
                 Behavior on rotation {

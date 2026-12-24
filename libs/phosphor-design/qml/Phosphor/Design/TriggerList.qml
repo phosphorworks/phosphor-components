@@ -100,7 +100,7 @@ Item {
 
                     background: Rectangle {
                         radius: Metrics.radiusControl - 1
-                        color: chip.hovered ? Theme.track : Theme.field
+                        color: chip.enabled && chip.hovered ? Theme.track : Theme.field
                         border.width: entry.busy ? Metrics.focusWidth : 0
                         border.color: Theme.accent
 

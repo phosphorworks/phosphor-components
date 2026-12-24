@@ -108,7 +108,7 @@ Rectangle {
                 text: ".*"
                 horizontalAlignment: Text.AlignHCenter
                 verticalAlignment: Text.AlignVCenter
-                color: root.regex ? Theme.accent : pattern.hovered ? Theme.text : Theme.muted
+                color: root.regex ? Theme.accent : pattern.enabled && pattern.hovered ? Theme.text : Theme.muted
                 font.family: Metrics.fontMono
                 font.pixelSize: Metrics.textBody
                 font.weight: Metrics.weightStrongMono
@@ -116,7 +116,7 @@ Rectangle {
 
             background: Rectangle {
                 radius: Metrics.radiusInner
-                color: root.regex ? Theme.selected : pattern.hovered ? Theme.hover : "transparent"
+                color: root.regex ? Theme.selected : pattern.enabled && pattern.hovered ? Theme.hover : "transparent"
 
                 FocusRing {
                     target: pattern
@@ -127,7 +127,6 @@ Rectangle {
         IconButton {
             anchors.verticalCenter: parent.verticalCenter
             enabled: root.count > 0
-            opacity: enabled ? 1 : Theme.disabled
             iconName: "chevronLeft"
             text: qsTr("Match before")
             onClicked: root.previous()
@@ -136,7 +135,6 @@ Rectangle {
         IconButton {
             anchors.verticalCenter: parent.verticalCenter
             enabled: root.count > 0
-            opacity: enabled ? 1 : Theme.disabled
             iconName: "chevronRight"
             text: qsTr("Match after")
             onClicked: root.next()

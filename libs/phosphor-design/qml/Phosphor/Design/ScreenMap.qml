@@ -76,7 +76,7 @@ Item {
 
             background: Rectangle {
                 radius: Metrics.radiusControl
-                color: screen.on ? Theme.tint(Theme.accent, 0.16) : screen.hovered ? Theme.track : Theme.field
+                color: screen.on ? Theme.tint(Theme.accent, 0.16) : screen.enabled && screen.hovered ? Theme.track : Theme.field
                 border.width: screen.on ? Metrics.focusWidth : Metrics.lineWidth
                 border.color: screen.on ? Theme.accent : Theme.line
 

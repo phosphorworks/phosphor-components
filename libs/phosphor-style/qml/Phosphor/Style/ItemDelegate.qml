@@ -11,6 +11,7 @@ T.ItemDelegate {
 
     implicitWidth: Math.max(implicitBackgroundWidth + leftInset + rightInset, implicitContentWidth + leftPadding + rightPadding)
     implicitHeight: Math.max(implicitBackgroundHeight + topInset + bottomInset, implicitContentHeight + topPadding + bottomPadding, implicitIndicatorHeight + topPadding + bottomPadding)
+    opacity: Theme.disabledOpacity(control)
     padding: 0
     horizontalPadding: Metrics.space10
     spacing: 11
@@ -65,7 +66,7 @@ T.ItemDelegate {
                 text: control.text
                 textFormat: Text.PlainText
                 font: control.font
-                color: control.highlighted || control.hovered ? Theme.text : Theme.muted
+                color: control.highlighted || (control.enabled && control.hovered) ? Theme.text : Theme.muted
                 elide: Text.ElideRight
             }
         }
@@ -75,7 +76,7 @@ T.ItemDelegate {
         implicitWidth: 100
         implicitHeight: 36
         radius: Metrics.radiusControl
-        color: control.highlighted ? Theme.selected : control.hovered ? Theme.hover : "transparent"
+        color: control.highlighted ? Theme.selected : control.enabled && control.hovered ? Theme.hover : "transparent"
 
         Behavior on color {
             Tint {}

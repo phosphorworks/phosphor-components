@@ -77,6 +77,7 @@ T.Slider {
 
     implicitWidth: Math.max(implicitBackgroundWidth + leftInset + rightInset, implicitHandleWidth + leftPadding + rightPadding)
     implicitHeight: Math.max(implicitBackgroundHeight + topInset + bottomInset, implicitHandleHeight + topPadding + bottomPadding)
+    opacity: Theme.disabledOpacity(control)
     rightInset: mirrored ? 0 : _readout
     rightPadding: mirrored ? 0 : _readout
     leftInset: mirrored ? _readout : 0
@@ -108,7 +109,6 @@ T.Slider {
         anchors.verticalCenter: parent.verticalCenter
         visible: control.valueVisible && control.horizontal
         spacing: control._unitGap
-        opacity: control.enabled ? 1 : Theme.disabled
 
         Text {
             width: Math.max(low.implicitWidth, high.implicitWidth)
@@ -133,7 +133,6 @@ T.Slider {
         implicitWidth: 190
         implicitHeight: 22
         radius: Metrics.radiusControl - 2
-        opacity: control.enabled ? 1 : Theme.disabled
         color: Theme.track
 
         Rectangle {
@@ -144,6 +143,16 @@ T.Slider {
             radius: parent.radius
             color: Theme.accent
             visible: control._filled
+        }
+
+        Rectangle {
+            anchors.fill: parent
+            radius: parent.radius
+            color: control.enabled && control.hovered ? Theme.hover : "transparent"
+
+            Behavior on color {
+                Tint {}
+            }
         }
 
         FocusRing {

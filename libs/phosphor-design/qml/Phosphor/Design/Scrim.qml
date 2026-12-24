@@ -20,6 +20,8 @@ Rectangle {
 
     property bool shown: false
     readonly property bool active: shown || opacity > 0
+    // See Theme.disabledOpacity().
+    readonly property bool dimsContent: !shown
     property bool dismissOnClick: true
     property bool dismissOnEscape: true
     property string accessibleName: qsTr("Dismiss overlay")

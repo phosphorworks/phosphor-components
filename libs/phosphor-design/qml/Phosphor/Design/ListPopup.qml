@@ -154,7 +154,7 @@ T.Popup {
 
                 background: Rectangle {
                     radius: Metrics.radiusControl
-                    color: entry.isCurrent ? Theme.selected : entry.hovered ? Theme.hover : "transparent"
+                    color: entry.isCurrent ? Theme.selected : entry.enabled && entry.hovered ? Theme.hover : "transparent"
 
                     Behavior on color {
                         Tint {}

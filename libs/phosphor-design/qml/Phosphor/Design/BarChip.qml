@@ -120,7 +120,7 @@ T.AbstractButton {
 
     background: Rectangle {
         radius: Metrics.radiusControl
-        color: chip.hovered ? Theme.hover : "transparent"
+        color: chip.enabled && chip.hovered ? Theme.hover : "transparent"
 
         Behavior on color {
             Tint {}

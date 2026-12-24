@@ -16,6 +16,7 @@ T.SpinBox {
 
     implicitWidth: Math.max(implicitBackgroundWidth + leftInset + rightInset, measure.implicitWidth + unit.implicitWidth + leftPadding + rightPadding + Metrics.space12)
     implicitHeight: Math.max(implicitBackgroundHeight + topInset + bottomInset, implicitContentHeight + topPadding + bottomPadding)
+    opacity: Theme.disabledOpacity(control)
     leftPadding: Metrics.controlHeight
     rightPadding: Metrics.controlHeight
     editable: true
@@ -42,7 +43,7 @@ T.SpinBox {
         z: 2
         text: control.displayText
         font: control.font
-        color: control.enabled ? Theme.text : Theme.muted
+        color: Theme.text
         selectionColor: Theme.tint(Theme.accent, 0.45)
         selectedTextColor: Theme.text
         horizontalAlignment: Qt.AlignHCenter
@@ -66,55 +67,83 @@ T.SpinBox {
         }
     }
 
+    // At an end of the range, only this button is dim.
     up.indicator: Item {
+        id: upButton
+
         x: control.mirrored ? 0 : control.width - width
         implicitWidth: Metrics.controlHeight
         implicitHeight: Metrics.controlHeight
         height: control.height
-        opacity: enabled ? 1 : Theme.disabled
+        opacity: Theme.disabledOpacity(upButton)
 
-        Rectangle {
+        // Only the drawing becomes smaller. The control tests the pointer against the indicator.
+        Item {
             anchors.fill: parent
-            anchors.margins: Metrics.space2
-            radius: Metrics.radiusControl - 3
-            color: control.up.pressed ? Theme.track : control.up.hovered ? Theme.hover : "transparent"
+            scale: control.up.pressed ? Metrics.pressScaleSmall : 1
 
-            Behavior on color {
-                Tint {}
+            Behavior on scale {
+                SnapSpring {
+                    epsilon: 0.002
+                }
             }
-        }
 
-        Icon {
-            anchors.centerIn: parent
-            name: "plus"
-            size: Metrics.iconSmall
-            color: control.up.hovered ? Theme.text : Theme.muted
+            Rectangle {
+                anchors.fill: parent
+                anchors.margins: Metrics.space2
+                radius: Metrics.radiusControl - 3
+                color: control.up.hovered ? Theme.hover : "transparent"
+
+                Behavior on color {
+                    Tint {}
+                }
+            }
+
+            Icon {
+                anchors.centerIn: parent
+                name: "plus"
+                size: Metrics.iconSmall
+                color: control.up.hovered ? Theme.text : Theme.muted
+            }
         }
     }
 
     down.indicator: Item {
+        id: downButton
+
         x: control.mirrored ? control.width - width : 0
         implicitWidth: Metrics.controlHeight
         implicitHeight: Metrics.controlHeight
         height: control.height
-        opacity: enabled ? 1 : Theme.disabled
+        opacity: Theme.disabledOpacity(downButton)
 
-        Rectangle {
+        Item {
             anchors.fill: parent
-            anchors.margins: Metrics.space2
-            radius: Metrics.radiusControl - 3
-            color: control.down.pressed ? Theme.track : control.down.hovered ? Theme.hover : "transparent"
+            scale: control.down.pressed ? Metrics.pressScaleSmall : 1
 
-            Behavior on color {
-                Tint {}
+            Behavior on scale {
+                SnapSpring {
+                    epsilon: 0.002
+                }
             }
-        }
 
-        Icon {
-            anchors.centerIn: parent
-            name: "minus"
-            size: Metrics.iconSmall
-            color: control.down.hovered ? Theme.text : Theme.muted
+            Rectangle {
+                anchors.fill: parent
+                anchors.margins: Metrics.space2
+                radius: Metrics.radiusControl - 3
+                color: control.down.hovered ? Theme.hover : "transparent"
+
+                Behavior on color {
+                    Tint {}
+                }
+            }
+
+            Icon {
+                anchors.centerIn: parent
+                name: "minus"
+                size: Metrics.iconSmall
+                color: control.down.hovered ? Theme.text : Theme.muted
+            }
         }
     }
 
@@ -122,9 +151,12 @@ T.SpinBox {
         implicitWidth: 96
         implicitHeight: Metrics.controlHeight
         radius: Metrics.radiusControl - 1
-        opacity: control.enabled ? 1 : Theme.disabled
-        color: Theme.field
+        color: control.enabled && control.hovered ? Theme.track : Theme.field
         border.width: control.activeFocus ? 1.5 : 0
         border.color: Theme.focus
+
+        Behavior on color {
+            Tint {}
+        }
     }
 }
