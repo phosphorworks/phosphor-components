@@ -26,8 +26,6 @@ the settings app and the editor shared them. They keep the behavior that they ha
 | Type | Purpose |
 |------|---------|
 | `LayoutCard` | One layout as a card in a grid or list, with its zone preview, name, category and state badges. It has no mouse handling. The parent supplies its own. |
-| `LayoutThumbnail` | Framed aspect-ratio layout thumbnail wrapping `ZonePreview`, with fit-bounds sizing and optional fixed-geometry normalization |
-| `LayoutPicker` | Data-driven layout picker button and popup built on `Phosphor.Design` and `LayoutThumbnail`, with category ordering and optional previews |
 | `ZonePreview` | The zones of a layout, drawn small from their relative geometry, with gaps, numbers, and active, hovered and selected states |
 | `ZoneColorDefaults` | A singleton with the default zone fill and border colors. `settingsSource` takes the settings object of a host. |
 | `DisplayMap` | Placement-aware display selector built on `Phosphor.Design.ScreenMap`, with an all-displays toggle and per-screen override pills |

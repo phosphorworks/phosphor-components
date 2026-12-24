@@ -79,8 +79,6 @@ set(_phosphor_components_qml
     qml/Phosphor/Components/DecorationPreviewCard.qml
     qml/Phosphor/Components/DisplayMap.qml
     qml/Phosphor/Components/LayoutCard.qml
-    qml/Phosphor/Components/LayoutPicker.qml
-    qml/Phosphor/Components/LayoutThumbnail.qml
     qml/Phosphor/Components/PackPreview.qml
     qml/Phosphor/Components/ParameterEditor.qml
     qml/Phosphor/Components/ParameterRow.qml

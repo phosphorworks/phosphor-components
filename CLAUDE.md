@@ -187,7 +187,7 @@ from an app under the GPL. Code that moves in from an app is a relicense (see th
 | Area | Files |
 | --- | --- |
 | Design tokens, components and style | See `.claude/rules/design-language.md` for `libs/phosphor-design/` and `libs/phosphor-style/` |
-| Layout cards, thumbnails and pickers | `LayoutCard.qml`, `LayoutThumbnail.qml`, `LayoutPicker.qml`, `ZonePreview.qml`, `ZoneColorDefaults.qml` |
+| Layout cards | `LayoutCard.qml`, `ZonePreview.qml`, `ZoneColorDefaults.qml` |
 | Display and algorithm previews | `DisplayMap.qml`, `AlgorithmPreview.qml`, `AlgorithmPreviewCard.qml` |
 | Curves and springs | `CurveThumbnail.qml`, `CurveEditorPanel.qml`, `CurveMath.js` |
 | Profile diffs | `ProfileDiffView.qml` |

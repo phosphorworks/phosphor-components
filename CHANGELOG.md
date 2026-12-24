@@ -62,10 +62,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
 - `Theme.glassOpacity` is the opacity of the glass. A host binds it to its own setting.
 - A `dark` key (a bool) in `Theme.palette` gives the mode of the palette. `Theme.dark` follows it, so that a mid-gray
   ground keeps the role names of its mode.
-- Placement components in `Phosphor.Components`, built on `Phosphor.Design`: `LayoutThumbnail`, `LayoutPicker`,
-  `DisplayMap`, `CurveThumbnail`, `CurveEditorPanel`, `PackPreview`, `AlgorithmPreview`, `AlgorithmPreviewCard` and
-  `ProfileDiffView`. Each takes plain data and reports user actions through signals, with plain-text rendering and
-  catalog translations.
+- Placement components in `Phosphor.Components`, built on `Phosphor.Design`: `DisplayMap`, `CurveThumbnail`,
+  `CurveEditorPanel`, `PackPreview`, `AlgorithmPreview`, `AlgorithmPreviewCard` and `ProfileDiffView`. Each takes plain
+  data and reports user actions through signals, with plain-text rendering and catalog translations.
 - `WorkspaceStrip`: `urgent` marks the workspaces with a window that needs attention, `labels` gives each dot its
   accessible name, `first` shows a part of the workspaces, and `hovered` and `itemAt()` place a tooltip.
 - `ShellBody`: `follow()` moves an open drawer to its source after the source moved in the bar.
@@ -83,8 +82,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
   adds a vertical scrollbar, issue search, and narrow-width wrapping.
 - The label of a `Tile` wraps to a second line, and the title of a `PanelHeader` goes down to the size of the body,
   before the text is cut. A wide font of the user then keeps "Airplane mode" and "November 2026" complete.
-- `ZonePreview`, `LayoutThumbnail` and `LayoutCard` show the zone numbers in `Metrics.fontUi` when `fontFamily` is
-  empty.
+- `ZonePreview` and `LayoutCard` show the zone numbers in `Metrics.fontUi` when `fontFamily` is empty.
 - `Metrics.fontUi` and `Metrics.fontMono` are the bundled fonts by default. Before, they were the first installed font
   of a list. `Metrics.weightStrong` is the next heavier weight when the font of the interface has no 600.
 - `ZonePreview` draws the edge of a selected zone in `highlightColor`, and the corners of its zones have the radius of
@@ -93,8 +91,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
   number was 40 % of its zone.
 - `ZonePreview` draws the zone numbers stronger in a light scheme, as `LayoutPreview` does. Before, they had less than
   4.5:1 on the tile.
-- A zone in a picture of a layout is a solid tile: `inactiveOpacity` is 1 by default in `ZonePreview`, `LayoutCard` and
-  `LayoutThumbnail`. `ZoneColorDefaults` gives the zones the tile and the line of `LayoutPreview` when
+- A zone in a picture of a layout is a solid tile: `inactiveOpacity` is 1 by default in `ZonePreview` and
+  `LayoutCard`. `ZoneColorDefaults` gives the zones the tile and the line of `LayoutPreview` when
   `inactiveColorRaw` and `borderColorRaw` of its settings source are empty.
 - **Breaking:** `Phosphor.Components` uses `Phosphor.Design` (`Theme`, `Metrics`, `Motion`, `Icon` and `Icons`) and no
   longer imports `org.kde.kirigami`. `PhosphorComponentsQml` links `PhosphorDesign::PhosphorDesignQml`, and a host that
@@ -164,7 +162,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
 - Each text of `Phosphor.Design` and `Phosphor.Components` has a weight of 500 or more. The value of `ListRow`, the
   time of `NotificationCard`, the text of `Toast` and other texts set no weight, so they showed at 400.
 - `LayoutCard`, `DecorationPreviewCard` and `ParameterEditor` show their strong texts at weight 600. They used bold
-  (700), which the type scale does not have. The zone numbers of `LayoutCard`, `LayoutThumbnail` and `ZonePreview` have
+  (700), which the type scale does not have. The zone numbers of `LayoutCard` and `ZonePreview` have
   this weight too, when the host does not set `fontWeight`.
 - `Artwork` cuts its picture to the full corner radius with a smooth edge. Before, the mask filled each pixel that the
   corner touches, so the edge had steps and the radius looked too small.
