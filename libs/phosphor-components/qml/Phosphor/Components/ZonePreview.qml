@@ -262,8 +262,8 @@ Item {
 
                     // 16px legibility floor. Coupled by value to the hosts
                     // that must keep every zone number visible — the
-                    // scrolling strip preview raises LayoutThumbnail's
-                    // minZoneSize to this same 16 (MonitorModePreviews.qml) —
+                    // scrolling strip preview of a settings page raises minZoneSize
+                    // to this same 16 —
                     // so a change here must move those hosts with it.
                     if (parent.width < 16 || parent.height < 16)
                         return false;

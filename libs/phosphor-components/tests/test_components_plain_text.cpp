@@ -83,14 +83,6 @@ private Q_SLOTS:
             ]
             currentValues: ({})
         })") << 2;
-        QTest::newRow("LayoutThumbnail") << QByteArray(R"(LayoutThumbnail {
-            layout: ({ displayName: "<b>x</b>", zones: [] })
-        })") << 1;
-        QTest::newRow("LayoutPicker") << QByteArray(R"(LayoutPicker {
-            width: 300
-            currentLayoutId: "a"
-            layouts: [{ id: "a", name: "<b>x</b>", zones: [] }]
-        })") << 1;
         QTest::newRow("DisplayMap") << QByteArray(R"(DisplayMap {
             width: 700
             allLabel: "<b>x</b>"
@@ -198,46 +190,6 @@ Window {
             shown += texts;
         }
         QCOMPARE(shown, 2);
-    }
-
-    // The popup rows and category headers of a LayoutPicker.
-    void layoutPickerPopup()
-    {
-        QmlScene s;
-        QVERIFY(s.load(R"(
-import QtQuick
-import Phosphor.Components
-
-Window {
-    width: 600
-    height: 600
-
-    LayoutPicker {
-        objectName: "picker"
-        width: 300
-        showNoneOption: false
-        categoryLabels: ({ "0": "<b>x</b>" })
-        layouts: [
-            { id: "a", name: "<b>x</b>", category: 0, zones: [] },
-            { id: "b", name: "<b>x</b>", category: 0, zones: [] }
-        ]
-    }
-}
-)"));
-        QQuickItem* trigger = s.item(QStringLiteral("layoutPickerTrigger"));
-        QVERIFY(trigger);
-        s.click(trigger);
-        QTRY_VERIFY(!s.openPopups().isEmpty());
-        s.settle();
-        int shown = 0;
-        for (QObject* popup : s.openPopups()) {
-            auto* content = popup->property("contentItem").value<QQuickItem*>();
-            QVERIFY(content);
-            const int texts = plainTexts(content);
-            QVERIFY(texts >= 0);
-            shown += texts;
-        }
-        QCOMPARE(shown, 3);
     }
 };
 

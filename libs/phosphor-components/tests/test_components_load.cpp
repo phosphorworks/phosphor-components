@@ -78,12 +78,6 @@ private Q_SLOTS:
             {QStringLiteral("DisplayMap"),
              QStringLiteral("screens: [{ name: \"DP-1\", x: 0, y: 0, width: 1920, height: 1080, "
                             "label: \"Primary\", overrideCount: 2, hasOverrides: true }]")},
-            {QStringLiteral("LayoutPicker"),
-             QStringLiteral("layouts: [{ id: \"halves\", name: \"Halves\", category: 0, zones: [") + kZone
-                 + QStringLiteral("] }]; showPreview: true")},
-            {QStringLiteral("LayoutThumbnail"),
-             QStringLiteral("layout: ({ displayName: \"Halves\", category: 0, zones: [") + kZone
-                 + QStringLiteral("] })")},
             {QStringLiteral("PackPreview"), QStringLiteral("previewKind: \"zone\"; active: true")},
             {QStringLiteral("ParameterRow"),
              QStringLiteral("paramData: ({ id: \"p\", name: \"P\", type: \"float\" }); currentValues: ({ p: 0.5 })")},
