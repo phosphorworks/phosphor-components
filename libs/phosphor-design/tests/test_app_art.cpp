@@ -1,0 +1,200 @@
+// SPDX-FileCopyrightText: 2026 Phosphor Works Team
+// SPDX-License-Identifier: LGPL-2.1-or-later
+
+// ListRow and LayoutPreview show the icon of an app in the place of their line
+// icon, and a list with a cursor of its own keeps its rows out of the Tab chain.
+
+#include "QmlScene.h"
+
+#include <QAccessible>
+#include <QtQml/QQmlExtensionPlugin>
+
+Q_IMPORT_QML_PLUGIN(Phosphor_DesignPlugin)
+
+namespace {
+
+const char* const kScene = R"(
+import QtQuick
+import Phosphor.Design
+
+Window {
+    id: win
+
+    width: 480
+    height: 320
+
+    property bool art: true
+    property real previewWidth: 160
+
+    Component {
+        id: drawing
+
+        Rectangle {
+            objectName: "art"
+            readonly property string app: parent.window?.app ?? ""
+        }
+    }
+
+    ListRow {
+        objectName: "plain"
+        width: 200
+        text: "Plain"
+    }
+
+    ListRow {
+        objectName: "row"
+        y: 60
+        width: 200
+        icon: "window"
+        art: win.art ? drawing : null
+        text: "Notes"
+        value: "1"
+        description: "Minimized"
+        tabStop: false
+    }
+
+    LayoutPreview {
+        objectName: "preview"
+        y: 120
+        width: win.previewWidth
+        height: 100
+        art: win.art ? drawing : null
+        windows: [
+            { x: 0, y: 0, w: 0.9, h: 1, app: "editor", icon: "edit" },
+            { x: 0.9, y: 0, w: 0.1, h: 1, app: "small", icon: "edit" }
+        ]
+    }
+
+    LayoutPreview {
+        objectName: "zones"
+        x: 240
+        width: 160
+        height: 100
+        art: drawing
+        windows: [{ x: 0, y: 0, w: 0.5, h: 1, label: "1", icon: "edit" }, { x: 0.5, y: 0, w: 0.5, h: 1, app: "editor" }]
+    }
+}
+)";
+
+QList<QQuickItem*> arts(QQuickItem* top)
+{
+    QList<QQuickItem*> out;
+    for (QQuickItem* item : QmlScene::descendants(top)) {
+        if (item->objectName() == QLatin1String("art")) {
+            out.append(item);
+        }
+    }
+    return out;
+}
+
+// The line icons that show, by their names.
+QStringList lineIcons(QQuickItem* top)
+{
+    QStringList out;
+    for (QQuickItem* item : QmlScene::descendants(top)) {
+        if (item->isVisible() && QByteArray(item->metaObject()->className()).startsWith("Icon_")) {
+            out.append(item->property("name").toString());
+        }
+    }
+    return out;
+}
+
+QQuickItem* textOf(QQuickItem* row, const QString& text)
+{
+    for (QQuickItem* item : QmlScene::descendants(row)) {
+        if (QByteArray(item->metaObject()->className()).startsWith("QQuickText")
+            && item->property("text").toString() == text) {
+            return item;
+        }
+    }
+    return nullptr;
+}
+
+} // namespace
+
+class TestAppArt : public QObject
+{
+    Q_OBJECT
+
+private Q_SLOTS:
+    void aRowShowsTheIconOfTheApp()
+    {
+        QmlScene s;
+        QVERIFY(s.load(kScene));
+        QQuickItem* row = s.item(QStringLiteral("row"));
+        QCOMPARE(arts(row).size(), 1);
+        QQuickItem* art = arts(row).constFirst();
+        QCOMPARE(art->size(), QSizeF(18, 18));
+        QVERIFY(!lineIcons(row).contains(QStringLiteral("window")));
+        // The text is after the icon, and a row with no icon has it at the start.
+        QQuickItem* text = textOf(row, QStringLiteral("Notes"));
+        QVERIFY(text);
+        const qreal end = art->mapToItem(row, QPointF(art->width(), 0)).x();
+        QCOMPARE(text->mapToItem(row, QPointF()).x(), end + 12);
+        QQuickItem* plain = s.item(QStringLiteral("plain"));
+        QVERIFY(arts(plain).isEmpty());
+        QCOMPARE(textOf(plain, QStringLiteral("Plain"))->mapToItem(plain, QPointF()).x(), 10);
+
+        s.window()->setProperty("art", false);
+        QVERIFY(arts(row).isEmpty());
+        QVERIFY(lineIcons(row).contains(QStringLiteral("window")));
+        QCOMPARE(text->mapToItem(row, QPointF()).x(), end + 12);
+    }
+
+    void aPreviewShowsTheIconsOfTheApps()
+    {
+        QmlScene s;
+        QVERIFY(s.load(kScene));
+        QQuickItem* preview = s.item(QStringLiteral("preview"));
+        // The second window is smaller than an icon.
+        QCOMPARE(arts(preview).size(), 1);
+        QQuickItem* art = arts(preview).constFirst();
+        QCOMPARE(art->property("app").toString(), QStringLiteral("editor"));
+        QCOMPARE(art->size(), QSizeF(16, 16));
+        QVERIFY(lineIcons(preview).isEmpty());
+
+        s.window()->setProperty("art", false);
+        QVERIFY(arts(preview).isEmpty());
+        QCOMPARE(lineIcons(preview), QStringList{QStringLiteral("edit")});
+
+        // The picture in the bar has no icons.
+        s.window()->setProperty("art", true);
+        s.window()->setProperty("previewWidth", 40);
+        QTRY_VERIFY(arts(preview).isEmpty());
+        QVERIFY(lineIcons(preview).isEmpty());
+    }
+
+    // The number of a zone and an icon do not cover each other.
+    void aZoneShowsItsNumberAndNoIcon()
+    {
+        QmlScene s;
+        QVERIFY(s.load(kScene));
+        QQuickItem* zones = s.item(QStringLiteral("zones"));
+        QCOMPARE(arts(zones).size(), 1);
+        QCOMPARE(arts(zones).constFirst()->property("app").toString(), QStringLiteral("editor"));
+        QVERIFY(textOf(zones, QStringLiteral("1"))->isVisible());
+    }
+
+    void aRowCanStayOutOfTheTabChain()
+    {
+        QmlScene s;
+        QVERIFY(s.load(kScene));
+        const auto button = [&s](const QString& name) {
+            return s.item(name)->childItems().constFirst();
+        };
+        QVERIFY(!button(QStringLiteral("row"))->activeFocusOnTab());
+        QVERIFY(button(QStringLiteral("plain"))->activeFocusOnTab());
+    }
+
+    void aRowTellsWhatItDoesNotShow()
+    {
+        QmlScene s;
+        QVERIFY(s.load(kScene));
+        auto* face = QAccessible::queryAccessibleInterface(s.item(QStringLiteral("row"))->childItems().constFirst());
+        QVERIFY(face);
+        QCOMPARE(face->text(QAccessible::Description), QStringLiteral("1, Minimized"));
+    }
+};
+
+QTEST_MAIN(TestAppArt)
+#include "test_app_art.moc"

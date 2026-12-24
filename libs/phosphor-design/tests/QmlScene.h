@@ -28,6 +28,8 @@ public:
     bool load(const QByteArray& qml)
     {
         QTest::failOnWarning(QRegularExpression(QStringLiteral("\\.qml:\\d+")));
+        // A property of a part that hides one of its base.
+        QTest::failOnWarning(QRegularExpression(QStringLiteral("overrides a member of the base object")));
         QQmlComponent component(&m_engine);
         component.setData(qml, QUrl(QStringLiteral("scene.qml")));
         if (component.isError()) {

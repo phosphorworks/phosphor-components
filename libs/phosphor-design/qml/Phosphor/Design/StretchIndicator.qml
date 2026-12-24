@@ -28,8 +28,12 @@ Item {
     function _follow() {
         if (!target || !target.visible) {
             pill.opacity = 0;
+            // The next target is a first position again.
+            _placed = false;
             return;
         }
+        // A new item of a Row or a Column has no position until the next layout.
+        (target.parent as Positioner)?.forceLayout();
         const origin = root.mapFromItem(target, 0, 0);
         const near = vertical ? origin.y : origin.x;
         const far = near + (vertical ? target.height : target.width);
@@ -41,7 +45,7 @@ Item {
         pill.opacity = 1;
         // The first position has no animation, because there is no earlier position.
         if (!_placed)
-            Qt.callLater(() => root._placed = true);
+            Qt.callLater(() => root._placed = pill.opacity > 0);
     }
 
     // Moves to the target immediately. Use it when the container moved the target, for example when

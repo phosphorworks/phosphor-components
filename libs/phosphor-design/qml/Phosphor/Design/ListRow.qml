@@ -10,18 +10,29 @@ import QtQuick.Templates as T
 // and a check. `busy` shows a spinner. `secure` shows a lock. `value` shows a real value, for
 // example a battery level. An item that you put in the row appears below it. Put a password field
 // or a pairing code there.
+//
+// `icon` is a line icon of the set. `art` is for the icon of an app: the component fills the place
+// of the icon, and the row does not tint it.
+//
+// `description` tells a screen reader what the row does not show, after the value. A list that
+// moves a cursor of its own sets `tabStop` to false, so that the list is one Tab stop. `hovered` is
+// true while the pointer is over the row itself.
 Column {
     id: root
 
     property string icon
+    property Component art: null
     property real iconOpacity: 1 // signal strength, say
     property string text
     property string value
+    property string description
     property bool secure: false
     property bool selected: false
     property bool busy: false
     property bool highlighted: false // the keyboard's current row in a launcher
     property alias font: label.font // of the text; the size of the value follows it
+    property bool tabStop: true
+    readonly property alias hovered: row.hovered
     default property alias extra: extraSlot.data
 
     signal clicked
@@ -35,9 +46,10 @@ Column {
 
         width: root.width
         implicitHeight: Metrics.listRowHeight
+        focusPolicy: root.tabStop ? Qt.StrongFocus : Qt.NoFocus
 
         Accessible.name: root.text
-        Accessible.description: root.value
+        Accessible.description: [root.value, root.description].filter(part => part !== "").join(", ")
         Accessible.selected: root.selected
 
         onClicked: root.clicked()
@@ -51,14 +63,22 @@ Column {
                 name: root.icon
                 color: root._ink
                 opacity: root.iconOpacity
-                visible: root.icon !== ""
+                visible: root.icon !== "" && root.art === null
+            }
+
+            Loader {
+                anchors.fill: glyph
+                active: root.art !== null
+                sourceComponent: root.art
             }
 
             Text {
                 id: label
 
-                anchors.left: glyph.visible ? glyph.right : parent.left
-                anchors.leftMargin: glyph.visible ? 12 : 10
+                readonly property bool hasIcon: root.icon !== "" || root.art !== null
+
+                anchors.left: label.hasIcon ? glyph.right : parent.left
+                anchors.leftMargin: label.hasIcon ? 12 : 10
                 anchors.right: trailing.left
                 anchors.rightMargin: Metrics.space8
                 anchors.verticalCenter: parent.verticalCenter

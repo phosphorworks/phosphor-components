@@ -82,6 +82,111 @@ private Q_SLOTS:
         QVERIFY(!ring->isVisible());
     }
 
+    // The value of the app can be one that no option has, for example a mode that is off.
+    void aValueOfNoOptionTurnsTheMarkOff()
+    {
+        QmlScene s;
+        QVERIFY(s.load(scene));
+        QQuickItem* choice = s.item(QStringLiteral("choice"));
+        QQuickItem* mark = nullptr;
+        for (QQuickItem* item : QmlScene::descendants(choice)) {
+            if (QByteArray(item->metaObject()->className()).startsWith("StretchIndicator_")) {
+                mark = item;
+            }
+        }
+        QVERIFY(mark);
+        const auto target = [mark] {
+            return mark->property("target").value<QQuickItem*>();
+        };
+        QQuickItem* one = target();
+        QVERIFY(one);
+        choice->setProperty("value", QStringLiteral("none"));
+        QVERIFY(!target());
+        choice->setProperty("value", QStringLiteral("a"));
+        QCOMPARE(target(), one);
+        choice->setProperty("value", QStringLiteral("b"));
+        QVERIFY(target() && target() != one);
+        // Options that arrive later are no error.
+        choice->setProperty("options", QVariant());
+        choice->setProperty("value", QStringLiteral("c"));
+        QVERIFY(QTest::qWaitForWindowActive(s.window()));
+        choice->forceActiveFocus();
+        s.key(Qt::Key_Left);
+        QCOMPARE(choice->property("value").toString(), QStringLiteral("c"));
+    }
+
+    // The options can arrive after the value. The mark appears at its option then.
+    void theMarkAppearsWithLateOptions()
+    {
+        QmlScene s;
+        QVERIFY(s.load(scene));
+        QQuickItem* choice = s.item(QStringLiteral("choice"));
+        const QVariant options = choice->property("options");
+        choice->setProperty("value", QStringLiteral("b"));
+        choice->setProperty("options", QVariantList());
+        QQuickItem* mark = nullptr;
+        for (QQuickItem* item : QmlScene::descendants(choice)) {
+            if (QByteArray(item->metaObject()->className()).startsWith("StretchIndicator_")) {
+                mark = item;
+            }
+        }
+        QVERIFY(mark);
+        QQuickItem* pill = mark->childItems().constFirst();
+        QTRY_COMPARE(pill->opacity(), 0.0);
+        QTest::qWait(50);
+        QList<qreal> places;
+        connect(pill, &QQuickItem::xChanged, this, [&] {
+            places.append(pill->x());
+        });
+        choice->setProperty("options", options);
+        QTRY_COMPARE(pill->opacity(), 1.0);
+        QTest::qWait(200);
+        auto* two = mark->property("target").value<QQuickItem*>();
+        QVERIFY(two);
+        QCOMPARE(places, QList<qreal>{two->mapToItem(mark, QPointF()).x()});
+    }
+
+    // With nothing on, a key goes to the nearest end.
+    void aKeyStartsAtAnEndWithNothingOn()
+    {
+        QmlScene s;
+        QVERIFY(s.load(scene));
+        QQuickItem* choice = s.item(QStringLiteral("choice"));
+        QVERIFY(QTest::qWaitForWindowActive(s.window()));
+        choice->forceActiveFocus();
+        choice->setProperty("value", QStringLiteral("none"));
+        s.key(Qt::Key_Left);
+        QCOMPARE(choice->property("value").toString(), QStringLiteral("b"));
+        choice->setProperty("value", QStringLiteral("none"));
+        s.key(Qt::Key_Right);
+        QCOMPARE(choice->property("value").toString(), QStringLiteral("a"));
+    }
+
+    // There is no earlier position after "none", so the mark does not cross the options.
+    void theMarkAppearsAtTheNewOption()
+    {
+        QmlScene s;
+        QVERIFY(s.load(scene));
+        QQuickItem* choice = s.item(QStringLiteral("choice"));
+        QQuickItem* mark = nullptr;
+        for (QQuickItem* item : QmlScene::descendants(choice)) {
+            if (QByteArray(item->metaObject()->className()).startsWith("StretchIndicator_")) {
+                mark = item;
+            }
+        }
+        QVERIFY(mark);
+        QQuickItem* pill = mark->childItems().constFirst();
+        QTRY_COMPARE(pill->opacity(), 1.0);
+        QTest::qWait(50);
+        choice->setProperty("value", QStringLiteral("none"));
+        QTRY_COMPARE(pill->opacity(), 0.0);
+        choice->setProperty("value", QStringLiteral("b"));
+        auto* two = mark->property("target").value<QQuickItem*>();
+        QVERIFY(two);
+        QTRY_COMPARE(pill->opacity(), 1.0);
+        QCOMPARE(pill->x(), two->mapToItem(mark, QPointF()).x());
+    }
+
     // An app moves the focus with the reason of the event.
     void theReasonOfTheFocusDecides()
     {
