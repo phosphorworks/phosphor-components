@@ -97,6 +97,10 @@ repository (`cpp-ci.yml`): the `dev` preset on Arch and on Fedora 44, with `QT_Q
   fails for bold and for each other weight of a font that is not 500 or 600, in a text or not. It cannot see the value
   of a property. It fails when a text sets no font family too, because such a text shows in the font of the system. The
   other repositories add the same check with `libs/phosphor-design/tests/TextWeightTest.cmake`.
+- `test_hover` fails when a button, a field, a slider or another such control of `QtQuick.Templates` or
+  `QtQuick.Controls.Basic` in a QML file does not use `hovered`, because the user then sees no change below the
+  pointer. It does not find an item with only a `TapHandler` or a `MouseArea`. The other repositories add the same
+  check with `libs/phosphor-design/tests/HoverTest.cmake`.
 - `test_components_translations` checks that the catalogs resolve, the English plural forms included. It exists only
   when the Qt Linguist tools are found.
 

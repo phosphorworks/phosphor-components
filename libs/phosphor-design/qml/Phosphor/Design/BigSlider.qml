@@ -70,6 +70,16 @@ T.Slider {
             }
         }
 
+        Rectangle {
+            anchors.fill: parent
+            radius: parent.radius
+            color: control.enabled && control.hovered ? Theme.hover : "transparent"
+
+            Behavior on color {
+                Tint {}
+            }
+        }
+
         FocusRing {
             target: control
             around: parent.radius
