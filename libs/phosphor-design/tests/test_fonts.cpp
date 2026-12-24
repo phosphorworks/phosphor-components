@@ -40,6 +40,12 @@ Window {
     readonly property int weightStrong: Metrics.weightStrong
     readonly property int weightStrongMono: Metrics.weightStrongMono
     Text {
+        objectName: "body"
+        text: "Three columns"
+        font.family: Metrics.fontUi
+        font.weight: Metrics.weightBody
+    }
+    Text {
         objectName: "strong"
         text: "Three columns"
         font.family: Metrics.fontUi
@@ -87,9 +93,12 @@ class TestFonts : public QObject
 private Q_SLOTS:
     void initTestCase()
     {
-        const QStringList files{QStringLiteral("PhosphorTestSans-Medium"), QStringLiteral("PhosphorTestSans-Bold"),
-                                QStringLiteral("PhosphorTestBlack-Medium"), QStringLiteral("PhosphorTestBlack-Black"),
-                                QStringLiteral("PhosphorTestLight-Regular")};
+        const QStringList files{
+            QStringLiteral("PhosphorTestSans-Medium"),   QStringLiteral("PhosphorTestSans-Bold"),
+            QStringLiteral("PhosphorTestBlack-Medium"),  QStringLiteral("PhosphorTestBlack-Black"),
+            QStringLiteral("PhosphorTestLight-Regular"), QStringLiteral("PhosphorTestPlain-Regular"),
+            QStringLiteral("PhosphorTestPlain-Bold"),    QStringLiteral("PhosphorTestSymbols-Regular"),
+            QStringLiteral("PhosphorTestIcons-Regular")};
         for (const QString& file : files) {
             QVERIFY2(addTestFont(file) >= 0, qPrintable(file));
         }
@@ -128,6 +137,7 @@ private Q_SLOTS:
         QTest::newRow("JetBrains Mono has 600") << QStringLiteral("JetBrains Mono") << 600;
         QTest::newRow("500 and 700") << QStringLiteral("Phosphor Test Sans") << 700;
         QTest::newRow("500 and 900") << QStringLiteral("Phosphor Test Black") << 900;
+        QTest::newRow("400 and 700") << QStringLiteral("Phosphor Test Plain") << 700;
         // Qt makes a bold of its own for 700, and not for 600.
         QTest::newRow("only 400") << QStringLiteral("Phosphor Test Light") << 700;
     }
@@ -139,6 +149,75 @@ private Q_SLOTS:
         QCOMPARE(PhosphorDesign::strongFontWeight(family), weight);
         // What the user sees: the strong text is heavier than the body text.
         QVERIFY(ink(family, weight) > ink(family, 500) * 1.05);
+    }
+
+    // Body text has weight 500. A font with no 500 draws it with its 400, and not
+    // with its 700: only strong text is bold in such a font.
+    void theBodyTextOfAFontWithNo500IsNotBold()
+    {
+        const QString plain = QStringLiteral("Phosphor Test Plain");
+        QCOMPARE(ink(plain, 500), ink(plain, 400));
+        QVERIFY(ink(plain, 700) > ink(plain, 500) * 1.05);
+
+        // The font that texts in a scene ask for, after each change of the family.
+        QmlScene scene;
+        QVERIFY(scene.load(kScene));
+        const auto drawn = [&scene](const QString& name) {
+            const QFont font = scene.item(name)->property("font").value<QFont>();
+            return ink(font.family(), font.weight());
+        };
+        const QString body = QStringLiteral("body");
+        const QString strong = QStringLiteral("strong");
+        QVERIFY(scene.root()->setProperty("uiFont", plain));
+        QCOMPARE(drawn(body), ink(plain, 400));
+        QCOMPARE(drawn(strong), ink(plain, 700));
+        const QString sans = QStringLiteral("Phosphor Test Sans");
+        QVERIFY(scene.root()->setProperty("uiFont", sans));
+        QCOMPARE(styleOf(sans, scene.item(body)->property("font").value<QFont>().weight()),
+                 QStringLiteral("Phosphor Test Sans/Medium"));
+        QCOMPARE(drawn(strong), ink(sans, 700));
+        QVERIFY(scene.root()->setProperty("uiFont", plain));
+        QCOMPARE(drawn(body), ink(plain, 400));
+        QVERIFY(scene.root()->setProperty("uiFont", QString()));
+        QCOMPARE(drawn(body), ink(QStringLiteral("Manrope"), 500));
+        QCOMPARE(drawn(strong), ink(QStringLiteral("Manrope"), 600));
+    }
+
+    void aListOfInterfaceFontsHasOnlyFontsWithTheLetters()
+    {
+        const QStringList english = PhosphorDesign::interfaceFontFamilies(QLocale(QLocale::English));
+        QVERIFY(english.contains(QStringLiteral("Manrope")));
+        QVERIFY(english.contains(QStringLiteral("JetBrains Mono")));
+        QVERIFY(english.contains(QStringLiteral("Phosphor Test Sans")));
+        // The file says that it is symbolic, and it has a glyph for each letter.
+        QVERIFY(QFontDatabase::hasFamily(QStringLiteral("Phosphor Test Symbols")));
+        QVERIFY(!english.contains(QStringLiteral("Phosphor Test Symbols")));
+        QVERIFY(QFontDatabase::hasFamily(QStringLiteral("Phosphor Test Icons")));
+        QVERIFY(!english.contains(QStringLiteral("Phosphor Test Icons")));
+    }
+
+    // The test font has A to Z only. Manrope has German and Russian letters, and
+    // no Georgian or Japanese ones.
+    void theLettersComeFromTheLanguage_data()
+    {
+        QTest::addColumn<QLocale>("language");
+        QTest::addColumn<bool>("manrope");
+        QTest::addColumn<bool>("onlyAToZ");
+        QTest::newRow("English") << QLocale(QLocale::English) << true << true;
+        QTest::newRow("Dutch") << QLocale(QLocale::Dutch) << true << true;
+        QTest::newRow("German") << QLocale(QLocale::German) << true << false;
+        QTest::newRow("Russian") << QLocale(QLocale::Russian) << true << false;
+        // The names of its days have U+02BC, which Manrope does not have.
+        QTest::newRow("Ukrainian") << QLocale(QLocale::Ukrainian) << true << false;
+        QTest::newRow("Georgian") << QLocale(QLocale::Georgian) << false << false;
+        QTest::newRow("Japanese") << QLocale(QLocale::Japanese) << false << false;
+    }
+    void theLettersComeFromTheLanguage()
+    {
+        QFETCH(const QLocale, language);
+        const QStringList families = PhosphorDesign::interfaceFontFamilies(language);
+        QTEST(families.contains(QStringLiteral("Manrope")), "manrope");
+        QTEST(families.contains(QStringLiteral("Phosphor Test Sans")), "onlyAToZ");
     }
 
     // A generic name has no styles of its own: the font that Qt draws for it counts.

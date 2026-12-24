@@ -174,7 +174,8 @@ phosphor_components_add_qml_module(Design
 # ═══════════════════════════════════════════════════════════════════════════════
 #
 # The font files are in the resources of the module, and <PhosphorDesign/Fonts.h>
-# is the C++ side for a program that links the static module.
+# is the C++ side for a program that links the static module, or for a plugin that
+# links the shared one, so that its process has one copy.
 
 include(${CMAKE_CURRENT_LIST_DIR}/../../cmake/PhosphorDesignFonts.cmake)
 if(NOT DEFINED KDE_INSTALL_INCLUDEDIR)
@@ -189,7 +190,8 @@ target_include_directories(PhosphorDesignQml PUBLIC
 if(TARGET PhosphorDesignQmlShared)
     phosphor_design_add_fonts(PhosphorDesignQmlShared)
     target_link_libraries(PhosphorDesignQmlShared PRIVATE Qt6::Gui)
-    target_include_directories(PhosphorDesignQmlShared PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/include)
+    target_include_directories(PhosphorDesignQmlShared PUBLIC
+        $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>)
 endif()
 phosphor_install_devel(FILES include/PhosphorDesign/Fonts.h DESTINATION ${KDE_INSTALL_INCLUDEDIR}/PhosphorDesign)
 

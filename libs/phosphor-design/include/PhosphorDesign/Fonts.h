@@ -2,12 +2,16 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 #pragma once
 
+#include <QLocale>
 #include <QString>
+#include <QStringList>
+#include <QtGlobal>
 
 // The fonts of the design, for C++ code that draws text. QML code reads
 // `Metrics` of Phosphor.Design, which uses these functions.
 //
-// Each function needs a QGuiApplication, and is for its thread.
+// Each function needs a QGuiApplication, and is for its thread. The shared library
+// of the module exports them, for a plugin of a program that loads that library.
 
 namespace PhosphorDesign {
 
@@ -21,17 +25,17 @@ namespace PhosphorDesign {
 /// bundled files add the weights 500 and 600 where that copy has none.
 ///
 /// False when Qt did not accept a file.
-bool registerFonts();
+Q_DECL_EXPORT bool registerFonts();
 
 /// The font for UI text: @p selected, the family that the user chose, when it is
 /// available. For an empty or a missing family it is the bundled Manrope, or
 /// the font of the application when that one is not available.
-[[nodiscard]] QString uiFontFamily(const QString& selected = {});
+[[nodiscard]] Q_DECL_EXPORT QString uiFontFamily(const QString& selected = {});
 
 /// The font for values, keys and code: @p selected when it is available, else
 /// the bundled JetBrains Mono, or the fixed-width font of the system when that
 /// one is not available.
-[[nodiscard]] QString monoFontFamily(const QString& selected = {});
+[[nodiscard]] Q_DECL_EXPORT QString monoFontFamily(const QString& selected = {});
 
 /// The weight for strong text in @p family: 600 when the family has it, else
 /// its next heavier weight. For a family with nothing heavier than 500 it is
@@ -40,6 +44,21 @@ bool registerFonts();
 ///
 /// The faces of the family decide, so the value can change when a font is
 /// added (QGuiApplication::fontDatabaseChanged).
-[[nodiscard]] int strongFontWeight(const QString& family);
+[[nodiscard]] Q_DECL_EXPORT int strongFontWeight(const QString& family);
+
+/// The families that a list of interface fonts offers, in the order of the font
+/// database. @p language is the language that the interface shows.
+///
+/// A family is in the list when it has the letters of @p language: cursor and
+/// icon fonts, and the fonts of other scripts, are not. A family whose file says
+/// that it is symbolic is not in the list either: it draws pictures or other
+/// letters for A to Z. The private families of the system are left out.
+///
+/// The list does not know the font that the user selected before. An app shows
+/// that one also when the list does not have it.
+///
+/// It opens each font of the system, which takes about 0.4 s for 700 families
+/// at the first call. Call it when a list is about to show, and not at start.
+[[nodiscard]] Q_DECL_EXPORT QStringList interfaceFontFamilies(const QLocale& language);
 
 } // namespace PhosphorDesign
