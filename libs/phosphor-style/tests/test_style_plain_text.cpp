@@ -231,6 +231,38 @@ Window {
                                 .arg(reference->implicitHeight())));
     }
 
+    // An app that scales the text of a ComboBox also scales its list.
+    void theListOfAComboBoxHasItsTextSize()
+    {
+        QmlScene s;
+        QVERIFY(s.load(R"(
+import QtQuick
+import Phosphor.Style as Style
+
+Window {
+    width: 600
+    height: 400
+
+    Style.ComboBox {
+        objectName: "combo"
+        width: 300
+        font.pixelSize: 19
+        model: ["one", "two"]
+    }
+}
+)"));
+        auto* popup = s.item(QStringLiteral("combo"))->property("popup").value<QObject*>();
+        QVERIFY(popup);
+        QVERIFY(QMetaObject::invokeMethod(popup, "open"));
+        s.settle();
+        QQuickItem* row = nullptr;
+        auto* list = popup->property("contentItem").value<QQuickItem*>();
+        QVERIFY(list);
+        QVERIFY(QMetaObject::invokeMethod(list, "itemAtIndex", Q_RETURN_ARG(QQuickItem*, row), Q_ARG(int, 1)));
+        QVERIFY(row);
+        QCOMPARE(row->property("font").value<QFont>().pixelSize(), 19);
+    }
+
     // The options in the list of a ComboBox, and the text of a ToolTip and of
     // a Dialog.
     void popups()
