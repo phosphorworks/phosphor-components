@@ -93,6 +93,7 @@ T.Control {
 
     implicitWidth: Math.max(96, implicitContentWidth + leftPadding + rightPadding)
     implicitHeight: Metrics.controlHeight
+    opacity: Theme.disabledOpacity(control)
     leftPadding: Metrics.space6
     rightPadding: Metrics.space6
     activeFocusOnTab: true
@@ -153,11 +154,10 @@ T.Control {
 
     background: Rectangle {
         radius: Metrics.radiusControl - 1
-        opacity: control.enabled ? 1 : Theme.disabled
         // A click can start a capture, so the capture shows in the roles of a selection: the
         // selected fill and an edge in the text color. Only the ring shows keyboard focus, and it
         // stays outside the field while the field captures.
-        color: control.capturing ? Theme.selected : control.hovered ? Theme.track : Theme.field
+        color: control.capturing ? Theme.selected : control.enabled && control.hovered ? Theme.track : Theme.field
         border.width: control.capturing ? 1.5 : 0
         border.color: Theme.text
 

@@ -303,7 +303,7 @@ Item {
                 text: row.text
                 textFormat: Text.PlainText
                 elide: Text.ElideRight
-                color: row.isCurrent || row.hovered || row.isCategory || row.heading ? Theme.text : Theme.muted
+                color: row.isCurrent || (row.enabled && row.hovered) || row.isCategory || row.heading ? Theme.text : Theme.muted
                 font.family: Metrics.fontUi
                 font.pixelSize: Metrics.textBody
                 font.weight: Metrics.weightStrong
@@ -347,7 +347,7 @@ Item {
 
         background: Rectangle {
             radius: Metrics.radiusControl
-            color: row.hovered && !row.isCurrent ? Theme.hover : "transparent"
+            color: (row.enabled && row.hovered) && !row.isCurrent ? Theme.hover : "transparent"
 
             Behavior on color {
                 Tint {}

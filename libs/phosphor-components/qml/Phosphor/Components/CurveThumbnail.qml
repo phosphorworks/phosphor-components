@@ -95,7 +95,7 @@ T.AbstractButton {
         radius: Design.Metrics.radiusInner
         color: Design.Theme.field
         border.width: Design.Metrics.lineWidth
-        border.color: root.hovered ? Design.Theme.accent : Design.Theme.line
+        border.color: root.enabled && root.hovered ? Design.Theme.accent : Design.Theme.line
 
         Behavior on border.color {
             Design.Tint {}

@@ -27,6 +27,7 @@ T.MenuItem {
 
     implicitWidth: Math.max(implicitBackgroundWidth + leftInset + rightInset, implicitContentWidth + leftPadding + rightPadding)
     implicitHeight: Math.max(implicitBackgroundHeight + topInset + bottomInset, implicitContentHeight + topPadding + bottomPadding, implicitIndicatorHeight + topPadding + bottomPadding)
+    opacity: Theme.disabledOpacity(control)
     padding: 0
     // In a right-to-left language, the start is at the right.
     leftPadding: mirrored ? _endPadding : _startPadding
@@ -99,7 +100,7 @@ T.MenuItem {
                 }
                 textFormat: Text.StyledText
                 font: control.font
-                color: control.enabled ? Theme.text : Theme.muted
+                color: Theme.text
                 elide: Text.ElideRight
             }
         }
@@ -112,7 +113,6 @@ T.MenuItem {
         name: control.iconName
         size: Metrics.iconSmall
         color: Theme.muted
-        opacity: control.enabled ? 1 : Theme.disabled
     }
 
     Row {
@@ -121,7 +121,6 @@ T.MenuItem {
         x: control.mirrored ? control._end : control.width - control._end - width
         y: (control.height - height) / 2
         spacing: Metrics.space4
-        opacity: control.enabled ? 1 : Theme.disabled
 
         Repeater {
             model: control.keys
@@ -167,7 +166,7 @@ T.MenuItem {
         implicitWidth: 188
         implicitHeight: 36
         radius: Metrics.radiusControl
-        color: control.highlighted || control.down ? Theme.hover : "transparent"
+        color: control.enabled && (control.highlighted || control.down) ? Theme.hover : "transparent"
 
         Behavior on color {
             Tint {}

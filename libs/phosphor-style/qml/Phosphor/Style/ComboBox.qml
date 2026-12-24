@@ -12,6 +12,7 @@ T.ComboBox {
 
     implicitWidth: Math.max(implicitBackgroundWidth + leftInset + rightInset, implicitContentWidth + leftPadding + rightPadding)
     implicitHeight: Math.max(implicitBackgroundHeight + topInset + bottomInset, implicitContentHeight + topPadding + bottomPadding, implicitIndicatorHeight + topPadding + bottomPadding)
+    opacity: Theme.disabledOpacity(control)
     leftPadding: Metrics.space12
     rightPadding: Metrics.space32
 
@@ -55,8 +56,7 @@ T.ComboBox {
         implicitWidth: 150
         implicitHeight: Metrics.controlHeight
         radius: Metrics.radiusControl - 1
-        opacity: control.enabled ? 1 : Theme.disabled
-        color: control.hovered || control.popup.visible ? Theme.track : Theme.field
+        color: (control.enabled && control.hovered) || control.popup.visible ? Theme.track : Theme.field
 
         Behavior on color {
             Tint {}

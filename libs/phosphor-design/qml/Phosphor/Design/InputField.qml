@@ -43,6 +43,7 @@ T.TextField {
 
     implicitWidth: implicitBackgroundWidth + leftInset + rightInset || Math.max(contentWidth, placeholder.implicitWidth) + leftPadding + rightPadding
     implicitHeight: Math.max(implicitBackgroundHeight + topInset + bottomInset, contentHeight + topPadding + bottomPadding, placeholder.implicitHeight + topPadding + bottomPadding)
+    opacity: Theme.disabledOpacity(control)
     leftPadding: Metrics.space12
     rightPadding: Metrics.space12
     topPadding: 0
@@ -134,10 +135,13 @@ T.TextField {
         implicitWidth: 200
         implicitHeight: Metrics.fieldHeight
         radius: Metrics.radiusControl + 2
-        opacity: control.enabled ? 1 : Theme.disabled
-        color: Theme.field
+        color: control.enabled && control.hovered ? Theme.track : Theme.field
         border.width: control.activeFocus || control.errorText !== "" ? 1.5 : 0
         border.color: control.errorText !== "" ? Theme.danger : Theme.focus
+
+        Behavior on color {
+            Tint {}
+        }
 
         Behavior on border.color {
             Tint {}

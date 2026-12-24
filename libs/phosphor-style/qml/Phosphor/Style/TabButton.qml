@@ -8,10 +8,11 @@ import Phosphor.Design
 T.TabButton {
     id: control
 
-    readonly property color _ink: checked || hovered ? Theme.text : Theme.muted
+    readonly property color _ink: checked || (enabled && hovered) ? Theme.text : Theme.muted
 
     implicitWidth: Math.max(implicitBackgroundWidth + leftInset + rightInset, implicitContentWidth + leftPadding + rightPadding)
     implicitHeight: Math.max(implicitBackgroundHeight + topInset + bottomInset, implicitContentHeight + topPadding + bottomPadding)
+    opacity: Theme.disabledOpacity(control)
     padding: 0
     horizontalPadding: Metrics.padControl
     spacing: Metrics.space6

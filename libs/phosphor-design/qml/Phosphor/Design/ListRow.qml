@@ -40,6 +40,7 @@ Column {
     readonly property color _ink: selected ? Theme.accent : Theme.text
 
     width: parent ? parent.width : implicitWidth
+    opacity: Theme.disabledOpacity(root)
 
     T.AbstractButton {
         id: row
@@ -149,7 +150,7 @@ Column {
 
         background: Rectangle {
             radius: Metrics.radiusControl + 2
-            color: root.highlighted ? Theme.selected : row.hovered ? Theme.hover : "transparent"
+            color: root.highlighted ? Theme.selected : row.enabled && row.hovered ? Theme.hover : "transparent"
 
             Behavior on color {
                 Tint {}

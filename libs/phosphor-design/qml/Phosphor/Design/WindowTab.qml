@@ -44,7 +44,7 @@ T.AbstractButton {
 
     background: Rectangle {
         radius: Metrics.radiusControl
-        color: root.current ? Theme.selected : root.hovered ? Theme.hover : "transparent"
+        color: root.current ? Theme.selected : root.enabled && root.hovered ? Theme.hover : "transparent"
 
         Behavior on color {
             Tint {}
@@ -97,7 +97,7 @@ T.AbstractButton {
             text: root.text
             textFormat: Text.PlainText
             elide: Text.ElideRight
-            color: !root.dim && (root.current || root.hovered) ? Theme.text : Theme.muted
+            color: !root.dim && (root.current || (root.enabled && root.hovered)) ? Theme.text : Theme.muted
             font.family: Metrics.fontUi
             font.pixelSize: Metrics.textLabel
             font.weight: Metrics.weightStrong
@@ -113,7 +113,7 @@ T.AbstractButton {
             objectName: "close"
             anchors.right: parent.right
             anchors.verticalCenter: parent.verticalCenter
-            visible: root.closable && (root.current || root.hovered)
+            visible: root.closable && (root.current || (root.enabled && root.hovered))
             iconName: "close"
             iconSize: 12
             text: qsTr("Close %1").arg(root.text)

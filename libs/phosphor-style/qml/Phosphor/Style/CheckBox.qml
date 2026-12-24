@@ -13,6 +13,8 @@ T.CheckBox {
     padding: 0
     spacing: Metrics.space10
 
+    opacity: Theme.disabledOpacity(control)
+
     font.family: Metrics.fontUi
     font.pixelSize: Metrics.textBody
     font.weight: Metrics.weightBody
@@ -23,7 +25,6 @@ T.CheckBox {
         x: control.text ? (control.mirrored ? control.width - width - control.rightPadding : control.leftPadding) : control.leftPadding + (control.availableWidth - width) / 2
         y: control.topPadding + (control.availableHeight - height) / 2
         radius: Metrics.radiusInner + 1
-        opacity: control.enabled ? 1 : Theme.disabled
         color: control.checkState !== Qt.Unchecked ? Theme.accent : Theme.track
         // The track is almost the color of the ground, so the edge shows an empty box.
         border.width: Metrics.markEdge
@@ -39,6 +40,16 @@ T.CheckBox {
         Behavior on scale {
             SnapSpring {
                 epsilon: 0.002
+            }
+        }
+
+        Rectangle {
+            anchors.fill: parent
+            radius: parent.radius
+            color: control.enabled && control.hovered ? Theme.hover : "transparent"
+
+            Behavior on color {
+                Tint {}
             }
         }
 

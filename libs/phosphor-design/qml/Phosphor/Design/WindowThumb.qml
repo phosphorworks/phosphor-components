@@ -35,8 +35,8 @@ T.AbstractButton {
             height: parent.height - Metrics.lineRow - Metrics.space8
             radius: Metrics.radiusControl
             color: Theme.surface
-            border.width: root.hovered || root.down ? Metrics.focusWidth : Metrics.lineWidth
-            border.color: root.hovered || root.down ? Theme.accent : Theme.line
+            border.width: (root.enabled && root.hovered) || root.down ? Metrics.focusWidth : Metrics.lineWidth
+            border.color: (root.enabled && root.hovered) || root.down ? Theme.accent : Theme.line
 
             Behavior on border.color {
                 Tint {}
@@ -87,7 +87,7 @@ T.AbstractButton {
                 text: root.text
                 textFormat: Text.PlainText
                 elide: Text.ElideRight
-                color: root.hovered || root.down ? Theme.text : Theme.muted
+                color: (root.enabled && root.hovered) || root.down ? Theme.text : Theme.muted
                 font.family: Metrics.fontUi
                 font.pixelSize: Metrics.textBody
                 font.weight: Metrics.weightStrong

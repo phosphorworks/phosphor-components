@@ -171,6 +171,19 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
 - `Theme.track` stands out from the surface and the field in the system scheme. Before, a color scheme with a dark Mid,
   such as Breeze Dark, made key caps, chips and the unlit part of a slider almost disappear.
   Text and muted text have 4.5 to 1 on the track, so they are stronger in a scheme with less contrast.
+- `CheckBox`, `RadioButton`, `Switch` and `Slider` of `Phosphor.Style`, a highlighted `PushButton`, and the check boxes
+  of `FilePicker` show the pointer: `Theme.hover` covers the ground. The ground of `InputField`, `SearchField` and
+  `SpinBox` becomes `Theme.track`.
+- A disabled control is at half opacity as a whole, with its text, its icon and its grip. This applies to `CheckBox`,
+  `RadioButton`, `Switch`, `Slider`, `ComboBox`, `SpinBox`, `ToolButton`, `MenuItem`, `ItemDelegate`, `TabBar` and
+  `TabButton` of `Phosphor.Style`, and to `PushButton`, `IconButton`, `InputField`, `SearchField`, `ShortcutField` and
+  `ColorButton`. Before, only some parts became dim, or only the text changed to the muted color.
+- A disabled control in a disabled `SettingSection` is at half opacity. Before, it was at a quarter.
+  `Theme.disabledOpacity()` gives the opacity of a control that is in a part that can be dim.
+- A disabled control does not show the pointer, and neither does a file that `FilePicker` cannot select. Before, the
+  ground or the icon changed on hover, as if the control was enabled.
+- A disabled `ListRow` is at half opacity. Before, it had the look of an enabled row.
+- The buttons of `SpinBox` become smaller while they are pressed, as the other buttons do. Before, their ground changed.
 - `Segmented` with a value that no option has shows nothing as on. Before, the last option kept the mark.
   Left then goes to the last option, and the mark appears at the new option and does not move there.
 - A `Switch` of Phosphor.Style with no text is as wide as its track, 44 px. Before, it was 10 px wider, so its track

@@ -32,6 +32,7 @@ T.Button {
     leftPadding: Metrics.space6
     rightPadding: showValue ? Metrics.padControl : Metrics.space6
     scale: down ? Metrics.pressScale : 1
+    opacity: Theme.disabledOpacity(control)
     onClicked: if (picker && !automatic)
         popup.open()
 
@@ -61,7 +62,7 @@ T.Button {
             anchors.verticalCenter: parent.verticalCenter
             visible: control.showValue
             text: control.automatic ? qsTr("Automatic") : control._value
-            color: control.enabled && !control.automatic ? Theme.text : Theme.muted
+            color: control.automatic ? Theme.muted : Theme.text
             font.family: control.automatic ? Metrics.fontUi : Metrics.fontMono
             font.pixelSize: Metrics.textLabel
             font.weight: Metrics.weightBody
@@ -70,8 +71,7 @@ T.Button {
 
     background: Rectangle {
         radius: Metrics.radiusControl - 1
-        opacity: control.enabled ? 1 : Theme.disabled
-        color: control.hovered ? Theme.track : Theme.field
+        color: control.enabled && control.hovered ? Theme.track : Theme.field
 
         Behavior on color {
             Tint {}

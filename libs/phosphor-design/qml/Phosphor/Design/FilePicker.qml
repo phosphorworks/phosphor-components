@@ -950,7 +950,7 @@ Rectangle {
                                         text: placeEntry.labelText
                                         textFormat: Text.PlainText
                                         elide: Text.ElideRight
-                                        color: placeEntry.isCurrent || placeRow.hovered ? Theme.text : Theme.muted
+                                        color: placeEntry.isCurrent || (placeRow.enabled && placeRow.hovered) ? Theme.text : Theme.muted
                                         font.family: Metrics.fontUi
                                         font.pixelSize: Metrics.textBody
                                         font.weight: Metrics.weightStrong
@@ -978,7 +978,7 @@ Rectangle {
 
                                 background: Rectangle {
                                     radius: Metrics.radiusControl
-                                    color: placeRow.hovered && !placeEntry.isCurrent ? Theme.hover : "transparent"
+                                    color: (placeRow.enabled && placeRow.hovered) && !placeEntry.isCurrent ? Theme.hover : "transparent"
 
                                     Behavior on color {
                                         Tint {}
@@ -1151,7 +1151,7 @@ Rectangle {
 
                                 background: Rectangle {
                                     radius: Metrics.radiusInner
-                                    color: crumbButton.hovered ? Theme.hover : "transparent"
+                                    color: crumbButton.enabled && crumbButton.hovered ? Theme.hover : "transparent"
 
                                     Behavior on color {
                                         Tint {}
@@ -1173,7 +1173,7 @@ Rectangle {
                                         elide: Text.ElideMiddle
                                         textFormat: Text.PlainText
                                         text: crumbButton.text
-                                        color: crumbItem.last || crumbButton.hovered ? Theme.text : Theme.muted
+                                        color: crumbItem.last || (crumbButton.enabled && crumbButton.hovered) ? Theme.text : Theme.muted
                                         font.family: Metrics.fontUi
                                         font.pixelSize: Metrics.textBody
                                         font.weight: crumbItem.last ? Metrics.weightStrong : Metrics.weightBody
@@ -1204,7 +1204,7 @@ Rectangle {
                     visible: root.canCreateFolder
                     iconName: "plus"
                     text: qsTr("New folder")
-                    color: root._creatingFolder ? Theme.accent : hovered || down ? Theme.text : Theme.muted
+                    color: root._creatingFolder ? Theme.accent : (enabled && hovered) || down ? Theme.text : Theme.muted
                     onClicked: root._creatingFolder ? root._closeNewFolder() : root._openNewFolder()
                 }
 
@@ -1353,7 +1353,7 @@ Rectangle {
                 Rectangle {
                     anchors.fill: parent
                     radius: Metrics.radiusControl
-                    color: entryRow.isConflict ? Theme.tint(Theme.warning, 0.12) : (entryRow.entrySelected || entryRow.saveMatch ? Theme.selected : entryRow.hovered ? Theme.hover : "transparent")
+                    color: entryRow.isConflict ? Theme.tint(Theme.warning, 0.12) : (entryRow.entrySelected || entryRow.saveMatch ? Theme.selected : entryRow.enabled && entryRow.hovered ? Theme.hover : "transparent")
 
                     Behavior on color {
                         Tint {}
@@ -1541,7 +1541,7 @@ Rectangle {
                         radius: Metrics.radiusControl
                         color: entryTile.isImage ? Theme.tint(Theme.accent, 0.14) : Theme.field
                         border.width: Metrics.lineWidth
-                        border.color: entryTile.hovered ? Theme.muted : Theme.line
+                        border.color: entryTile.enabled && entryTile.hovered ? Theme.muted : Theme.line
 
                         Behavior on border.color {
                             Tint {}
@@ -1754,7 +1754,7 @@ Rectangle {
                             background: Rectangle {
                                 implicitHeight: Metrics.controlHeight
                                 radius: Metrics.radiusControl - 1
-                                color: choiceButton.hovered || choicePopup.visible ? Theme.track : Theme.field
+                                color: (choiceButton.enabled && choiceButton.hovered) || choicePopup.visible ? Theme.track : Theme.field
 
                                 Behavior on color {
                                     Tint {}
@@ -1837,6 +1837,8 @@ Rectangle {
                         checked: root._choiceBool(choiceItem.modelData)
                         onToggled: root._setChoice(choiceItem.choiceId, checked ? "true" : "false")
 
+                        opacity: Theme.disabledOpacity(toggleChoice)
+
                         font.family: Metrics.fontUi
                         font.pixelSize: Metrics.textBody
                         font.weight: Metrics.weightBody
@@ -1850,7 +1852,6 @@ Rectangle {
                             x: toggleChoice.leftPadding
                             y: toggleChoice.topPadding + (toggleChoice.availableHeight - height) / 2
                             radius: Metrics.radiusInner + 1
-                            opacity: toggleChoice.enabled ? 1 : Theme.disabled
                             color: toggleChoice.checked ? Theme.accent : Theme.track
                             // The track is almost the color of the ground, so the edge shows an empty box.
                             border.width: Metrics.markEdge
@@ -1866,6 +1867,16 @@ Rectangle {
                             Behavior on scale {
                                 SnapSpring {
                                     epsilon: 0.002
+                                }
+                            }
+
+                            Rectangle {
+                                anchors.fill: parent
+                                radius: parent.radius
+                                color: toggleChoice.enabled && toggleChoice.hovered ? Theme.hover : "transparent"
+
+                                Behavior on color {
+                                    Tint {}
                                 }
                             }
 
@@ -1965,7 +1976,7 @@ Rectangle {
                 background: Rectangle {
                     implicitHeight: Metrics.controlHeight
                     radius: Metrics.radiusControl - 1
-                    color: filterButton.hovered || filterPopup.visible ? Theme.track : Theme.field
+                    color: (filterButton.enabled && filterButton.hovered) || filterPopup.visible ? Theme.track : Theme.field
 
                     Behavior on color {
                         Tint {}

@@ -29,11 +29,13 @@ SettingRow {
         }
 
         IconButton {
+            id: lock
+
             anchors.verticalCenter: parent.verticalCenter
             visible: root.lockable
             iconName: "lock"
             color: root.locked ? Theme.accent : Theme.muted
-            opacity: root.locked || hovered || visualFocus ? 1 : 0.45
+            opacity: (root.locked || (enabled && hovered) || visualFocus ? 1 : 0.45) * Theme.disabledOpacity(lock)
             text: root.locked ? qsTr("Unlock %1").arg(root.text) : qsTr("Lock %1").arg(root.text)
             onClicked: {
                 root.locked = !root.locked;

@@ -188,6 +188,8 @@ ColumnLayout {
                 }
 
                 QQC.ToolButton {
+                    id: lockAll
+
                     // Hide the lock button on empty groups too — there's
                     // nothing to lock there, and rendering the unlocked-icon
                     // button on an empty section is just visual noise.
@@ -196,7 +198,7 @@ ColumnLayout {
                     icon.name: root.allLocked ? "object-locked" : "object-unlocked"
                     icon.width: Design.Metrics.iconSmall
                     icon.height: Design.Metrics.iconSmall
-                    opacity: root.allLocked ? 1 : 0.4
+                    opacity: (root.allLocked ? 1 : 0.4) * Design.Theme.disabledOpacity(lockAll)
                     display: QQC.ToolButton.IconOnly
                     QQC.ToolTip.text: root.allLocked ? qsTr("Unlock all in %1", "@info:tooltip").arg(root.title) : qsTr("Lock all in %1", "@info:tooltip").arg(root.title)
                     QQC.ToolTip.visible: hovered
@@ -225,7 +227,7 @@ ColumnLayout {
         }
 
         background: Rectangle {
-            color: headerDelegate.hovered ? Design.Theme.hover : "transparent"
+            color: headerDelegate.enabled && headerDelegate.hovered ? Design.Theme.hover : "transparent"
             radius: Design.Metrics.space4
 
             Rectangle {
@@ -246,6 +248,9 @@ ColumnLayout {
     // the rows reaches the host's layout. See "The body is in the layout" above.
     ColumnLayout {
         id: body
+
+        // See Theme.disabledOpacity().
+        readonly property bool dimsContent: !root.expanded
 
         // No indent of its own: a row in a group starts and ends where a row
         // outside one does, and needs no more width.

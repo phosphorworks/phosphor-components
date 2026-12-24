@@ -183,7 +183,7 @@ Item {
 
                 background: Rectangle {
                     radius: Design.Metrics.radiusControl
-                    color: !root.isPerScreen ? Design.Theme.tint(Design.Theme.accent, 0.16) : allButton.hovered ? Design.Theme.track : Design.Theme.field
+                    color: !root.isPerScreen ? Design.Theme.tint(Design.Theme.accent, 0.16) : allButton.enabled && allButton.hovered ? Design.Theme.track : Design.Theme.field
                     border.width: !root.isPerScreen ? Design.Metrics.focusWidth : Design.Metrics.lineWidth
                     border.color: !root.isPerScreen ? Design.Theme.accent : Design.Theme.line
 

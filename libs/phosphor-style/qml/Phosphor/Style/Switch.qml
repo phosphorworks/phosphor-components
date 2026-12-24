@@ -19,6 +19,8 @@ T.Switch {
     padding: 0
     spacing: Metrics.space10
 
+    opacity: Theme.disabledOpacity(control)
+
     font.family: Metrics.fontUi
     font.pixelSize: Metrics.textBody
     font.weight: Metrics.weightBody
@@ -29,11 +31,20 @@ T.Switch {
         x: control.text ? (control.mirrored ? control.width - width - control.rightPadding : control.leftPadding) : control.leftPadding + (control.availableWidth - width) / 2
         y: control.topPadding + (control.availableHeight - height) / 2
         radius: 13
-        opacity: control.enabled ? 1 : Theme.disabled
         color: control.checked ? Theme.accent : Theme.track
 
         Behavior on color {
             Tint {}
+        }
+
+        Rectangle {
+            anchors.fill: parent
+            radius: parent.radius
+            color: control.enabled && control.hovered ? Theme.hover : "transparent"
+
+            Behavior on color {
+                Tint {}
+            }
         }
 
         Rectangle {

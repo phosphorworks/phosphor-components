@@ -11,11 +11,12 @@ T.Button {
 
     property string iconName
     property real iconSize: Metrics.iconSmall
-    property color color: hovered || down ? Theme.text : Theme.muted
+    property color color: (enabled && hovered) || down ? Theme.text : Theme.muted
 
     implicitWidth: 28
     implicitHeight: 28
     scale: down ? Metrics.pressScaleSmall : 1
+    opacity: Theme.disabledOpacity(control)
 
     Accessible.name: text
 
@@ -36,7 +37,7 @@ T.Button {
 
     background: Rectangle {
         radius: Metrics.radiusControl - 2
-        color: control.hovered ? Theme.hover : "transparent"
+        color: control.enabled && control.hovered ? Theme.hover : "transparent"
 
         Behavior on color {
             Tint {}

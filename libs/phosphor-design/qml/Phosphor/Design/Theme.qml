@@ -331,6 +331,21 @@ QtObject {
     readonly property color selected: tint(accent, selectedAlpha) // the current row of a list
     readonly property real disabled: 0.5 // the opacity of a control that cannot be used
 
+    // The opacity of a control as a whole. A control inside a disabled part that is dim already does
+    // not become dim a second time. A part that fades when it becomes disabled has a `dimsContent`
+    // that is true while it is off, because its own opacity is still 1 when the fade starts. QML cannot
+    // tell a control that is disabled itself from one in a disabled part. Thus the first one is at
+    // full opacity for the time of the fade.
+    function disabledOpacity(control: Item): real {
+        if (control.enabled)
+            return 1;
+        for (let part = control.parent; part && !part.enabled; part = part.parent) {
+            if (part.opacity < 1 || part.dimsContent === true) // qmllint disable missing-property
+                return 1;
+        }
+        return disabled;
+    }
+
     // The same color with a different opacity: the plate of an icon, a measurement band.
     function tint(c: color, alpha: real): color {
         return Qt.rgba(c.r, c.g, c.b, alpha);

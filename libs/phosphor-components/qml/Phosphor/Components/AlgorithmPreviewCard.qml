@@ -71,7 +71,7 @@ T.AbstractButton {
         Rectangle {
             anchors.fill: parent
             radius: parent.radius
-            color: root.selected ? Design.Theme.selected : root.hovered ? Design.Theme.hover : Design.Theme.tint(Design.Theme.hover, 0)
+            color: root.selected ? Design.Theme.selected : root.enabled && root.hovered ? Design.Theme.hover : Design.Theme.tint(Design.Theme.hover, 0)
 
             Behavior on color {
                 Design.Tint {}

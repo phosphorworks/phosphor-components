@@ -16,7 +16,7 @@ import QtQuick.Templates as T
 T.Button {
     id: control
 
-    readonly property color _ink: !enabled ? Theme.muted : highlighted ? Theme.ink : flat && !hovered ? Theme.muted : Theme.text
+    readonly property color _ink: highlighted ? Theme.ink : flat && !(enabled && hovered) ? Theme.muted : Theme.text
     readonly property real _inset: Math.max(0, (Metrics.targetMin - Metrics.controlHeight) / 2)
 
     implicitWidth: Math.max(implicitBackgroundWidth + leftInset + rightInset, implicitContentWidth + leftPadding + rightPadding)
@@ -27,6 +27,7 @@ T.Button {
     bottomInset: _inset
     spacing: Metrics.space8
     scale: down ? Metrics.pressScale : 1
+    opacity: Theme.disabledOpacity(control)
 
     font.family: Metrics.fontUi
     font.pixelSize: Metrics.textBody
@@ -110,11 +111,21 @@ T.Button {
         implicitWidth: 30
         implicitHeight: Metrics.controlHeight
         radius: Metrics.radiusControl - 1
-        opacity: control.enabled ? 1 : Theme.disabled
-        color: control.highlighted ? Theme.accent : control.flat ? (control.hovered ? Theme.hover : "transparent") : control.hovered ? Theme.track : Theme.field
+        color: control.highlighted ? Theme.accent : control.flat ? (control.enabled && control.hovered ? Theme.hover : "transparent") : control.enabled && control.hovered ? Theme.track : Theme.field
 
         Behavior on color {
             Tint {}
+        }
+
+        // The accent has no lighter step.
+        Rectangle {
+            anchors.fill: parent
+            radius: parent.radius
+            color: control.highlighted && control.enabled && control.hovered ? Theme.hover : "transparent"
+
+            Behavior on color {
+                Tint {}
+            }
         }
 
         FocusRing {

@@ -22,6 +22,8 @@ Column {
 
     property bool active: false
     property bool deeper: true
+    // See Theme.disabledOpacity().
+    readonly property bool dimsContent: !active
 
     x: active ? 0 : deeper ? Metrics.space48 : -Metrics.space48
     opacity: active ? 1 : 0

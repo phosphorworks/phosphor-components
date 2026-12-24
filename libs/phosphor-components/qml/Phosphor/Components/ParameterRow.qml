@@ -535,6 +535,8 @@ Item {
 
         // ── LOCK TOGGLE ──────────────────────────────────────────────
         ToolButton {
+            id: lockButton
+
             readonly property bool isLocked: paramDelegate._isLocked()
 
             visible: paramDelegate.enableLocking
@@ -542,7 +544,7 @@ Item {
             icon.name: isLocked ? "object-locked" : "object-unlocked"
             icon.width: Design.Metrics.iconSmall
             icon.height: Design.Metrics.iconSmall
-            opacity: isLocked ? 1 : 0.4
+            opacity: (isLocked ? 1 : 0.4) * Design.Theme.disabledOpacity(lockButton)
             display: ToolButton.IconOnly
             Accessible.name: isLocked ? qsTr("Unlock %1", "@action:button").arg(paramDelegate.paramData ? (paramDelegate.paramData.name || paramDelegate.paramData.id || "") : "") : qsTr("Lock %1", "@action:button").arg(paramDelegate.paramData ? (paramDelegate.paramData.name || paramDelegate.paramData.id || "") : "")
             ToolTip.text: isLocked ? qsTr("Won't be randomized", "@info:tooltip") : qsTr("Will be randomized", "@info:tooltip")

@@ -97,7 +97,7 @@ Item {
 
             background: Rectangle {
                 radius: Metrics.radiusControl
-                color: row.held ? Theme.track : row.hovered ? Theme.hover : "transparent"
+                color: row.held ? Theme.track : row.enabled && row.hovered ? Theme.hover : "transparent"
 
                 Behavior on color {
                     Tint {}
@@ -117,7 +117,7 @@ Item {
                     anchors.verticalCenter: parent.verticalCenter
                     name: "grip"
                     size: Metrics.iconSmall
-                    color: row.hovered || row.held ? Theme.text : Theme.muted
+                    color: (row.enabled && row.hovered) || row.held ? Theme.text : Theme.muted
                 }
 
                 Text {

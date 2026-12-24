@@ -8,13 +8,14 @@ import Phosphor.Design
 T.ToolButton {
     id: control
 
-    readonly property color _ink: !enabled ? Theme.muted : checked ? Theme.accent : hovered || down ? Theme.text : Theme.muted
+    readonly property color _ink: checked ? Theme.accent : (enabled && hovered) || down ? Theme.text : Theme.muted
 
     implicitWidth: Math.max(implicitBackgroundWidth + leftInset + rightInset, implicitContentWidth + leftPadding + rightPadding)
     implicitHeight: Math.max(implicitBackgroundHeight + topInset + bottomInset, implicitContentHeight + topPadding + bottomPadding)
     padding: Metrics.space6
     spacing: Metrics.space6
     scale: down ? Metrics.pressScaleSmall : 1
+    opacity: Theme.disabledOpacity(control)
 
     font.family: Metrics.fontUi
     font.pixelSize: Metrics.textBody
@@ -95,7 +96,7 @@ T.ToolButton {
         implicitWidth: 28
         implicitHeight: 28
         radius: Metrics.radiusControl - 2
-        color: control.hovered ? Theme.hover : "transparent"
+        color: control.enabled && control.hovered ? Theme.hover : "transparent"
 
         Behavior on color {
             Tint {}
