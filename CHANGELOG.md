@@ -15,6 +15,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
 - `ListRow.art` and `LayoutPreview.art` show the icon of an app in the place of the line icon, as `AppButton.art` does.
 - `ListRow.description` tells a screen reader what the row does not show. `ListRow.tabStop` lets a list with a
   cursor of its own be one Tab stop, and `ListRow.hovered` lets a list show the tooltip of a row.
+- `ListRow` with `highlighted` is selected for a screen reader, as with `selected`.
 - `PopupFrame.backdropBlurred`: a host that draws a blur behind the card sets it to true, and the body is then glass
   (`PopupFrame.glassColor`). `PopupFrame.backdropRadius` gives the host the corners. The body stays opaque on every
   other host.
