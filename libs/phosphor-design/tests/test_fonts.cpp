@@ -9,13 +9,16 @@
 
 #include <PhosphorDesign/Fonts.h>
 
+#include <QFile>
 #include <QFontDatabase>
 #include <QFontInfo>
 #include <QGuiApplication>
 #include <QImage>
 #include <QPainter>
 #include <QRawFont>
+#include <QScopeGuard>
 #include <QSignalSpy>
+#include <QtEndian>
 
 namespace {
 
@@ -194,6 +197,45 @@ private Q_SLOTS:
         QVERIFY(!english.contains(QStringLiteral("Phosphor Test Symbols")));
         QVERIFY(QFontDatabase::hasFamily(QStringLiteral("Phosphor Test Icons")));
         QVERIFY(!english.contains(QStringLiteral("Phosphor Test Icons")));
+
+        // The rule for one family gives the same answer.
+        const QLocale language(QLocale::English);
+        for (const QString& family : QFontDatabase::families()) {
+            QVERIFY2(PhosphorDesign::isInterfaceFont(family, language) == english.contains(family), qPrintable(family));
+        }
+        QVERIFY(!PhosphorDesign::isInterfaceFont(QStringLiteral("Phosphor No Such Font"), language));
+        QVERIFY(!PhosphorDesign::isInterfaceFont(QString(), language));
+        QVERIFY(!PhosphorDesign::isInterfaceFont(QStringLiteral("sans-serif"), language));
+        QVERIFY(PhosphorDesign::isInterfaceFont(QStringLiteral("manrope"), language)); // in any case
+        QVERIFY(!PhosphorDesign::isInterfaceFont(QStringLiteral("Manr"), language));
+    }
+
+    // Qt lists such a family only as "Name [Foundry]", and a setting of the
+    // desktop has the name alone.
+    void aFamilyOfTwoFoundriesIsAnInterfaceFontByItsName()
+    {
+        const QString family = QStringLiteral("Phosphor Test Semi");
+        const int medium = addTestFont(QStringLiteral("PhosphorTestSemi-Medium"));
+        QVERIFY(medium >= 0);
+        const auto removeMedium = qScopeGuard([medium] {
+            QFontDatabase::removeApplicationFont(medium);
+        });
+        QFile file(QStringLiteral(PHOSPHOR_DESIGN_TEST_FONTS "/PhosphorTestSemi-Bold.ttf"));
+        QVERIFY(file.open(QIODevice::ReadOnly));
+        QByteArray bold = file.readAll();
+        // The table directory has the offset of OS/2 8 bytes after its tag,
+        // and the vendor is at byte 58 of the table.
+        const qsizetype entry = bold.indexOf("OS/2");
+        QVERIFY(entry > 0);
+        bold.replace(qsizetype(qFromBigEndian<quint32>(bold.constData() + entry + 8)) + 58, 4, "ACME");
+        const int other = QFontDatabase::addApplicationFontFromData(bold);
+        QVERIFY(other >= 0);
+        const auto removeOther = qScopeGuard([other] {
+            QFontDatabase::removeApplicationFont(other);
+        });
+        QVERIFY(!QFontDatabase::families().contains(family));
+        QVERIFY(PhosphorDesign::isInterfaceFont(family, QLocale(QLocale::English)));
+        QVERIFY(!PhosphorDesign::isInterfaceFont(QStringLiteral("Phosphor Test"), QLocale(QLocale::English)));
     }
 
     // The test font has A to Z only. Manrope has German and Russian letters, and

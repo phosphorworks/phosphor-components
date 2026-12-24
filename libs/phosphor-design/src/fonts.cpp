@@ -90,6 +90,18 @@ bool isSymbolic(const QRawFont& font)
     return table.size() > kClassOffset && table.at(kClassOffset) == kSymbolicClass;
 }
 
+// Whether text with @p letters can use the installed @p family.
+bool drawsLetters(const QString& family, const QSet<char32_t>& letters)
+{
+    if (QFontDatabase::isPrivateFamily(family)) {
+        return false;
+    }
+    const QRawFont font = QRawFont::fromFont(QFont(family));
+    return !isSymbolic(font) && std::ranges::all_of(letters, [&font](char32_t letter) {
+        return font.supportsCharacter(letter);
+    });
+}
+
 } // namespace
 
 bool registerFonts()
@@ -139,19 +151,30 @@ int strongFontWeight(const QString& family)
     return weight != 0 ? weight : QFont::Bold;
 }
 
+bool isInterfaceFont(const QString& family, const QLocale& language)
+{
+    registerFonts();
+    // The names of interfaceFontFamilies(). hasFamily() would also accept an
+    // empty name or an alias that is in no list, for which fontconfig gives
+    // another family. The list has "Name [Foundry]" for a family with faces of
+    // two foundries.
+    const QStringList families = QFontDatabase::families();
+    const bool installed = !family.isEmpty() && std::ranges::any_of(families, [&family](const QString& entry) {
+        return entry.startsWith(family, Qt::CaseInsensitive)
+            && (entry.size() == family.size()
+                || (entry.endsWith(QLatin1Char(']'))
+                    && entry.indexOf(QLatin1String(" ["), family.size()) == family.size()));
+    });
+    return installed && drawsLetters(family, lettersOf(language));
+}
+
 QStringList interfaceFontFamilies(const QLocale& language)
 {
     registerFonts();
     const QSet<char32_t> letters = lettersOf(language);
     QStringList families = QFontDatabase::families();
     families.removeIf([&letters](const QString& family) {
-        if (QFontDatabase::isPrivateFamily(family)) {
-            return true;
-        }
-        const QRawFont font = QRawFont::fromFont(QFont(family));
-        return isSymbolic(font) || !std::ranges::all_of(letters, [&font](char32_t letter) {
-                   return font.supportsCharacter(letter);
-               });
+        return !drawsLetters(family, letters);
     });
     return families;
 }
