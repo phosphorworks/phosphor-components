@@ -14,6 +14,8 @@ Item {
 
     property string icon
     property string text
+    // The name of the item for a screen reader, when the text gives a value in place of the name.
+    property string name
     property bool checked: false
     property bool hasMore: false // a detail page opens from the trailing button
     property string moreLabel
@@ -51,7 +53,8 @@ Item {
         anchors.right: more.visible ? more.left : parent.right
         scale: down ? Metrics.pressScale : 1
 
-        Accessible.name: root.text
+        Accessible.name: root.name || root.text
+        Accessible.description: root.name !== "" && root.text !== root.name ? root.text : ""
         Accessible.role: Accessible.CheckBox
         Accessible.checked: root.checked
 
