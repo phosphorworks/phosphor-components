@@ -50,7 +50,7 @@ Column {
 
         Accessible.name: root.text
         Accessible.description: [root.value, root.description].filter(part => part !== "").join(", ")
-        Accessible.selected: root.selected
+        Accessible.selected: root.selected || root.highlighted
 
         onClicked: root.clicked()
 

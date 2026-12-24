@@ -67,6 +67,36 @@ Window {
         QCOMPARE(tile->text(QAccessible::Description), QString());
     }
 
+    // The current row of a list is selected for a screen reader too.
+    void theCurrentRowOfAListIsSelected()
+    {
+        QmlScene s;
+        QVERIFY(s.load(R"QML(
+import QtQuick
+import Phosphor.Design
+
+Window {
+    width: 320
+    height: 160
+
+    ListRow {
+        objectName: "row"
+        text: "Example"
+    }
+}
+)QML"));
+        QQuickItem* item = s.item(QStringLiteral("row"));
+        QVERIFY(item);
+        const auto* row = named(item);
+        QVERIFY(row);
+        QVERIFY(!row->state().selected);
+        item->setProperty("highlighted", true);
+        QVERIFY(row->state().selected);
+        item->setProperty("highlighted", false);
+        item->setProperty("selected", true);
+        QVERIFY(row->state().selected);
+    }
+
     void tileWithNoNameUsesItsText()
     {
         QmlScene s;
