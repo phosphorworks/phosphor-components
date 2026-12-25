@@ -1,8 +1,8 @@
 // SPDX-FileCopyrightText: 2026 Phosphor Works Team
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
-// ListRow and LayoutPreview show the icon of an app in the place of their line
-// icon, and a list with a cursor of its own keeps its rows out of the Tab chain.
+// ListRow, LayoutPreview and WindowFrame show the icon of an app in the place of
+// their line icon, and a list with a cursor of its own keeps its rows out of the Tab chain.
 
 #include "QmlScene.h"
 
@@ -72,6 +72,18 @@ Window {
         height: 100
         art: drawing
         windows: [{ x: 0, y: 0, w: 0.5, h: 1, label: "1", icon: "edit" }, { x: 0.5, y: 0, w: 0.5, h: 1, app: "editor" }]
+    }
+
+    WindowFrame {
+        objectName: "frame"
+        x: 240
+        y: 120
+        width: 200
+        height: 120
+        icon: "window"
+        art: win.art ? drawing : null
+        title: "Letter"
+        buttons: false
     }
 }
 )";
@@ -162,6 +174,27 @@ private Q_SLOTS:
         s.window()->setProperty("previewWidth", 40);
         QTRY_VERIFY(arts(preview).isEmpty());
         QVERIFY(lineIcons(preview).isEmpty());
+    }
+
+    void aFrameShowsTheIconOfTheApp()
+    {
+        QmlScene s;
+        QVERIFY(s.load(kScene));
+        QQuickItem* frame = s.item(QStringLiteral("frame"));
+        QCOMPARE(arts(frame).size(), 1);
+        QQuickItem* art = arts(frame).constFirst();
+        QCOMPARE(art->size(), QSizeF(16, 16));
+        QVERIFY(lineIcons(frame).isEmpty());
+        // The title is after the icon, and stays there with the line icon.
+        QQuickItem* title = textOf(frame, QStringLiteral("Letter"));
+        QVERIFY(title);
+        const qreal end = art->mapToItem(frame, QPointF(art->width(), 0)).x();
+        QCOMPARE(title->mapToItem(frame, QPointF()).x(), end + 10);
+
+        s.window()->setProperty("art", false);
+        QVERIFY(arts(frame).isEmpty());
+        QCOMPARE(lineIcons(frame), QStringList{QStringLiteral("window")});
+        QCOMPARE(title->mapToItem(frame, QPointF()).x(), end + 10);
     }
 
     // The number of a zone and an icon do not cover each other.
