@@ -286,6 +286,15 @@ private Q_SLOTS:
         QCOMPARE(
             QQmlProperty::read(items[0], QStringLiteral("Accessible.description"), qmlContext(items[0])).toString(),
             QStringLiteral("Ctrl+C"));
+        QStringList withSubmenu;
+        for (QQuickItem* item : items) {
+            const auto description =
+                QQmlProperty::read(item, QStringLiteral("Accessible.description"), qmlContext(item));
+            if (description.toString() == QLatin1String("Submenu")) {
+                withSubmenu.append(item->property("text").toString());
+            }
+        }
+        QCOMPARE(withSubmenu, QStringList{QStringLiteral("View")});
         QCOMPARE(items[0]->property("keys").toStringList(), (QStringList{QStringLiteral("Ctrl"), QStringLiteral("C")}));
 
         // Danger item uses Theme.danger and renders HTML-like text as PlainText.

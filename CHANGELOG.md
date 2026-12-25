@@ -95,6 +95,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
 
 ### Changed
 
+- `Chip` cuts its text when it has less space than the text needs.
+- `ContextMenu` tells a screen reader which item has a submenu.
 - The build needs CMake 3.24 or later. Before, it needed 3.23. A project that builds a library of this repository from
   source needs the same version.
 - The sliders in a `SettingGroup` keep the room of the widest value, so the tracks of rows of one kind have the same two
