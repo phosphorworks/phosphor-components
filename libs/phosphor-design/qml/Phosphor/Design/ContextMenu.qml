@@ -686,7 +686,7 @@ Item {
 
                             Accessible.role: Accessible.MenuItem
                             Accessible.name: text
-                            Accessible.description: keys.join("+")
+                            Accessible.description: hasSub ? qsTr("Submenu") : keys.join("+")
                             Accessible.checkable: isCheckable
                             Accessible.checked: isChecked
                             Accessible.focused: isCurrent

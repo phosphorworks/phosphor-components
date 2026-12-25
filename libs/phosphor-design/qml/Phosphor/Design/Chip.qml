@@ -9,6 +9,8 @@ import QtQuick
 // `tone` gives the chip a color for a state: "accent", "success", "warning" or "danger". A chip
 // that only gives a category keeps the "neutral" tone.
 //
+// A chip with less space than its text cuts the text.
+//
 // A button that has a chip as its content sets `hovered`, and the chip then shows the pointer.
 Rectangle {
     id: root
@@ -20,7 +22,10 @@ Rectangle {
 
     readonly property color _color: tone === "accent" ? Theme.accent : tone === "success" ? Theme.success : tone === "warning" ? Theme.warning : tone === "danger" ? Theme.danger : Theme.muted
 
-    implicitWidth: row.implicitWidth + 2 * Metrics.space8
+    // The space beside the text.
+    readonly property real _around: 2 * Metrics.space8 + (iconName !== "" ? glyph.width + row.spacing : 0)
+
+    implicitWidth: label.implicitWidth + _around
     implicitHeight: 22
     radius: height / 2
     color: tone === "neutral" ? Theme.track : Theme.tint(_color, 0.22)
@@ -45,6 +50,8 @@ Rectangle {
         spacing: Metrics.space4
 
         Icon {
+            id: glyph
+
             anchors.verticalCenter: parent.verticalCenter
             visible: root.iconName !== ""
             name: root.iconName
@@ -53,7 +60,11 @@ Rectangle {
         }
 
         Text {
+            id: label
+
             anchors.verticalCenter: parent.verticalCenter
+            width: Math.min(implicitWidth, Math.max(0, root.width - root._around))
+            elide: Text.ElideRight
             text: root.text
             textFormat: Text.PlainText
             color: Theme.text

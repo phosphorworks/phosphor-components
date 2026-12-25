@@ -35,6 +35,13 @@ Window {
         }
     }
 
+    Chip {
+        objectName: "chip"
+        y: 240
+        iconName: "edit"
+        text: "A chip with a long text"
+    }
+
     ListRow {
         objectName: "plain"
         width: 200
@@ -174,6 +181,34 @@ private Q_SLOTS:
         s.window()->setProperty("previewWidth", 40);
         QTRY_VERIFY(arts(preview).isEmpty());
         QVERIFY(lineIcons(preview).isEmpty());
+    }
+
+    // A chip has the width of its text, and it cuts the text when it has less.
+    void aChipCutsItsTextToItsWidth()
+    {
+        QmlScene s;
+        QVERIFY(s.load(kScene));
+        QQuickItem* chip = s.item(QStringLiteral("chip"));
+        QVERIFY(chip);
+        QQuickItem* label = nullptr;
+        const auto rows = chip->childItems();
+        for (QQuickItem* row : rows) {
+            const auto items = row->childItems();
+            for (QQuickItem* item : items) {
+                if (item->property("elide").isValid()) {
+                    label = item;
+                }
+            }
+        }
+        QVERIFY(label);
+        QVERIFY(!label->property("truncated").toBool());
+        const qreal full = chip->implicitWidth();
+        chip->setWidth(80);
+        s.settle();
+        QVERIFY(label->property("truncated").toBool());
+        const qreal end = label->mapToItem(chip, QPointF(label->width(), 0)).x();
+        QVERIFY2(end <= 80 - 7, qPrintable(QString::number(end)));
+        QCOMPARE(chip->implicitWidth(), full);
     }
 
     void aFrameShowsTheIconOfTheApp()
