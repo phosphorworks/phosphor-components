@@ -14,11 +14,15 @@ import QtQuick.Effects
 // WindowFrame shows that title bar, so it has no tab and no control of the app. Put the tabs and
 // the controls of the app in a WindowRow at the top of the content.
 //
+// `icon` is a line icon of the set. `art` is for the icon of an app: the component fills the place
+// of the icon.
+//
 //   WindowFrame { icon: "terminal"; title: "Terminal"; focused: true; Terminal { anchors.fill: parent } }
 Rectangle {
     id: root
 
     property string icon
+    property Component art: null
     property string title
     property bool focused: false
     property bool buttons: true
@@ -54,15 +58,23 @@ Rectangle {
 
             x: Metrics.padCard - root.border.width
             anchors.verticalCenter: parent.verticalCenter
-            visible: root.icon !== ""
+            visible: root.icon !== "" && root.art === null
             name: root.icon
             size: Metrics.iconSmall
             color: root.focused ? Theme.text : Theme.muted
         }
 
+        Loader {
+            anchors.fill: glyph
+            active: root.art !== null
+            sourceComponent: root.art
+        }
+
         Text {
-            anchors.left: glyph.visible ? glyph.right : parent.left
-            anchors.leftMargin: glyph.visible ? Metrics.iconGap : Metrics.padCard
+            readonly property bool hasIcon: root.icon !== "" || root.art !== null
+
+            anchors.left: hasIcon ? glyph.right : parent.left
+            anchors.leftMargin: hasIcon ? Metrics.iconGap : Metrics.padCard
             anchors.right: trailing.left
             anchors.rightMargin: Metrics.space8
             anchors.verticalCenter: parent.verticalCenter
