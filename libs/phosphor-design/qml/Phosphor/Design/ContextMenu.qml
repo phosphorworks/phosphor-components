@@ -34,6 +34,8 @@ Item {
     property real anchorY: 0
     property real boundsWidth: parent ? parent.width : 0
     property real boundsHeight: parent ? parent.height : 0
+    // The menu and its submenu keep this distance to each edge of the bounds.
+    property real boundsMargin: 0
     property real minWidth: 180
     property real maxWidth: 320
     property real maxHeight: 0
@@ -66,6 +68,8 @@ Item {
 
     readonly property real _boundsW: boundsWidth > 0 ? boundsWidth : width
     readonly property real _boundsH: boundsHeight > 0 ? boundsHeight : height
+    // With no bounds yet, the size of the menu must not depend on itself.
+    readonly property real _margin: boundsWidth > 0 && boundsHeight > 0 ? boundsMargin : 0
     readonly property real _panelPadding: Metrics.space6
     readonly property real _rowHeight: Metrics.controlHeight + Metrics.space6
     readonly property real _separatorHeight: Metrics.space10 + Metrics.lineWidth
@@ -73,39 +77,39 @@ Item {
 
     readonly property real _mainWidth: _measurePanelWidth(_items)
     readonly property real _mainHeight: _measurePanelHeight(_items)
-    readonly property bool _mainFlippedX: _boundsW > 0 && anchorX + _mainWidth > _boundsW
-    readonly property bool _mainFlippedY: _boundsH > 0 && anchorY + _mainHeight > _boundsH
+    readonly property bool _mainFlippedX: _boundsW > 0 && anchorX + _mainWidth > _boundsW - _margin
+    readonly property bool _mainFlippedY: _boundsH > 0 && anchorY + _mainHeight > _boundsH - _margin
     readonly property real _mainX: {
         if (_boundsW <= 0)
             return anchorX;
         const raw = _mainFlippedX ? anchorX - _mainWidth : anchorX;
-        return Math.max(0, Math.min(raw, _boundsW - _mainWidth));
+        return Math.max(_margin, Math.min(raw, _boundsW - _mainWidth - _margin));
     }
     readonly property real _mainY: {
         if (_boundsH <= 0)
             return anchorY;
         const raw = _mainFlippedY ? anchorY - _mainHeight : anchorY;
-        return Math.max(0, Math.min(raw, _boundsH - _mainHeight));
+        return Math.max(_margin, Math.min(raw, _boundsH - _mainHeight - _margin));
     }
 
     readonly property real _subWidth: _renderedSubmenuItems.length > 0 ? _measurePanelWidth(_renderedSubmenuItems) : 0
     readonly property real _subHeight: _renderedSubmenuItems.length > 0 ? _measurePanelHeight(_renderedSubmenuItems) : 0
     readonly property real _subAnchorY: _openSubmenuIndex >= 0 ? _mainY + _panelPadding + _itemOffsetY(_items, _openSubmenuIndex) - mainPanel.scrollY : _lastSubAnchorY
-    readonly property bool _subFlippedX: _boundsW > 0 && (_mainX + _mainWidth - Metrics.space4 + _subWidth > _boundsW)
-    readonly property bool _subFlippedY: _boundsH > 0 && (_subAnchorY - _panelPadding + _subHeight > _boundsH)
+    readonly property bool _subFlippedX: _boundsW > 0 && (_mainX + _mainWidth - Metrics.space4 + _subWidth > _boundsW - _margin)
+    readonly property bool _subFlippedY: _boundsH > 0 && (_subAnchorY - _panelPadding + _subHeight > _boundsH - _margin)
     readonly property real _subX: {
         const rightX = _mainX + _mainWidth - Metrics.space4;
         if (_boundsW <= 0)
             return rightX;
         const raw = _subFlippedX ? _mainX - _subWidth + Metrics.space4 : rightX;
-        return Math.max(0, Math.min(raw, _boundsW - _subWidth));
+        return Math.max(_margin, Math.min(raw, _boundsW - _subWidth - _margin));
     }
     readonly property real _subY: {
         const preferred = _subAnchorY - _panelPadding;
         if (_boundsH <= 0)
             return preferred;
         const raw = _subFlippedY ? (_subAnchorY + _rowHeight + _panelPadding - _subHeight) : preferred;
-        return Math.max(0, Math.min(raw, _boundsH - _subHeight));
+        return Math.max(_margin, Math.min(raw, _boundsH - _subHeight - _margin));
     }
 
     function open(ax: real, ay: real, newItems) {
@@ -280,7 +284,7 @@ Item {
         }
         let w = Math.max(minWidth, Math.min(widest + 2 * _panelPadding, maxWidth));
         if (_boundsW > 0)
-            w = Math.min(w, _boundsW);
+            w = Math.min(w, Math.max(0, _boundsW - 2 * _margin));
         return w;
     }
 
@@ -290,7 +294,7 @@ Item {
         if (maxHeight > 0)
             limit = Math.min(limit, maxHeight);
         if (_boundsH > 0)
-            limit = Math.min(limit, _boundsH);
+            limit = Math.min(limit, _boundsH - 2 * _margin);
         return Math.max(0, limit);
     }
 

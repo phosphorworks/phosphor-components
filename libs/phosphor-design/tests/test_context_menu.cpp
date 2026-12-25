@@ -139,6 +139,44 @@ private Q_SLOTS:
         QVERIFY(QMetaObject::invokeMethod(s.root(), "setReduced", Q_ARG(QVariant, false)));
     }
 
+    /// The menu and its submenu stay away from the edges by the margin of the bounds.
+    void boundsMargin()
+    {
+        QmlScene s;
+        QVERIFY(s.load(kScene));
+        QQuickItem* menu = s.item(QStringLiteral("menu"));
+        QQuickItem* panel = s.item(QStringLiteral("menuPanel"));
+        QQuickItem* subPanel = s.item(QStringLiteral("submenuPanel"));
+        QVERIFY(menu && panel && subPanel);
+        QVERIFY(QMetaObject::invokeMethod(s.root(), "setReduced", Q_ARG(QVariant, true)));
+        QVERIFY(menu->setProperty("boundsMargin", 8));
+
+        const auto inside = [](const QQuickItem* item) {
+            return item->x() >= 8.0 && item->y() >= 8.0 && item->x() + item->width() <= 632.0
+                && item->y() + item->height() <= 472.0;
+        };
+        for (const QPointF& at :
+             {QPointF(2, 2), QPointF(638, 478), QPointF(2, 478), QPointF(638, 2), QPointF(300, 330)}) {
+            QVERIFY(openMenu(menu, at.x(), at.y()));
+            s.settle();
+            QVERIFY2(inside(panel), qPrintable(QStringLiteral("the menu at %1, %2").arg(at.x()).arg(at.y())));
+            s.key(Qt::Key_Down);
+            s.key(Qt::Key_Down);
+            s.key(Qt::Key_Right);
+            s.settle();
+            QVERIFY(subPanel->isVisible());
+            QVERIFY2(inside(subPanel), qPrintable(QStringLiteral("the submenu at %1, %2").arg(at.x()).arg(at.y())));
+        }
+
+        // The menu is as high as the bounds with the margin, and it scrolls.
+        QVERIFY(menu->setProperty("boundsHeight", 100));
+        QVERIFY(openMenu(menu, 40, 20));
+        s.settle();
+        QCOMPARE(panel->y(), 8.0);
+        QCOMPARE(panel->height(), 84.0);
+        QVERIFY(QMetaObject::invokeMethod(s.root(), "setReduced", Q_ARG(QVariant, false)));
+    }
+
     void keyboardNavigationAndTrigger()
     {
         QmlScene s;
