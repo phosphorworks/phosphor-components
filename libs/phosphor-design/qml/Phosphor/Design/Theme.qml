@@ -269,7 +269,10 @@ QtObject {
     readonly property color sidebar: _ground(["surface_container"], ["surface_container_high", "surface_container_low"], _system ? _sysSidebar : _now.sidebar) // navigation columns
     readonly property color surface: _ground(["surface_container_high", "surface_container"], ["surface_container", "surface", "background"], _system ? _sysSurface : _now.surface) // windows
     // The opacity of the shell body in the glass material. A host with its own setting binds it.
-    property real glassOpacity: 0.93
+    // Light glass is almost opaque: a dark backdrop makes it gray, and a resting button then has
+    // almost the color of the panel. Glass that knows its backdrop fits its color to it, so it lets
+    // the same part show through in the two modes.
+    property real glassOpacity: dark || backdropLuminance >= 0 ? 0.93 : 0.99
     readonly property color shellSurface: material === "glass" ? openGlassSurface(surface, glassOpacity) : surface // the shell body, panels
     readonly property color card: _ground(["surface_container_highest", "surface_container_high"], ["surface", "surface_container_lowest"], _system ? _sysCard : _now.card) // a group of rows on a window
     readonly property color field: _ground(["surface_bright", "surface_container_highest"], ["surface_container_highest", "surface_container"], _system ? _sysField : _now.field) // fields, resting buttons

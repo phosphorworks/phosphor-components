@@ -100,6 +100,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
 
 ### Changed
 
+- `Theme.glassOpacity` is 0.99 in the light mode, not 0.93. A dark backdrop made light glass gray, and a resting button on
+  it was almost not visible. Glass that knows its backdrop (`Theme.backdropLuminance`) keeps 0.93, as the dark mode does.
+  (phosphorworks/workspace#251)
 - `Chip` cuts its text when it has less space than the text needs.
 - `ContextMenu` tells a screen reader which item has a submenu.
 - The build needs CMake 3.24 or later. Before, it needed 3.23. A project that builds a library of this repository from
