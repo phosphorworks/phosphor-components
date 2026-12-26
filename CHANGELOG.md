@@ -12,6 +12,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
 
 ### Added
 
+- `NotificationCard.bodyLines` gives the number of lines of the text that a closed card shows. The default is one line.
+  A longer text ends with "…". A closed card shows a line break as a space.
 - `ListRow.art`, `LayoutPreview.art` and `WindowFrame.art` show the icon of an app in the place of the line icon, as
   `AppButton.art` does.
 - `ContextMenu.boundsMargin` keeps the menu and its submenu away from the edges of the bounds.

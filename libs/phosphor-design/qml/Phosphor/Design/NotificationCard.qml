@@ -7,7 +7,8 @@ import QtQuick
 // shows the full text, a larger picture and the actions that the owner put inside.
 //
 // With a `count` above 1, the card is the top of a stack. With `flat`, the card has no plate. Use
-// `flat` for one card in a toast.
+// `flat` for one card in a toast. A closed card shows `bodyLines` lines of the text, and a longer
+// text ends with "…". A short text does not make the card higher.
 Item {
     id: root
 
@@ -21,6 +22,7 @@ Item {
     property int count: 1
     property bool expanded: false
     property bool flat: false
+    property int bodyLines: 1
     // A press does something. If not, the card does not show the pointer.
     property bool opens: true
     default property alias actions: actionRow.data
@@ -126,10 +128,13 @@ Item {
 
                     Text {
                         width: parent.width
-                        text: root.body
+                        // Qt draws no "…" after a line that ends at a line break, so a closed card has none.
+                        text: root.expanded ? root.body : root.body.replace(/\s*\n\s*/g, " ")
                         textFormat: Text.PlainText
+                        objectName: "notificationBody"
                         elide: root.expanded ? Text.ElideNone : Text.ElideRight
-                        wrapMode: root.expanded ? Text.Wrap : Text.NoWrap
+                        wrapMode: root.expanded || root.bodyLines > 1 ? Text.Wrap : Text.NoWrap
+                        maximumLineCount: root.expanded ? undefined : Math.max(1, root.bodyLines)
                         color: Theme.muted
                         font.family: Metrics.fontUi
                         font.pixelSize: Metrics.textBody

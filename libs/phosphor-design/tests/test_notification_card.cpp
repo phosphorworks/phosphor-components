@@ -1,7 +1,8 @@
 // SPDX-FileCopyrightText: 2026 Phosphor Works Team
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
-// A press opens a NotificationCard, so the card shows the pointer.
+// A press opens a NotificationCard, so the card shows the pointer. A closed card shows as many
+// lines of its text as its owner sets.
 
 #include "QmlScene.h"
 
@@ -66,6 +67,74 @@ private Q_SLOTS:
         QTRY_VERIFY(color().alpha() > 0);
         card->setEnabled(false);
         QTRY_COMPARE(color().alpha(), 0);
+    }
+
+    void aClosedCardShowsTheLinesThatTheOwnerSets()
+    {
+        QmlScene s;
+        QVERIFY(s.load(kCard));
+        s.settle();
+        QQuickItem* card = s.item(QStringLiteral("card"));
+        QQuickItem* body = s.item(QStringLiteral("notificationBody"));
+        QVERIFY(card && body);
+        const auto lines = [body] {
+            return body->property("lineCount").toInt();
+        };
+        const auto cut = [body] {
+            return body->property("truncated").toBool();
+        };
+        const QString sentence = QStringLiteral("appearance.json, line 4: a comma is missing. ");
+        const qreal low = card->implicitHeight();
+
+        // The default is one line, also for a text with line breaks.
+        card->setProperty("body", sentence.repeated(2));
+        s.settle();
+        QCOMPARE(lines(), 1);
+        QVERIFY(cut());
+        QCOMPARE(card->implicitHeight(), low);
+        // A text that is cut at a line break has no "…", so a closed card joins the lines.
+        const QString broken = QStringLiteral("One\nTwo \n\n Three");
+        card->setProperty("body", broken);
+        s.settle();
+        QCOMPARE(body->property("text").toString(), QStringLiteral("One Two Three"));
+        QCOMPARE(card->implicitHeight(), low);
+        card->setProperty("expanded", true);
+        QCOMPARE(body->property("text").toString(), broken);
+        card->setProperty("expanded", false);
+
+        // The fonts of each machine have a different width, so words come to the text until it has three lines.
+        card->setProperty("bodyLines", 3);
+        QStringList words;
+        const auto addWordsUntil = [&](const auto& isDone) {
+            for (int i = 0; i < 200 && !isDone(); ++i) {
+                words.append(QStringLiteral("comma"));
+                card->setProperty("body", words.join(u' '));
+                s.settle();
+            }
+            return isDone();
+        };
+        card->setProperty("body", QString());
+        s.settle();
+        QVERIFY(addWordsUntil([&lines] {
+            return lines() == 3;
+        }));
+        QVERIFY(!cut());
+        const qreal high = card->implicitHeight();
+        QVERIFY(high > low);
+        // A longer text ends with "…" and does not make the card higher.
+        QVERIFY(addWordsUntil(cut));
+        QCOMPARE(lines(), 3);
+        QCOMPARE(card->implicitHeight(), high);
+        // A short text keeps the height.
+        card->setProperty("body", QStringLiteral("Pictures"));
+        s.settle();
+        QCOMPARE(card->implicitHeight(), low);
+        // An open card shows all of the text.
+        card->setProperty("body", sentence.repeated(8));
+        card->setProperty("expanded", true);
+        s.settle();
+        QVERIFY(lines() > 3);
+        QVERIFY(!cut());
     }
 };
 
