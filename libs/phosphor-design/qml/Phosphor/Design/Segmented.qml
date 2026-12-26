@@ -20,6 +20,8 @@ T.Control {
     property var value
     property string label // what the choice is, for a screen reader
 
+    readonly property var _current: (options ?? []).find(option => option.value === value)
+
     signal picked(var value)
 
     function _step(by: int) {
@@ -40,6 +42,9 @@ T.Control {
 
     Accessible.role: Accessible.RadioButton
     Accessible.name: label
+    // The options are no Tab stops, so the control tells which one is on.
+    Accessible.description: _current?.text ?? ""
+    Accessible.checked: _current !== undefined
 
     // With a value that no option has, nothing is on.
     onValueChanged: if (!(options ?? []).some(option => option.value === value))
