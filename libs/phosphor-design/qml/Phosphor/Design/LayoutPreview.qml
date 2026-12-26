@@ -42,6 +42,8 @@ Item {
         model: root.windows
 
         Rectangle {
+            id: pane
+
             required property var modelData
             readonly property bool focused: modelData.focused === true
             readonly property bool selected: modelData.selected === true
@@ -94,12 +96,17 @@ Item {
                 sourceComponent: root.art
             }
 
-            Icon {
+            // An Icon is a shape with a path, and a list of previews can have a hundred windows. So only a window that
+            // shows one makes it.
+            Loader {
                 anchors.centerIn: parent
-                visible: root.art === null && parent._iconFits && parent.modelData.icon !== undefined
-                name: parent.modelData.icon ?? ""
-                size: Metrics.iconSmall
-                color: parent.focused ? Theme.text : Theme.muted
+                active: root.art === null && pane._iconFits && pane.modelData.icon !== undefined
+
+                sourceComponent: Icon {
+                    name: pane.modelData.icon ?? ""
+                    size: Metrics.iconSmall
+                    color: pane.focused ? Theme.text : Theme.muted
+                }
             }
 
             // The number of a zone. A zone that is too small shows no number.
