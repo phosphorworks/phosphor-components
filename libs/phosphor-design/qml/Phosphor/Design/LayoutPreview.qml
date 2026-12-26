@@ -109,16 +109,19 @@ Item {
                 }
             }
 
-            // The number of a zone. A zone that is too small shows no number.
-            Text {
+            // The number of a zone. A zone that is too small shows no number, and only a zone with one makes the text.
+            Loader {
                 anchors.centerIn: parent
-                visible: root.width >= 60 && (parent.modelData.label ?? "") !== "" && (root.art !== null || parent.modelData.icon === undefined) && parent.width >= 16 && parent.height >= 16
-                text: parent.modelData.label ?? ""
-                textFormat: Text.PlainText
-                color: parent.selected ? Theme.text : Theme.muted
-                font.family: Metrics.fontMono
-                font.pixelSize: Math.max(Metrics.textCaption, Math.min(Metrics.textTitle, Math.min(parent.width, parent.height) * 0.36))
-                font.weight: Metrics.weightStrongMono
+                active: root.width >= 60 && (pane.modelData.label ?? "") !== "" && (root.art !== null || pane.modelData.icon === undefined) && pane.width >= 16 && pane.height >= 16
+
+                sourceComponent: Text {
+                    text: pane.modelData.label ?? ""
+                    textFormat: Text.PlainText
+                    color: pane.selected ? Theme.text : Theme.muted
+                    font.family: Metrics.fontMono
+                    font.pixelSize: Math.max(Metrics.textCaption, Math.min(Metrics.textTitle, Math.min(pane.width, pane.height) * 0.36))
+                    font.weight: Metrics.weightStrongMono
+                }
             }
         }
     }
