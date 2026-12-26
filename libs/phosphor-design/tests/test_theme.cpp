@@ -1192,6 +1192,50 @@ private Q_SLOTS:
         QVERIFY(contrast(text, corrected) >= 4.5);
     }
 
+    // Light glass is almost opaque, so that a resting button stays visible over a dark backdrop. Dark glass, and glass
+    // that knows its backdrop, keep the opacity 0.93.
+    void lightGlassKeepsARestingButtonVisible()
+    {
+        QmlScene s;
+        QVERIFY(s.load(QByteArrayLiteral(R"(
+import QtQuick
+import Phosphor.Design
+
+Window {
+    property string scheme: "dark"
+    property real backdropLuminance: -1
+    readonly property color glass: Theme.shellSurface
+    readonly property real opacityOfGlass: Theme.glassOpacity
+    readonly property color button: Theme.field
+    readonly property color overBlack: Qt.tint("black", Theme.shellSurface)
+
+    Binding {
+        target: Theme
+        property: "scheme"
+        value: scheme
+    }
+    Binding {
+        target: Theme
+        property: "backdropLuminance"
+        value: backdropLuminance
+    }
+}
+)")));
+        const auto alpha = [&s] {
+            return s.value("glass").value<QColor>().alphaF();
+        };
+        QVERIFY(qAbs(alpha() - 0.93f) < 1e-3f);
+        s.window()->setProperty("scheme", QStringLiteral("light"));
+        QVERIFY(qAbs(alpha() - 0.99f) < 1e-3f);
+        const QColor button = s.value("button").value<QColor>();
+        const QColor panel = s.value("overBlack").value<QColor>();
+        QVERIFY2(luminance(panel) > luminance(button), qPrintable(panel.name()));
+        QVERIFY2(contrast(panel, button) >= 1.07, qPrintable(panel.name()));
+        // Glass over a known backdrop starts from 0.93 and adapts from there.
+        s.window()->setProperty("backdropLuminance", 0.5);
+        QCOMPARE(s.value("opacityOfGlass").toDouble(), 0.93);
+    }
+
     // Glass that knows the lightest and the darkest part of the backdrop lets the backdrop show
     // through, as far as the text and the muted text keep their contrast over the worst part.
     void openGlassKeepsTheTextOverTheWorstPart_data()
