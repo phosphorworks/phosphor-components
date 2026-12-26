@@ -26,6 +26,10 @@ Item {
     // A press does something. If not, the card does not show the pointer.
     property bool opens: true
     default property alias actions: actionRow.data
+    // Set it for a closed card that also shows its actions.
+    property bool showsActions: expanded
+    // The card does not have room for all of the title or of the text.
+    readonly property bool textCut: titleText.truncated || bodyText.truncated
 
     signal dismissed
     signal pressed
@@ -116,6 +120,8 @@ Item {
                     anchors.rightMargin: Metrics.space10
 
                     Text {
+                        id: titleText
+
                         width: parent.width
                         text: root.title
                         textFormat: Text.PlainText
@@ -127,6 +133,8 @@ Item {
                     }
 
                     Text {
+                        id: bodyText
+
                         width: parent.width
                         // Qt draws no "…" after a line that ends at a line break, so a closed card has none.
                         text: root.expanded ? root.body : root.body.replace(/\s*\n\s*/g, " ")
@@ -222,7 +230,7 @@ Item {
                 id: actionRow
 
                 spacing: Metrics.space6
-                visible: root.expanded && children.length > 0
+                visible: root.showsActions && children.length > 0
             }
         }
     }

@@ -31,6 +31,12 @@ Window {
         body: "Pictures"
         time: "now"
         onPressed: parent.Window.window.pressed++
+
+        Item {
+            objectName: "action"
+            width: 40
+            height: 20
+        }
     }
 }
 )";
@@ -67,6 +73,40 @@ private Q_SLOTS:
         QTRY_VERIFY(color().alpha() > 0);
         card->setEnabled(false);
         QTRY_COMPARE(color().alpha(), 0);
+    }
+
+    void aClosedCardShowsItsActionsWhenTheOwnerSetsIt()
+    {
+        QmlScene s;
+        QVERIFY(s.load(kCard));
+        s.settle();
+        QQuickItem* card = s.item(QStringLiteral("card"));
+        QQuickItem* action = s.item(QStringLiteral("action"));
+        QVERIFY(card && action);
+        const qreal low = card->implicitHeight();
+        QVERIFY(!action->isVisible());
+
+        card->setProperty("showsActions", true);
+        s.settle();
+        QVERIFY(action->isVisible());
+        QVERIFY(card->implicitHeight() >= low + action->height());
+        QVERIFY(!card->property("expanded").toBool());
+        card->setProperty("showsActions", false);
+        s.settle();
+        QCOMPARE(card->implicitHeight(), low);
+    }
+
+    void anOpenCardShowsItsActions()
+    {
+        QmlScene s;
+        QVERIFY(s.load(kCard));
+        s.settle();
+        QQuickItem* card = s.item(QStringLiteral("card"));
+        QQuickItem* action = s.item(QStringLiteral("action"));
+        QVERIFY(card && action);
+        card->setProperty("expanded", true);
+        s.settle();
+        QVERIFY(action->isVisible());
     }
 
     void aClosedCardShowsTheLinesThatTheOwnerSets()
@@ -119,12 +159,14 @@ private Q_SLOTS:
             return lines() == 3;
         }));
         QVERIFY(!cut());
+        QVERIFY(!card->property("textCut").toBool());
         const qreal high = card->implicitHeight();
         QVERIFY(high > low);
         // A longer text ends with "…" and does not make the card higher.
         QVERIFY(addWordsUntil(cut));
         QCOMPARE(lines(), 3);
         QCOMPARE(card->implicitHeight(), high);
+        QVERIFY(card->property("textCut").toBool());
         // A short text keeps the height.
         card->setProperty("body", QStringLiteral("Pictures"));
         s.settle();
@@ -134,6 +176,15 @@ private Q_SLOTS:
         card->setProperty("expanded", true);
         s.settle();
         QVERIFY(lines() > 3);
+        QVERIFY(!card->property("textCut").toBool());
+        // The title has one line also in an open card.
+        const QVariant title = card->property("title");
+        card->setProperty("title", sentence.repeated(8));
+        s.settle();
+        QVERIFY(card->property("textCut").toBool());
+        card->setProperty("title", title);
+        s.settle();
+        QVERIFY(!card->property("textCut").toBool());
         QVERIFY(!cut());
     }
 };
