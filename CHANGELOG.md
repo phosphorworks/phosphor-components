@@ -171,6 +171,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
 
 ### Fixed
 
+- `Segmented` tells a screen reader which option is on, in its description. Before, it told only the label.
 - `BigSlider`, and `Slider` and `SpinBox` of `Phosphor.Style`, send `moved` or `valueModified` for the actions
   "increase" and "decrease" of a screen reader. Before, the control showed the new value and the app did not get it.
 - The hue and the opacity of `ColorPicker` change by 1% for these actions, as for a key. Before, the handle left the bar

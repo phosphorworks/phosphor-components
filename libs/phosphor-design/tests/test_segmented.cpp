@@ -6,6 +6,8 @@
 
 #include "QmlScene.h"
 
+#include <QtCore/QScopeGuard>
+#include <QtGui/QAccessible>
 #include <QtQml/QQmlExtensionPlugin>
 
 Q_IMPORT_QML_PLUGIN(Phosphor_DesignPlugin)
@@ -80,6 +82,49 @@ private Q_SLOTS:
         s.key(Qt::Key_Backtab);
         QVERIFY(!choice->hasActiveFocus());
         QVERIFY(!ring->isVisible());
+    }
+
+    // The options are no items for a screen reader, so the control tells which one is on.
+    void theDescriptionTellsTheOptionThatIsOn()
+    {
+        QmlScene s;
+        QVERIFY(s.load(scene));
+        QQuickItem* choice = s.item(QStringLiteral("choice"));
+        QVERIFY(choice);
+        QAccessibleInterface* const read = QAccessible::queryAccessibleInterface(choice);
+        QVERIFY(read);
+        QCOMPARE(read->role(), QAccessible::RadioButton);
+        QCOMPARE(read->text(QAccessible::Name), QStringLiteral("Choice"));
+        QCOMPARE(read->text(QAccessible::Description), QStringLiteral("One"));
+        QVERIFY(read->state().checked);
+
+        // Qt tells a screen reader about the change.
+        static int changes = 0;
+        changes = 0;
+        const auto oldHandler = QAccessible::installUpdateHandler([](QAccessibleEvent* event) {
+            changes += event->type() == QAccessible::DescriptionChanged ? 1 : 0;
+        });
+        const auto endHandler = qScopeGuard([oldHandler] {
+            QAccessible::installUpdateHandler(oldHandler);
+        });
+        QVERIFY(QTest::qWaitForWindowActive(s.window()));
+        choice->forceActiveFocus();
+        s.key(Qt::Key_Right);
+        QCOMPARE(read->text(QAccessible::Description), QStringLiteral("Two"));
+        QCOMPARE(changes, 1);
+
+        choice->setProperty("value", QStringLiteral("none"));
+        QCOMPARE(read->text(QAccessible::Description), QString());
+        QVERIFY(!read->state().checked);
+
+        // The options can arrive after the value.
+        const QVariant options = choice->property("options");
+        choice->setProperty("options", QVariant());
+        choice->setProperty("value", QStringLiteral("a"));
+        QVERIFY(!read->state().checked);
+        choice->setProperty("options", options);
+        QCOMPARE(read->text(QAccessible::Description), QStringLiteral("One"));
+        QVERIFY(read->state().checked);
     }
 
     // The value of the app can be one that no option has, for example a mode that is off.
