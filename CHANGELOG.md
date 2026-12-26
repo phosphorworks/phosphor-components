@@ -92,7 +92,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
   accessible name, `first` shows a part of the workspaces, and `hovered` and `itemAt()` place a tooltip.
 - `ShellBody`: `follow()` moves an open drawer to its source after the source moved in the bar.
 - `LayoutPreview`: a window with `floating` has an edge in a small picture, so that it stands out from the window below
-  it.
+  it. Its corners are almost square there, so that it looks like a window and not like a circle.
 
 ### Changed
 

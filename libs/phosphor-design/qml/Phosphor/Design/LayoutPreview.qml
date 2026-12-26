@@ -10,6 +10,7 @@ import QtQuick
 // Each window is an object with `x`, `y`, `w` and `h` from 0 to 1. `focused` and `icon` are
 // optional. Below 60 units of width, the picture shows no icons, and a window with `floating` has
 // an edge in the color of the surface around it, so that it stands out from the window below it.
+// Its corners are almost square there, because rounder corners make a window of that size a circle.
 //
 // `icon` is a line icon of the set. `art` is for the icons of the apps: the component fills the
 // place of the icon in each window, and it reads the window from `parent.window`. An entry with a
@@ -51,7 +52,7 @@ Item {
             y: Math.round(modelData.y * root.height) + root.gap
             width: Math.round(modelData.w * root.width) - 2 * root.gap
             height: Math.round(modelData.h * root.height) - 2 * root.gap
-            radius: root.radius
+            radius: root.width < 60 && modelData.floating === true ? Math.min(1, root.radius) : root.radius
             color: selected ? Theme.tint(Theme.accent, root.width < 60 ? 1 : 0.32) : root.width < 60 && focused ? Theme.text : root.windowColor
             border.width: root.width < 60 ? 0 : focused ? Metrics.focusWidth : Metrics.lineWidth
             border.color: focused || selected ? Theme.accent : Theme.line

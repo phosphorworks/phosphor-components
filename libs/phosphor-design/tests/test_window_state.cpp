@@ -11,6 +11,8 @@
 
 #include <QtQml/QQmlExtensionPlugin>
 
+#include <tuple>
+
 Q_IMPORT_QML_PLUGIN(Phosphor_DesignPlugin)
 
 namespace {
@@ -54,6 +56,23 @@ Window {
         height: 30
         windowColor: Theme.text
         windows: [{ x: 0, y: 0, w: 0.6, h: 1, focused: true }, { x: 0.3, y: 0.2, w: 0.4, h: 0.6, floating: true }]
+    }
+    LayoutPreview {
+        objectName: "large"
+        x: 260
+        y: 180
+        width: 160
+        height: 100
+        windows: [{ x: 0, y: 0, w: 0.6, h: 1 }, { x: 0.3, y: 0.2, w: 0.4, h: 0.6, floating: true }]
+    }
+    LayoutPreview {
+        objectName: "square"
+        x: 200
+        y: 180
+        width: 40
+        height: 30
+        radius: 0
+        windows: [{ x: 0.3, y: 0.2, w: 0.4, h: 0.6, floating: true }]
     }
     WindowThumb {
         objectName: "thumb"
@@ -131,6 +150,35 @@ private Q_SLOTS:
             }
         }
         QCOMPARE(floating, 1);
+    }
+
+    // A floating window in a small picture is only a few units large. With the corners of a tile, it looks
+    // like a circle.
+    void aFloatingWindowHasAlmostSquareCornersInASmallPicture()
+    {
+        QmlScene s;
+        QVERIFY(s.load(kScene));
+        const auto radii = [&s](const char* const picture) {
+            // Of each window: whether it floats, its radius and the radius of its edge.
+            QList<std::tuple<bool, qreal, qreal>> out;
+            for (QQuickItem* window : s.item(QLatin1String(picture))->childItems()) {
+                const QVariantMap data = window->property("modelData").toMap();
+                const auto* const edge = window->findChild<QQuickItem*>(QStringLiteral("floatingEdge"));
+                if (!data.isEmpty() && edge)
+                    out.append({data.value(QStringLiteral("floating")).toBool(), window->property("radius").toReal(),
+                                edge->property("radius").toReal()});
+            }
+            return out;
+        };
+        using Radii = QList<std::tuple<bool, qreal, qreal>>;
+        QCOMPARE(radii("small"), (Radii{{false, 2, 3}, {true, 1, 2}}));
+        // A large picture gives each window the same corners.
+        const Radii large = radii("large");
+        QCOMPARE(large.size(), 2);
+        QVERIFY(std::get<1>(large.at(0)) > 2);
+        QCOMPARE(std::get<1>(large.at(1)), std::get<1>(large.at(0)));
+        // A picture with square corners stays square.
+        QCOMPARE(radii("square"), (Radii{{true, 0, 1}}));
     }
 
     void aThumbKeepsItsBorderAndShowsTheRingOutside()
