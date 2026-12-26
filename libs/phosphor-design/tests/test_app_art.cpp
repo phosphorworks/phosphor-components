@@ -227,6 +227,34 @@ private Q_SLOTS:
         QVERIFY(lineIcons(preview).isEmpty());
     }
 
+    // A text takes more time than all else in a window, so only a zone with a number that shows has one.
+    void aPreviewShowsTheNumberOfAZone()
+    {
+        QmlScene s;
+        QVERIFY(s.load(kScene));
+        const auto texts = [](QQuickItem* top) {
+            QList<QQuickItem*> out;
+            for (QQuickItem* item : QmlScene::descendants(top)) {
+                if (QByteArray(item->metaObject()->className()).startsWith("QQuickText")) {
+                    out.append(item);
+                }
+            }
+            return out;
+        };
+        QCOMPARE(texts(s.item(QStringLiteral("preview"))).size(), 0);
+        QQuickItem* zones = s.item(QStringLiteral("zones"));
+        QCOMPARE(texts(zones).size(), 1);
+        QQuickItem* number = texts(zones).constFirst();
+        QVERIFY(number->isVisible());
+        QCOMPARE(number->property("text").toString(), QStringLiteral("1"));
+        const QQuickItem* const pane = number->parentItem()->parentItem();
+        const QPointF center = number->mapToItem(pane, QPointF(number->width() / 2, number->height() / 2));
+        QVERIFY(qAbs(center.x() - pane->width() / 2) <= 0.5);
+        QVERIFY(qAbs(center.y() - pane->height() / 2) <= 0.5);
+        zones->setWidth(40);
+        QTRY_COMPARE(texts(zones).size(), 0);
+    }
+
     // A chip has the width of its text, and it cuts the text when it has less.
     void aChipCutsItsTextToItsWidth()
     {
