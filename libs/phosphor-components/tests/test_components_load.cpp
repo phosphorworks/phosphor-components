@@ -161,17 +161,26 @@ private Q_SLOTS:
         std::unique_ptr<QObject> object(component.create());
         QVERIFY2(object, qPrintable(component.errorString()));
 
-        auto* designIcon = object->findChild<QQuickItem*>(QStringLiteral("placeholderDesignIcon"));
-        auto* themeIcon = object->findChild<QQuickItem*>(QStringLiteral("placeholderThemeIcon"));
+        // The item of a Loader is a visual child, and not a child object.
+        QHash<QString, QQuickItem*> placeholders;
+        QList<QQuickItem*> left{qobject_cast<QQuickItem*>(object.get())};
+        while (!left.isEmpty()) {
+            QQuickItem* const item = left.takeFirst();
+            left.append(item->childItems());
+            if (item->objectName().startsWith(QLatin1String("placeholder"))) {
+                placeholders.insert(item->objectName(), item);
+            }
+        }
+        const QQuickItem* const designIcon = placeholders.value(QStringLiteral("placeholderDesignIcon"));
+        const QQuickItem* const themeIcon = placeholders.value(QStringLiteral("placeholderThemeIcon"));
         QVERIFY2(designIcon, "placeholderDesignIcon child not found");
-        QVERIFY2(themeIcon, "placeholderThemeIcon child not found");
         QCOMPARE(designIcon->property("visible").toBool(), expectDesignIcon);
-        QCOMPARE(themeIcon->property("visible").toBool(), !expectDesignIcon);
-        if (expectDesignIcon) {
-            QCOMPARE(designIcon->property("name").toString(), iconName);
-            QCOMPARE(themeIcon->property("name").toString(), QString());
-        } else {
-            QCOMPARE(themeIcon->property("name").toString(), iconName);
+        // Each image asks the icon theme, so a symbol of the design system makes none.
+        QCOMPARE(themeIcon != nullptr, !expectDesignIcon);
+        QCOMPARE((expectDesignIcon ? designIcon : themeIcon)->property("name").toString(), iconName);
+        if (themeIcon) {
+            QVERIFY(themeIcon->property("visible").toBool());
+            QVERIFY(themeIcon->width() > 0.0);
         }
     }
 

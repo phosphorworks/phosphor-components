@@ -19,8 +19,9 @@ Item {
 
     readonly property bool _symbol: Icons.has(name)
 
-    implicitWidth: _symbol ? symbol.implicitWidth : image.implicitWidth
-    implicitHeight: _symbol ? symbol.implicitHeight : image.implicitHeight
+    // A Loader keeps the implicit size of an item that is gone.
+    implicitWidth: _symbol ? symbol.implicitWidth : image.active ? image.implicitWidth : 0
+    implicitHeight: _symbol ? symbol.implicitHeight : image.active ? image.implicitHeight : 0
 
     Icon {
         id: symbol
@@ -32,15 +33,19 @@ Item {
         color: root.color
     }
 
-    IconImage {
+    // An IconImage asks the icon theme of the platform, also with no name. That can take milliseconds, so the image is
+    // there only for an icon that comes from the theme or from a file.
+    Loader {
         id: image
 
         anchors.centerIn: parent
-        visible: !root._symbol
-        name: root._symbol ? "" : root.name
-        source: root._symbol ? "" : root.source
-        sourceSize: root.sourceSize
-        color: root.color
-        cache: root.cache
+        active: !root._symbol && (root.name !== "" || root.source.toString() !== "")
+        sourceComponent: IconImage {
+            name: root.name
+            source: root.source
+            sourceSize: root.sourceSize
+            color: root.color
+            cache: root.cache
+        }
     }
 }

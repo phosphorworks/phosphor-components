@@ -277,16 +277,20 @@ Item {
             opacity: 0.7
         }
 
-        IconImage {
-            objectName: "placeholderThemeIcon"
+        // An IconImage asks the icon theme of the platform, also with no name. That can take milliseconds, so the image
+        // is there only for a name that comes from the theme.
+        Loader {
             anchors.centerIn: previewBackground
-            visible: root.placeholderIcon !== "" && root.stripEmptyCaption === "" && !Design.Icons.has(root.placeholderIcon)
-            name: visible ? root.placeholderIcon : ""
-            width: Math.round(Math.min(previewBackground.width, previewBackground.height) * 0.4)
-            height: width
-            sourceSize: Qt.size(width, height)
-            color: root.textColor
-            opacity: 0.7
+            active: root.placeholderIcon !== "" && root.stripEmptyCaption === "" && !Design.Icons.has(root.placeholderIcon)
+            sourceComponent: IconImage {
+                objectName: "placeholderThemeIcon"
+                name: root.placeholderIcon
+                width: Math.round(Math.min(previewBackground.width, previewBackground.height) * 0.4)
+                height: width
+                sourceSize: Qt.size(width, height)
+                color: root.textColor
+                opacity: 0.7
+            }
         }
 
         // Active checkmark badge (top-right)
