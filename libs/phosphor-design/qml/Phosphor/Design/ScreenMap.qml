@@ -8,9 +8,11 @@ import QtQuick.Templates as T
 // the monitors as large as its own size permits.
 //
 // Each item of `screens` has `name` and its geometry in `x`, `y`, `width` and `height`. The unit
-// of the geometry is free, because the map uses only the ratios. `caption` is a short text at the
-// right, for example the mode of the screen. `windows` is a list for `LayoutPreview` that shows
-// what is on the screen.
+// of the geometry is free, because the map uses only the ratios. An optional `id` gives a stable
+// key for `current` and `picked`, while `name` stays the label. When `id` is absent or empty,
+// `name` is the key. `caption` is a short text at the right, for example the mode of the screen.
+// `windows` is a list for `LayoutPreview` that shows what is on the screen. When the host binds
+// `current` and updates it from `onPicked`, set `autoSelect` to `false`.
 //
 //   ScreenMap {
 //       current: "DP-1"
@@ -23,6 +25,7 @@ Item {
     property var screens: []
     property string current
     property string label
+    property bool autoSelect: true
 
     signal picked(string name)
 
@@ -59,19 +62,25 @@ Item {
             id: screen
 
             required property var modelData
-            readonly property bool on: modelData.name === root.current
+            readonly property string key: (modelData.id !== undefined && modelData.id !== null && String(modelData.id).length > 0) ? String(modelData.id) : String(modelData.name ?? "")
+            readonly property bool on: key !== "" && key === root.current
             readonly property bool small: width < 90 || height < 60
 
             x: root._left + (modelData.x - root._bounds.x) * root._scale + Metrics.space2
             y: root._top + (modelData.y - root._bounds.y) * root._scale + Metrics.space2
             width: modelData.width * root._scale - 2 * Metrics.space2
             height: modelData.height * root._scale - 2 * Metrics.space2
+            hoverEnabled: true
+            // AbstractButton syncs Accessible.checked from checked. Keeping checkable false prevents clicks from toggling it.
+            checked: on
             onClicked: {
-                root.current = modelData.name;
-                root.picked(modelData.name);
+                if (root.autoSelect)
+                    root.current = screen.key;
+                root.picked(screen.key);
             }
 
-            Accessible.name: modelData.name
+            Accessible.role: Accessible.RadioButton
+            Accessible.name: (modelData.name ?? "") !== "" ? String(modelData.name) : key
             Accessible.description: on ? qsTr("Selected") : ""
 
             background: Rectangle {
@@ -106,7 +115,7 @@ Item {
                     anchors.bottomMargin: Metrics.space6
                     width: parent.width - 2 * Metrics.space8 - (caption.visible ? caption.width + Metrics.space8 : 0)
                     elide: Text.ElideRight
-                    text: screen.modelData.name
+                    text: screen.modelData.name ?? ""
                     textFormat: Text.PlainText
                     color: screen.on ? Theme.text : Theme.muted
                     font.family: Metrics.fontMono

@@ -32,6 +32,7 @@ foreach(_test
     test_path_list
     test_plain_text
     test_release_notes
+    test_screen_map
     test_scrim
     test_segmented
     test_setting_section
