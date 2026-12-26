@@ -7,7 +7,10 @@
 #include "QmlScene.h"
 
 #include <QAccessible>
+#include <QColor>
 #include <QtQml/QQmlExtensionPlugin>
+
+#include <algorithm>
 
 Q_IMPORT_QML_PLUGIN(Phosphor_DesignPlugin)
 
@@ -24,6 +27,7 @@ Window {
     height: 320
 
     property bool art: true
+    property bool focused: false
     property real previewWidth: 160
 
     Component {
@@ -67,7 +71,7 @@ Window {
         height: 100
         art: win.art ? drawing : null
         windows: [
-            { x: 0, y: 0, w: 0.9, h: 1, app: "editor", icon: "edit" },
+            { x: 0, y: 0, w: 0.9, h: 1, app: "editor", icon: "edit", focused: win.focused },
             { x: 0.9, y: 0, w: 0.1, h: 1, app: "small", icon: "edit" }
         ]
     }
@@ -116,6 +120,14 @@ QStringList lineIcons(QQuickItem* top)
         }
     }
     return out;
+}
+
+// Also the line icons that do not show.
+qsizetype madeLineIcons(QQuickItem* top)
+{
+    return std::ranges::count_if(QmlScene::descendants(top), [](const QQuickItem* item) {
+        return QByteArray(item->metaObject()->className()).startsWith("Icon_");
+    });
 }
 
 QQuickItem* textOf(QQuickItem* row, const QString& text)
@@ -170,11 +182,43 @@ private Q_SLOTS:
         QQuickItem* art = arts(preview).constFirst();
         QCOMPARE(art->property("app").toString(), QStringLiteral("editor"));
         QCOMPARE(art->size(), QSizeF(16, 16));
-        QVERIFY(lineIcons(preview).isEmpty());
+        // A line icon takes the most time of a window, so only a window that shows one has it.
+        QCOMPARE(madeLineIcons(preview), 0);
 
         s.window()->setProperty("art", false);
         QVERIFY(arts(preview).isEmpty());
         QCOMPARE(lineIcons(preview), QStringList{QStringLiteral("edit")});
+        QCOMPARE(madeLineIcons(preview), 1);
+        for (QQuickItem* item : QmlScene::descendants(preview)) {
+            if (QByteArray(item->metaObject()->className()).startsWith("Icon_")) {
+                const QQuickItem* const pane = item->parentItem()->parentItem();
+                QCOMPARE(item->mapToItem(pane, QPointF(8, 8)), QPointF(pane->width() / 2, pane->height() / 2));
+            }
+        }
+
+        // The color of the icon follows the focus of the window.
+        const auto colorOf = [preview] {
+            for (const QQuickItem* item : QmlScene::descendants(preview)) {
+                if (QByteArray(item->metaObject()->className()).startsWith("Icon_")) {
+                    return item->property("color").value<QColor>();
+                }
+            }
+            return QColor();
+        };
+        const QColor quiet = colorOf();
+        QVERIFY(quiet.isValid());
+        s.window()->setProperty("focused", true);
+        const QColor focused = colorOf();
+        QVERIFY(focused.isValid());
+        QVERIFY(focused != quiet);
+        s.window()->setProperty("focused", false);
+        QCOMPARE(colorOf(), quiet);
+
+        // The icon goes when the window is too small for it, and comes back.
+        s.window()->setProperty("previewWidth", 40);
+        QTRY_COMPARE(madeLineIcons(preview), 0);
+        s.window()->setProperty("previewWidth", 160);
+        QTRY_COMPARE(lineIcons(preview), QStringList{QStringLiteral("edit")});
 
         // The picture in the bar has no icons.
         s.window()->setProperty("art", true);
