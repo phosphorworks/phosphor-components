@@ -24,6 +24,12 @@ import QtQuick.Templates as T
 // name of the group is above the first item of each group. While the user types, the list is in the
 // order of the rank and has no headings.
 //
+// `bestMatch` is the item that is the current one while the user types, until the arrow keys or the
+// pointer select another. The default is the first one. Give another when the list keeps an order of
+// its own, so that Enter takes the item that the user means. A number outside the list gives the
+// nearest item, so -1 is the first one. An empty field makes the first item the current one. An owner
+// that sets the text itself sets `current` after it.
+//
 // With `marker`, the current item has a bar in the accent color at its left edge, so it shows also
 // where the selection color is close to the surface.
 //
@@ -48,6 +54,8 @@ Item {
     property alias query: field.text
     property alias placeholderText: field.placeholderText
     property int current: 0
+    // The index of the item that is the current one while the user types.
+    property int bestMatch: 0
     // The most rows that show. The list scrolls when it has more.
     property int rows: 8
     // A bar in the accent color at the left edge of the current item.
@@ -208,7 +216,82 @@ Item {
 
     implicitHeight: field.height + (model.length > 0 ? Metrics.gap + _listHeight : _nothing ? Metrics.gap + Metrics.rowHeight : 0) + _descriptionReserve + _footerReserve
 
-    onModelChanged: current = Math.max(0, Math.min(current, model.length - 1))
+    // The current item is the best match: the user typed, and did not select another item since then.
+    property bool _follows: false
+    // The pointer did not move since the palette opened or since the last key.
+    property bool _keyLast: true
+    // The user scrolled the list, and used no key since then.
+    property bool _scrolled: false
+    // Where the pointer was over a row.
+    property point _pointerAt: Qt.point(-1, -1)
+    // The pointer selects an item, so the list does not scroll below it.
+    property bool _pointing: false
+
+    // The list and the best match change one after the other, and both after the edit of the text.
+    onModelChanged: {
+        _select(_follows && bestMatch > 0 ? bestMatch : current);
+        // A new list starts at its top.
+        Qt.callLater(_showCurrent);
+    }
+    onBestMatchChanged: if (_follows)
+        _select(bestMatch)
+    onCurrentChanged: if (!_pointing) {
+        _scrolled = false;
+        Qt.callLater(_showCurrent);
+    }
+    onVisibleChanged: if (visible)
+        _key()
+
+    // The pointer does not select an item until it moves.
+    function _key() {
+        _keyLast = true;
+        _scrolled = false;
+    }
+
+    function _select(index: int) {
+        current = Math.max(0, Math.min(index, model.length - 1));
+    }
+
+    function _move(step: int) {
+        _key();
+        _follows = false;
+        _select(current + step);
+    }
+
+    // The pointer is at `at` over the item `index`. It selects the item when it moved, or when the user scrolls
+    // the list below it. A row can also come under a pointer at rest, because the list is new or scrolls to the
+    // current item. The first position after a key can be such a row, so it does not count.
+    function _pointed(index: int, at: point) {
+        const moved = at.x !== _pointerAt.x || at.y !== _pointerAt.y;
+        const first = _keyLast;
+        if (!moved && !_scrolled)
+            return;
+        _pointerAt = at;
+        _keyLast = false;
+        if (first && !_scrolled)
+            return;
+        _follows = false;
+        _pointing = true;
+        current = index;
+        _pointing = false;
+    }
+
+    // The user can scroll the list with the pointer outside its rows. The mark then goes to the nearest row that
+    // shows, because Enter takes it.
+    function _stayInView() {
+        const first = list.indexAt(list.width / 2, list.contentY + 1);
+        const last = list.indexAt(list.width / 2, list.contentY + list.height - 1);
+        if (!_scrolled || first < 0 || last < 0 || (current >= first && current <= last))
+            return;
+        _follows = false;
+        _pointing = true;
+        current = Math.max(first, Math.min(current, last));
+        _pointing = false;
+    }
+
+    function _showCurrent() {
+        list.positionViewAtIndex(current, ListView.Contain);
+    }
 
     SearchField {
         id: field
@@ -216,9 +299,20 @@ Item {
         objectName: "paletteField"
         width: parent.width
         Accessible.name: root.accessibleName
-        onTextEdited: root.current = 0
-        Keys.onDownPressed: root.current = Math.min(root.current + 1, root.model.length - 1)
-        Keys.onUpPressed: root.current = Math.max(root.current - 1, 0)
+        onTextEdited: {
+            root._key();
+            root._follows = true;
+            root._select(root.bestMatch);
+            Qt.callLater(root._showCurrent);
+        }
+        // The clear button gives no textEdited.
+        onTextChanged: if (text === "") {
+            root._follows = false;
+            root.current = 0;
+            Qt.callLater(root._showCurrent);
+        }
+        Keys.onDownPressed: root._move(1)
+        Keys.onUpPressed: root._move(-1)
         Keys.onReturnPressed: if (root.model.length > 0)
             root.activated(root.current)
         Keys.onEnterPressed: if (root.model.length > 0)
@@ -240,6 +334,20 @@ Item {
         boundsBehavior: Flickable.StopAtBounds
         model: root.model
         currentIndex: root.current
+        onMovementStarted: root._scrolled = true
+        onMovementEnded: root._stayInView()
+
+        // A movement goes on when the user presses a key in the middle of it, so each step counts.
+        WheelHandler {
+            target: null
+            blocking: false
+            acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+            onWheel: event => {
+                const by = event.pixelDelta.y || event.angleDelta.y;
+                if (by < 0 ? !list.atYEnd : by > 0 && !list.atYBeginning)
+                    root._scrolled = true;
+            }
+        }
         highlightFollowsCurrentItem: false
 
         delegate: Column {
@@ -282,10 +390,14 @@ Item {
                 width: list.width
                 height: Metrics.listRowHeight
                 hoverEnabled: true
+                // A press leaves the focus on the field, for the keys.
+                focusPolicy: Qt.TabFocus
                 onClicked: root.activated(index)
                 // The pointer selects the row that it moves over.
-                onHoveredChanged: if (hovered)
-                    root.current = index
+                HoverHandler {
+                    onPointChanged: if (hovered)
+                        root._pointed(item.index, point.scenePosition)
+                }
 
                 Accessible.role: Accessible.ListItem
                 Accessible.name: modelData.text ?? ""
