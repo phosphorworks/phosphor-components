@@ -178,6 +178,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
 
 ### Fixed
 
+- `DialogCard` shows a text that comes after the card opened. Before, the text stayed hidden when the card opened without
+  one. `AlgorithmPreviewCard` without a title does the same for badges that come later.
 - `PushButton`, and `ToolButton`, `TabButton`, `ItemDelegate` and `MenuItem` of `Phosphor.Style`, make an image item only
   for an icon of the icon theme or of a file. `LayoutCard` of `Phosphor.Components` does so too. Before, a control with
   no such icon also made one, with no name. The search of Qt in the icon theme then took about 5 ms for each control.

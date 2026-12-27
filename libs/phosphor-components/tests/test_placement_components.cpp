@@ -837,6 +837,32 @@ Window {
         QVERIFY(cover && cover->isVisible());
     }
 
+    /// Without a title, the row hides until there are badges.
+    void previewCardShowsBadgesThatComeLater()
+    {
+        QmlScene s;
+        QVERIFY(s.load(R"QML(
+import QtQuick
+import Phosphor.Components
+
+Window {
+    width: 500
+    height: 400
+
+    AlgorithmPreviewCard {
+        objectName: "card"
+        zones: []
+    }
+}
+)QML"));
+        s.settle();
+        QQuickItem* card = s.item(QStringLiteral("card"));
+        QVERIFY(card);
+        const qreal withoutBadges = card->implicitHeight();
+        card->setProperty("capabilities", QVariantMap{{QStringLiteral("supportsMemory"), true}});
+        QTRY_VERIFY(card->implicitHeight() > withoutBadges);
+    }
+
     void algorithmPreviewAndCard()
     {
         QmlScene s;
