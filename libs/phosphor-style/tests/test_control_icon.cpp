@@ -80,6 +80,27 @@ private Q_SLOTS:
         QCOMPARE(symbolsOf(item), QStringList{QStringLiteral("plus")});
     }
 
+    void aHiddenControlKeepsItsSize_data()
+    {
+        aNameOfTheSetShowsItsSymbol_data();
+    }
+
+    // A parent can set its own size before it shows.
+    void aHiddenControlKeepsItsSize()
+    {
+        QFETCH(QString, control);
+        QmlScene s;
+        QVERIFY(s.load(scene));
+        QQuickItem* item = s.item(control);
+        QVERIFY(item);
+        // Longer than the minimum width of a row and of a menu item.
+        item->setProperty("text", QStringLiteral("Add the folder with all of its files to the list of the project"));
+        const QSizeF shown(item->implicitWidth(), item->implicitHeight());
+        item->parentItem()->setVisible(false);
+        s.settle();
+        QCOMPARE(QSizeF(item->implicitWidth(), item->implicitHeight()), shown);
+    }
+
     void aDifferentNameComesFromTheIconTheme()
     {
         QmlScene s;
