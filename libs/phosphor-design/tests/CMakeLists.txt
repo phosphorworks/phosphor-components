@@ -37,6 +37,7 @@ foreach(_test
     test_segmented
     test_setting_section
     test_shortcut_field
+    test_status_mark
     test_swatch_picker
     test_tabs
     test_task_row
