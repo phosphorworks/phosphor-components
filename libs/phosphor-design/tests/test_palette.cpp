@@ -11,6 +11,7 @@
 #include "QmlScene.h"
 
 #include <QtCore/QSet>
+#include <QtGui/QAccessible>
 #include <QtGui/QColor>
 #include <QtQml/QQmlContext>
 #include <QtQml/QQmlExtensionPlugin>
@@ -133,6 +134,113 @@ Window {
         QCOMPARE(colors.value(QStringLiteral("loud")), themed("text"));
         for (const char* tone : {"muted", "accent", "success", "warning", "danger"})
             QCOMPARE(colors.value(QString::fromLatin1(tone)), themed(tone));
+    }
+
+    // The description of the current item is one line below the list. The line
+    // keeps its place for an item with none, and it is gone when no item has one.
+    void description()
+    {
+        QmlScene s;
+        QVERIFY(s.load(R"(
+import QtQuick
+import Phosphor.Design
+
+Window {
+    width: 600
+    height: 800
+
+    readonly property real line: Metrics.gap + Metrics.lineLabel
+
+    Palette {
+        objectName: "palette"
+        width: 320
+        model: [
+            { text: "Deploy", description: "Sends the build to the server" },
+            { text: "Clean" },
+            { text: "Stop", description: "Ends it\nand its logs" },
+            { text: "Logs", description: "Opens the <b>logs</b> of each server, the oldest first, in a split below\nand follows them until you close it" }
+        ]
+        footerHints: [{ keys: ["Esc"], label: "Close" }]
+    }
+}
+)"));
+        QQuickItem* palette = s.item(QStringLiteral("palette"));
+        QVERIFY(palette);
+        s.settle();
+        QQuickItem* line = s.item(QStringLiteral("description"));
+        QVERIFY(line);
+        QQuickItem* list = nullptr;
+        for (QQuickItem* item : QmlScene::descendants(palette))
+            if (item->inherits("QQuickListView"))
+                list = item;
+        QVERIFY(list);
+        QQuickItem* footer = s.item(QStringLiteral("paletteFooter"));
+        const qreal height = palette->implicitHeight();
+        const auto shown = [&] {
+            return line->property("text").toString();
+        };
+        QVERIFY(line->isVisible());
+        QCOMPARE(shown(), QStringLiteral("Sends the build to the server"));
+        QVERIFY(line->y() >= list->y() + list->height());
+        QVERIFY(line->y() + line->height() <= footer->y());
+        palette->setProperty("current", 1);
+        QCOMPARE(shown(), QString());
+        QCOMPARE(palette->implicitHeight(), height);
+        QVERIFY(line->isVisible());
+        palette->setProperty("current", 2);
+        QCOMPARE(shown(), QStringLiteral("Ends it and its logs"));
+        palette->setProperty("current", 3);
+        s.settle();
+        QVERIFY(shown().contains(QLatin1String("<b>")));
+        QVERIFY(line->property("truncated").toBool());
+        QCOMPARE(line->property("lineCount").toInt(), 1);
+        QCOMPARE(palette->implicitHeight(), height);
+
+        // A screen reader gets it with the item.
+        QStringList described;
+        for (QQuickItem* row : QmlScene::withProperty(palette, "isCurrent")) {
+            QAccessibleInterface* reader = QAccessible::queryAccessibleInterface(row);
+            QVERIFY(reader);
+            described << reader->text(QAccessible::Description).section(u' ', 0, 0);
+        }
+        QCOMPARE(described,
+                 (QStringList{QStringLiteral("Sends"), QString(), QStringLiteral("Ends"), QStringLiteral("Opens")}));
+
+        // A lower palette has a shorter list, and the line stays in it.
+        palette->setHeight(height - 40);
+        QVERIFY(line->y() >= list->y() + list->height());
+        QVERIFY(footer->y() + footer->height() <= palette->height());
+        // With no room for a row, the footer keeps its place and the line goes.
+        palette->setHeight(100);
+        s.settle();
+        QCOMPARE(list->height(), 0.0);
+        QVERIFY(!line->isVisible());
+        QVERIFY(footer->y() + footer->height() <= palette->height());
+        palette->setHeight(height);
+        s.settle();
+        QVERIFY(line->isVisible());
+
+        // No item matches: the search icon and the footer, and no line.
+        const QVariant model = palette->property("model");
+        palette->setProperty("query", QStringLiteral("zed"));
+        palette->setProperty("model", QVariantList{});
+        s.settle();
+        QVERIFY(!line->isVisible());
+        QVERIFY(palette->implicitHeight() < height);
+        palette->setProperty("query", QString());
+        palette->setProperty("model", model);
+        s.settle();
+        QVERIFY(line->isVisible());
+
+        palette->setProperty("model", QVariantList{QVariantMap{{QStringLiteral("text"), QStringLiteral("Clean")}}});
+        s.settle();
+        QVERIFY(!line->isVisible());
+        const qreal none = palette->implicitHeight();
+        palette->setProperty("model",
+                             QVariantList{QVariantMap{{QStringLiteral("text"), QStringLiteral("Clean")},
+                                                      {QStringLiteral("description"), QStringLiteral("Removes it")}}});
+        s.settle();
+        QCOMPARE(palette->implicitHeight(), none + s.value("line").toReal());
     }
 
     // An owner that makes the palette lower than its implicit height gets a shorter list, and the text of an

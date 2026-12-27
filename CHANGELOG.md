@@ -14,6 +14,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
 
 - `Metrics.textScale` is the text size that the user selected. Each text size and each line height of `Metrics`, and so
   each component, follows it. The default is 1, the size of the design.
+- An item of a `Palette` can have a `description`. The one of the current item shows below the list, on one line that ends
+  with "…", and a screen reader gets the full text. A list with no description looks as before.
 - `DialogCard.textScale` gives one dialog a text size of its own. The default is `Metrics.textScale`.
 - `NotificationCard.textCut` tells that a card does not have room for all of the title or of the text, and
   `NotificationCard.showsActions` shows the actions of a closed card. A host can then offer the full text.
