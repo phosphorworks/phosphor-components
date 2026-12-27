@@ -9,7 +9,8 @@ import QtQuick.Templates as T
 // arrow keys and takes the current item with Enter.
 //
 // `model` is the list of items that match, in the order of their rank. The owner filters it when
-// `query` changes. An item is { text, icon, detail, keys, group, tone, marks, matchRanges }.
+// `query` changes. An item is { text, description, icon, detail, keys, group, tone, marks,
+// matchRanges }.
 // `detail` is a second name at the right, for example the group of a command. `keys` is the
 // shortcut, one entry for each key. `tone` colors the text: "muted", "accent", "success",
 // "warning" or "danger". Another value, or none, keeps the color of the text. `marks` lists the
@@ -25,6 +26,11 @@ import QtQuick.Templates as T
 //
 // With `marker`, the current item has a bar in the accent color at its left edge, so it shows also
 // where the selection color is close to the surface.
+//
+// `description` tells what an item does, for a name that does not say it. The one of the current
+// item is a quiet line below the list, cut with "…" when it is too long. A screen reader gets it
+// with the item. The line keeps its place while the user moves over an item with no description, so
+// the palette does not change its height. With no description in the list, there is no line.
 //
 // `footerHints` is an optional list of { keys, label } entries rendered as a quiet key-hint bar
 // below the list. When empty, the footer is hidden and adds no height. The list becomes shorter
@@ -65,6 +71,8 @@ Item {
     readonly property bool _grouped: query.trim() === "" && model.some(item => (item.group ?? "") !== "")
     readonly property int _headings: _grouped ? model.filter((item, index) => _heading(index) !== "").length : 0
     readonly property real _listHeight: Math.min(model.length * Metrics.listRowHeight + _headings * Metrics.navRowHeight, rows * Metrics.listRowHeight)
+    readonly property bool _describes: model.some(item => (item.description ?? "") !== "")
+    readonly property real _descriptionReserve: _describes ? Metrics.gap + Metrics.lineLabel : 0
     readonly property var _footerHints: footerHints && footerHints.length > 0 ? Array.from(footerHints) : []
     readonly property bool _hasFooter: _footerHints.length > 0
     readonly property real _footerReserve: _hasFooter ? Metrics.gap + footer.implicitHeight : 0
@@ -198,7 +206,7 @@ Item {
         return index === 0 || (model[index - 1].group ?? "") !== group ? group : "";
     }
 
-    implicitHeight: field.height + (model.length > 0 ? Metrics.gap + _listHeight : _nothing ? Metrics.gap + Metrics.rowHeight : 0) + _footerReserve
+    implicitHeight: field.height + (model.length > 0 ? Metrics.gap + _listHeight : _nothing ? Metrics.gap + Metrics.rowHeight : 0) + _descriptionReserve + _footerReserve
 
     onModelChanged: current = Math.max(0, Math.min(current, model.length - 1))
 
@@ -225,7 +233,7 @@ Item {
         width: parent.width
         // A palette that its owner makes lower than its implicit height shows fewer rows, so the list never
         // draws under what the owner puts below it or over the footer.
-        height: Math.max(0, Math.min(root._listHeight, root.height - y - root._footerReserve))
+        height: Math.max(0, Math.min(root._listHeight, root.height - y - root._descriptionReserve - root._footerReserve))
         clip: true
         // Only the rows in view exist, so a row below the list draws nothing.
         cacheBuffer: 0
@@ -281,6 +289,7 @@ Item {
 
                 Accessible.role: Accessible.ListItem
                 Accessible.name: modelData.text ?? ""
+                Accessible.description: modelData.description ?? ""
                 Accessible.selected: isCurrent
 
                 background: Rectangle {
@@ -372,6 +381,30 @@ Item {
         }
     }
 
+    // What the current item does.
+    Text {
+        objectName: "description"
+        x: Metrics.padRow
+        y: list.y + list.height + Metrics.gap
+        width: Math.max(0, parent.width - 2 * Metrics.padRow)
+        height: Metrics.lineLabel
+        // With no room for a row, the footer is directly below the field.
+        visible: root._describes && list.height > 0
+        verticalAlignment: Text.AlignVCenter
+        // Qt draws no "…" after a line that ends at a line break.
+        text: (root.model[root.current]?.description ?? "").replace(/\s*\n\s*/g, " ")
+        textFormat: Text.PlainText
+        elide: Text.ElideRight
+        maximumLineCount: 1
+        color: Theme.muted
+        font.family: Metrics.fontUi
+        font.pixelSize: Metrics.textLabel
+        font.weight: Metrics.weightBody
+
+        // The item has it for a screen reader.
+        Accessible.ignored: true
+    }
+
     Icon {
         y: field.height + Metrics.gap + (Metrics.rowHeight - height) / 2
         anchors.horizontalCenter: parent.horizontalCenter
@@ -385,7 +418,7 @@ Item {
     Item {
         id: footer
 
-        readonly property real _contentBottom: root.model.length > 0 && list.height > 0 ? list.y + list.height : root._nothing ? field.height + Metrics.gap + Metrics.rowHeight : field.height
+        readonly property real _contentBottom: root.model.length > 0 && list.height > 0 ? list.y + list.height + root._descriptionReserve : root._nothing ? field.height + Metrics.gap + Metrics.rowHeight : field.height
 
         objectName: "paletteFooter"
         y: _contentBottom + Metrics.gap
