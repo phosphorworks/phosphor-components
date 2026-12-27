@@ -28,10 +28,13 @@ T.ItemDelegate {
         // IconLabel reads markup and drops each "&" as a mnemonic. The text of a row is often user
         // data, such as a folder name, so a Text with plain text shows it as it is.
         // From the implicit sizes, because the width of the label follows the width of this item.
-        readonly property real _glyphWidth: glyph.visible ? glyph.implicitWidth : 0
-        readonly property real _glyphHeight: glyph.visible ? glyph.implicitHeight : 0
-        readonly property real _labelWidth: label.visible ? label.implicitWidth : 0
-        readonly property real _labelHeight: label.visible ? label.implicitHeight : 0
+        // Not from `visible`: that is false while the control hides, so a hidden control would have a wrong size.
+        readonly property bool _hasGlyph: control.display !== T.AbstractButton.TextOnly && (control.icon.name !== "" || control.icon.source.toString() !== "")
+        readonly property bool _hasLabel: control.display !== T.AbstractButton.IconOnly && control.text !== ""
+        readonly property real _glyphWidth: _hasGlyph ? glyph.implicitWidth : 0
+        readonly property real _glyphHeight: _hasGlyph ? glyph.implicitHeight : 0
+        readonly property real _labelWidth: _hasLabel ? label.implicitWidth : 0
+        readonly property real _labelHeight: _hasLabel ? label.implicitHeight : 0
 
         implicitWidth: layout.columns === 2 ? _glyphWidth + layout.spacing + _labelWidth : Math.max(_glyphWidth, _labelWidth)
         implicitHeight: layout.columns === 2 ? Math.max(_glyphHeight, _labelHeight) : _glyphHeight + layout.spacing + _labelHeight
@@ -42,7 +45,7 @@ T.ItemDelegate {
             anchors.verticalCenter: parent.verticalCenter
             x: control.display === T.AbstractButton.IconOnly || control.display === T.AbstractButton.TextUnderIcon ? (parent.width - width) / 2 : control.mirrored ? parent.width - width : 0
             columns: control.display === T.AbstractButton.TextUnderIcon ? 1 : 2
-            spacing: glyph.visible && label.visible ? control.spacing : 0
+            spacing: layout.parent._hasGlyph && layout.parent._hasLabel ? control.spacing : 0
             horizontalItemAlignment: Grid.AlignHCenter
             verticalItemAlignment: Grid.AlignVCenter
             layoutDirection: control.mirrored ? Qt.RightToLeft : Qt.LeftToRight
@@ -50,7 +53,7 @@ T.ItemDelegate {
             ControlIcon {
                 id: glyph
 
-                visible: control.display !== T.AbstractButton.TextOnly && (control.icon.name !== "" || control.icon.source.toString() !== "")
+                visible: layout.parent._hasGlyph
                 name: control.icon.name
                 source: control.icon.source
                 sourceSize: Qt.size(control.icon.width, control.icon.height)
@@ -61,8 +64,8 @@ T.ItemDelegate {
             Text {
                 id: label
 
-                visible: control.display !== T.AbstractButton.IconOnly && text !== ""
-                width: Math.min(implicitWidth, layout.parent.width - (layout.columns === 2 && glyph.visible ? glyph.width + layout.spacing : 0))
+                visible: layout.parent._hasLabel
+                width: Math.min(implicitWidth, layout.parent.width - (layout.columns === 2 && layout.parent._hasGlyph ? glyph.width + layout.spacing : 0))
                 text: control.text
                 textFormat: Text.PlainText
                 font: control.font
