@@ -17,6 +17,10 @@ QtObject {
     // a family that is not installed: the font of the design. Each text follows a change at once.
     property string uiFont: ""
     property string monoFont: ""
+    // The text size that the user selected: 1 is the size of the design. Each text size and each line
+    // height follows it at once. The heights of the controls stay, and they have room for text from 0.9 to 1.15.
+    // The value must be more than 0.
+    property real textScale: 1
 
     readonly property bool compact: density === "compact"
 
@@ -97,21 +101,21 @@ QtObject {
     readonly property string fontUi: _fonts?.ui ?? Qt.application.font.family // qmllint disable missing-property
     readonly property string fontMono: _fonts?.mono ?? "monospace" // qmllint disable missing-property
 
-    readonly property int textCaption: 11 // a category in a list, a time stamp
-    readonly property int textLabel: 12 // inside a compact control: a segment, a tab, a key
-    readonly property int textBody: 13 // the default: settings, buttons, messages
-    readonly property int textRow: 14 // what you read to choose: list rows, fields
-    readonly property int textHeading: 15 // the name of a thing that owns a surface
-    readonly property int textTitle: 22 // the name of a page
-    readonly property int textDisplay: 88 // the clock of the lock screen, and no other text
+    readonly property int textCaption: textSize("textCaption", textScale) // a category in a list, a time stamp
+    readonly property int textLabel: textSize("textLabel", textScale) // inside a compact control: a segment, a tab, a key
+    readonly property int textBody: textSize("textBody", textScale) // the default: settings, buttons, messages
+    readonly property int textRow: textSize("textRow", textScale) // what you read to choose: list rows, fields
+    readonly property int textHeading: textSize("textHeading", textScale) // the name of a thing that owns a surface
+    readonly property int textTitle: textSize("textTitle", textScale) // the name of a page
+    readonly property int textDisplay: textSize("textDisplay", textScale) // the clock of the lock screen, and no other text
 
-    readonly property int lineCaption: 14
-    readonly property int lineLabel: 16
-    readonly property int lineBody: 18
-    readonly property int lineRow: 20
-    readonly property int lineHeading: 20
-    readonly property int lineTitle: 28
-    readonly property int lineDisplay: 96
+    readonly property int lineCaption: textSize("lineCaption", textScale)
+    readonly property int lineLabel: textSize("lineLabel", textScale)
+    readonly property int lineBody: textSize("lineBody", textScale)
+    readonly property int lineRow: textSize("lineRow", textScale)
+    readonly property int lineHeading: textSize("lineHeading", textScale)
+    readonly property int lineTitle: textSize("lineTitle", textScale)
+    readonly property int lineDisplay: textSize("lineDisplay", textScale)
 
     readonly property int weightBody: Font.Medium // 500: running text and values
     // 600: names, and anything you can press. A font with no 600 gives its next heavier weight. Use
@@ -130,6 +134,30 @@ QtObject {
                 "monoFont": Qt.binding(() => metrics.monoFont)
             });
         component.destroy();
+    }
+
+    // The sizes of the design, before the scale.
+    readonly property var _textSizes: ({
+            "textCaption": 11,
+            "textLabel": 12,
+            "textBody": 13,
+            "textRow": 14,
+            "textHeading": 15,
+            "textTitle": 22,
+            "textDisplay": 88,
+            "lineCaption": 14,
+            "lineLabel": 16,
+            "lineBody": 18,
+            "lineRow": 20,
+            "lineHeading": 20,
+            "lineTitle": 28,
+            "lineDisplay": 96
+        })
+
+    // The size `name`, for example "textBody", at another scale than `textScale`: for a component with a
+    // scale of its own.
+    function textSize(name: string, scale: real): int {
+        return Math.round(_textSizes[name] * scale);
     }
 
     // The common languages that write "58 %" and not "58%" in the Unicode CLDR. Each other language

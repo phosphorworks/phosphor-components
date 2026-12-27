@@ -104,6 +104,29 @@ Binding {
   `cmake/PhosphorDesignFonts.cmake` and registers `DesignFonts`. Without that, `Metrics` uses the font of the
   application.
 
+## Text size
+
+An app gives the text size that its user selected to `Metrics.textScale`: 1 is the size of the design.
+
+```qml
+Binding {
+    target: Metrics
+    property: "textScale"
+    value: settings.textScalePercent / 100
+}
+```
+
+- Each text size (`textCaption` to `textDisplay`) and each line height follows it at once, and so does each text that
+  uses one. A text that gets its size from its item, such as the letter of an `Avatar`, does not follow it.
+- The heights of the controls do not change. They have room for a scale from 0.9 to 1.15. With a larger scale, a
+  control can cut its text.
+- The value must be more than 0. `Theme.desktopTextScale` is in percent, and it is 0 when no shell tells a text size.
+  An app that follows the shell then uses 1, or the value of its own source.
+- `Phosphor.Components` measures some of its parts in lines of text, for example the columns of `ParameterRow` and the
+  size of `CurveThumbnail`. These parts grow with the text.
+- An app that uses this input does not multiply a text size of `Metrics` by the scale a second time.
+- `DialogCard.textScale` replaces the scale for one card.
+
 ## Follow the desktop
 
 A desktop shell can publish its appearance: the mode, the role map of its palette and its focus choice. `Theme`

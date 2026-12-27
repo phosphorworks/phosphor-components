@@ -482,7 +482,7 @@ Item {
 
                 Text {
                     anchors.verticalCenter: parent.verticalCenter
-                    width: 56
+                    width: Math.max(56, implicitWidth)
                     horizontalAlignment: Text.AlignRight
                     text: qsTr("%1 ms", "@label milliseconds").arg(root._workingDuration)
                     textFormat: Text.PlainText

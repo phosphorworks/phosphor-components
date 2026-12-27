@@ -21,7 +21,8 @@ import QtQuick
 // not allow it. Escape rejects when the card has a reject button. Without one, it accepts when
 // accept is safe.
 //
-// `textScale` is the size of the texts of the card and of its buttons, for an app that lets the user set it.
+// `textScale` is the size of the texts of the card and of its buttons. It is `Metrics.textScale`, unless the
+// app gives the card a scale of its own, which replaces it.
 // When the buttons do not fit side by side, they go below each other, and the safe answer stays the last one.
 //
 // A click on the card that no control takes does not reach a Scrim or another MouseArea below the
@@ -50,7 +51,7 @@ Rectangle {
     property string rejectText: qsTr("Cancel")
     property string extraText
     property string defaultAnswer: "accept"
-    property real textScale: 1
+    property real textScale: Metrics.textScale
     property alias tools: toolSlot.data
     default property alias content: body.data
 
@@ -60,8 +61,8 @@ Rectangle {
 
     readonly property bool _rejectFirst: defaultAnswer === "reject"
 
-    function _scaled(size: int): int {
-        return Math.round(size * textScale);
+    function _scaled(name: string): int {
+        return Metrics.textSize(name, textScale);
     }
 
     // The safe answer: the button that has the accent and that Return takes.
@@ -130,7 +131,7 @@ Rectangle {
 
             color: label ? Theme.muted : Theme.text
             font.family: Metrics.fontUi
-            font.pixelSize: root._scaled(label ? Metrics.textLabel : Metrics.textHeading)
+            font.pixelSize: root._scaled(label ? "textLabel" : "textHeading")
             font.weight: label ? Metrics.weightBody : Metrics.weightStrong
 
             Accessible.role: Accessible.Heading
@@ -155,9 +156,9 @@ Rectangle {
                 wrapMode: Text.Wrap
                 color: Theme.muted
                 font.family: Metrics.fontUi
-                font.pixelSize: root._scaled(Metrics.textBody)
+                font.pixelSize: root._scaled("textBody")
                 font.weight: Metrics.weightBody
-                lineHeight: root._scaled(Metrics.lineBody)
+                lineHeight: root._scaled("lineBody")
                 lineHeightMode: Text.FixedHeight
             }
         }
@@ -205,7 +206,7 @@ Rectangle {
                     visible: root.extraText !== ""
                     flat: true
                     text: root.extraText
-                    font.pixelSize: root._scaled(Metrics.textBody)
+                    font.pixelSize: root._scaled("textBody")
                     onClicked: root.extraClicked()
                     Keys.onReturnPressed: root.extraClicked()
                     Keys.onEnterPressed: root.extraClicked()
@@ -255,7 +256,7 @@ Rectangle {
                         flat: !_safe
                         highlighted: _safe
                         text: modelData === "accept" ? root.acceptText : root.rejectText
-                        font.pixelSize: root._scaled(Metrics.textBody)
+                        font.pixelSize: root._scaled("textBody")
                         onClicked: _take()
                         Keys.onReturnPressed: _take()
                         Keys.onEnterPressed: _take()
