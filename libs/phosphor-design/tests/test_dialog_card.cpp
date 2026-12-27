@@ -7,12 +7,16 @@
 // third action is at the left, and an empty text removes its button. Content
 // goes below the sentence, and the tools are at the left of the answers.
 // A click on the card does not reach the scrim below it.
+// Buttons that do not fit side by side go below each other, with the safe answer
+// still last. textScale changes the size of each text.
 // PushButton keeps the minimum press size in the compact density.
 
 #include "QmlScene.h"
 
 #include <QColor>
 #include <QFont>
+#include <QHash>
+#include <QSet>
 #include <QtQml/QQmlExtensionPlugin>
 
 #include <algorithm>
@@ -36,6 +40,7 @@ Window {
     property int accepted: 0
     property int rejected: 0
     property int extra: 0
+    readonly property real gap: Metrics.gap
 
     DialogCard {
         objectName: "card"
@@ -55,6 +60,18 @@ Window {
     }
 }
 )";
+}
+
+// The place of an item in the card.
+QRectF place(const QQuickItem* card, const QQuickItem* item)
+{
+    return item->mapRectToItem(card, item->boundingRect());
+}
+
+// The buttons that show, in the order of Tab: the third action first and the safe answer last.
+QList<QQuickItem*> shownButtons(QQuickItem* card)
+{
+    return QmlScene::withProperty(card, "flat");
 }
 
 } // namespace
@@ -174,6 +191,262 @@ Window {
         s.key(Qt::Key_Return);
         QCOMPARE(s.value("accepted").toInt(), 1);
         QCOMPARE(s.value("rejected").toInt(), 0);
+    }
+
+    void shortButtonsKeepTheirPlace_data()
+    {
+        QTest::addColumn<QString>("accept");
+        QTest::addColumn<QString>("reject");
+        QTest::addColumn<QString>("extra");
+        QTest::newRow("two answers") << "Allow" << "Deny" << "";
+        QTest::newRow("two answers and a third action") << "Allow" << "Deny" << "Save as";
+        QTest::newRow("only accept") << "Close" << "" << "";
+        QTest::newRow("only reject") << "" << "Deny" << "Save as";
+    }
+
+    // One line, with the last button at the edge of the content and one gap before it.
+    void shortButtonsKeepTheirPlace()
+    {
+        QFETCH(QString, accept);
+        QFETCH(QString, reject);
+        QFETCH(QString, extra);
+        QmlScene s;
+        QVERIFY(s.load(scene("reject", "")));
+        QQuickItem* card = s.item(QStringLiteral("card"));
+        QQuickItem* title = s.item(QStringLiteral("title"));
+        const qreal height = card->implicitHeight();
+        card->setProperty("acceptText", accept);
+        card->setProperty("rejectText", reject);
+        card->setProperty("extraText", extra);
+        s.settle();
+        const auto buttons = shownButtons(card);
+        QCOMPARE(buttons.size(), (accept.isEmpty() ? 0 : 1) + (reject.isEmpty() ? 0 : 1) + (extra.isEmpty() ? 0 : 1));
+        const QRectF content = title->mapRectToItem(card, title->boundingRect());
+        const QRectF last = place(card, buttons.last());
+        QCOMPARE(last.right(), card->width() - content.left());
+        QCOMPARE(last.bottom(), card->height() - content.left());
+        for (const QQuickItem* button : buttons) {
+            QCOMPARE(place(card, button).top(), last.top());
+            QCOMPARE(button->width(), button->implicitWidth());
+        }
+        if (!accept.isEmpty() && !reject.isEmpty()) {
+            const QRectF before = place(card, s.item(QStringLiteral("accept")));
+            QCOMPARE(last.left() - before.right(), s.value("gap").toReal());
+        }
+        if (!extra.isEmpty()) {
+            QCOMPARE(place(card, buttons.first()).left(), content.left());
+        }
+        QCOMPARE(card->implicitHeight(), height);
+    }
+
+    void longAnswersGoBelowEachOther()
+    {
+        for (const char* safe : {"reject", "accept"}) {
+            QmlScene s;
+            QVERIFY(s.load(scene(safe, "")));
+            QQuickItem* card = s.item(QStringLiteral("card"));
+            const qreal oneLine = card->implicitHeight();
+            card->setWidth(260);
+            card->setProperty("acceptText", QStringLiteral("Shut down anyway, longer"));
+            card->setProperty("rejectText", QStringLiteral("Cancel the shutdown"));
+            s.settle();
+            QVERIFY(card->implicitHeight() > oneLine);
+            const QString other =
+                QLatin1String(safe) == QLatin1String("reject") ? QStringLiteral("accept") : QStringLiteral("reject");
+            const QRectF last = place(card, s.item(QLatin1String(safe)));
+            const QRectF first = place(card, s.item(other));
+            QCOMPARE(last.top() - first.bottom(), s.value("gap").toReal());
+            QCOMPARE(last.right(), first.right());
+            QVERIFY(first.left() >= 0);
+            // Tab follows the screen: the safe answer last.
+            s.key(Qt::Key_Tab);
+            QVERIFY(s.item(other)->hasActiveFocus());
+            s.key(Qt::Key_Tab);
+            QVERIFY(s.item(QLatin1String(safe))->hasActiveFocus());
+        }
+    }
+
+    void aLongThirdActionGoesAboveTheAnswers()
+    {
+        QmlScene s;
+        QVERIFY(s.load(scene("reject", "Save it in another folder")));
+        QQuickItem* card = s.item(QStringLiteral("card"));
+        card->setWidth(320);
+        s.settle();
+        const auto buttons = shownButtons(card);
+        QCOMPARE(buttons.size(), 3);
+        const QRectF extra = place(card, buttons.at(0));
+        const QRectF accept = place(card, buttons.at(1));
+        const QRectF reject = place(card, buttons.at(2));
+        QCOMPARE(accept.top() - extra.bottom(), s.value("gap").toReal());
+        // The answers still fit side by side.
+        QCOMPARE(reject.top(), accept.top());
+        QVERIFY(reject.left() > accept.right());
+        s.click(buttons.at(0));
+        QCOMPARE(s.value("extra").toInt(), 1);
+    }
+
+    // A pane that the user resizes: each width gives the same places again.
+    void eachWidthGivesTheSamePlaces()
+    {
+        QmlScene s;
+        QVERIFY(s.load(scene("reject", "Save it in another folder")));
+        QQuickItem* card = s.item(QStringLiteral("card"));
+        const qreal padding = s.item(QStringLiteral("title"))->mapToItem(card, QPointF()).x();
+        QHash<int, QList<QRectF>> seen;
+        for (const int width : {460, 320, 460, 320, 200, 460, 200, 320, 460}) {
+            card->setWidth(width);
+            s.settle();
+            QList<QRectF> places;
+            for (const QQuickItem* button : shownButtons(card)) {
+                const QRectF rect = place(card, button);
+                for (const QRectF& other : std::as_const(places)) {
+                    QVERIFY(!rect.intersects(other));
+                }
+                places << rect;
+            }
+            QCOMPARE(places.size(), 3);
+            QCOMPARE(places.last().bottom(), card->height() - padding);
+            QCOMPARE(places.last().right(), card->width() - padding);
+            if (seen.contains(width)) {
+                QCOMPARE(places, seen.value(width));
+            }
+            seen.insert(width, places);
+        }
+        // One line, then the third action above, then each button on its own line.
+        const auto lines = [&](int width) {
+            QSet<qreal> tops;
+            for (const QRectF& rect : seen.value(width)) {
+                tops.insert(rect.top());
+            }
+            return tops.size();
+        };
+        QCOMPARE(lines(460), 1);
+        QCOMPARE(lines(320), 2);
+        QCOMPARE(lines(200), 3);
+    }
+
+    void aHiddenCardHasTheHeightThatItShows()
+    {
+        QmlScene s;
+        QVERIFY(s.load(scene("reject", "")));
+        QQuickItem* card = s.item(QStringLiteral("card"));
+        const qreal oneLine = card->implicitHeight();
+        card->setVisible(false);
+        card->setWidth(260);
+        card->setProperty("acceptText", QStringLiteral("Shut down anyway, longer"));
+        card->setProperty("rejectText", QStringLiteral("Cancel the shutdown"));
+        s.settle();
+        const qreal hidden = card->implicitHeight();
+        QVERIFY(hidden > oneLine);
+        card->setVisible(true);
+        s.settle();
+        QCOMPARE(card->implicitHeight(), hidden);
+    }
+
+    void toolsStayInTheLineOrGoAbove()
+    {
+        QmlScene s;
+        QVERIFY(s.load(R"(
+import QtQuick
+import Phosphor.Design
+
+Window {
+    width: 520
+    height: 320
+    readonly property real gap: Metrics.gap
+
+    DialogCard {
+        objectName: "card"
+        width: 460
+        title: "New folder"
+        acceptText: "Create"
+        extraText: "Browse"
+
+        tools: Rectangle {
+            objectName: "tool"
+            width: 60
+            height: 25
+        }
+    }
+}
+)"));
+        QQuickItem* card = s.item(QStringLiteral("card"));
+        QQuickItem* tool = s.item(QStringLiteral("tool"));
+        s.settle();
+        const qreal gap = s.value("gap").toReal();
+        const auto buttons = shownButtons(card);
+        QCOMPARE(buttons.size(), 3);
+        QRectF extra = place(card, buttons.first());
+        QRectF at = place(card, tool);
+        QCOMPARE(at.left() - extra.right(), gap);
+        // A tool of an odd height stays on a whole pixel.
+        QCOMPARE(at.top(), extra.top() + qRound(extra.height() / 2) - qRound(at.height() / 2));
+        QCOMPARE(place(card, buttons.last()).top(), extra.top());
+
+        // The third action and the tool above the answers.
+        card->setWidth(240);
+        s.settle();
+        extra = place(card, buttons.first());
+        at = place(card, tool);
+        QCOMPARE(at.left() - extra.right(), gap);
+        QCOMPARE(place(card, buttons.last()).top() - extra.bottom(), gap);
+
+        // Too narrow for both: the tool below the third action.
+        card->setWidth(150);
+        s.settle();
+        extra = place(card, buttons.first());
+        at = place(card, tool);
+        QCOMPARE(at.top() - extra.bottom(), gap);
+        QCOMPARE(at.left(), extra.left());
+        QCOMPARE(place(card, buttons.at(1)).top() - at.bottom(), gap);
+    }
+
+    void aButtonIsNotWiderThanTheCard()
+    {
+        QmlScene s;
+        QVERIFY(s.load(scene("reject", "")));
+        QQuickItem* card = s.item(QStringLiteral("card"));
+        card->setWidth(200);
+        card->setProperty("acceptText", QStringLiteral("A text that is much longer than this small card"));
+        s.settle();
+        const qreal padding = s.item(QStringLiteral("title"))->mapToItem(card, QPointF()).x();
+        const QRectF accept = place(card, s.item(QStringLiteral("accept")));
+        QCOMPARE(accept.left(), padding);
+        QCOMPARE(accept.right(), card->width() - padding);
+    }
+
+    void textScaleChangesEachText()
+    {
+        QmlScene s;
+        QVERIFY(s.load(scene("reject", "Save as")));
+        QQuickItem* card = s.item(QStringLiteral("card"));
+        const auto sizes = [&] {
+            QList<int> out;
+            for (const QQuickItem* item : QmlScene::withProperty(card, "font")) {
+                out << item->property("font").value<QFont>().pixelSize();
+            }
+            return out;
+        };
+        const auto sentences = QmlScene::withProperty(card, "lineHeight");
+        const auto sentence = std::ranges::find_if(sentences, [&](const QQuickItem* item) {
+            return item->property("text") == card->property("text");
+        });
+        QVERIFY(sentence != sentences.end());
+        const qreal line = (*sentence)->property("lineHeight").toReal();
+        const QList<int> normal = sizes();
+        QVERIFY(normal.size() >= 5);
+        for (const qreal scale : {0.9, 1.15}) {
+            card->setProperty("textScale", scale);
+            QList<int> expected;
+            for (const int size : normal) {
+                expected << qRound(size * scale);
+            }
+            QCOMPARE(sizes(), expected);
+            QCOMPARE((*sentence)->property("lineHeight").toReal(), qreal(qRound(line * scale)));
+        }
+        card->setProperty("textScale", 1.0);
+        QCOMPARE(sizes(), normal);
     }
 
     void noRejectButtonInRejectMode()
