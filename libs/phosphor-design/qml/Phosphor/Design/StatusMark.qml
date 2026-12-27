@@ -8,7 +8,8 @@ import QtQuick.Shapes
 //
 // `status` is "working", "blocked", "done" or "failed". No text shows no mark. For "working",
 // `value` from 0 to 1 shows the part that is complete, and a value below 0 shows a spinner.
-// "blocked" is a task that waits for the user: the dot has the warning color and it pulses.
+// "blocked" is a task that waits for the user: the dot has the warning color and it pulses, but
+// not with Motion.reduced.
 //
 //   StatusMark { status: "working"; value: 0.4 }
 Item {
@@ -72,6 +73,7 @@ Item {
 
     Rectangle {
         id: dot
+        objectName: "dot"
 
         anchors.centerIn: parent
         visible: root.status === "blocked"
@@ -81,8 +83,9 @@ Item {
         color: Theme.warning
 
         SequentialAnimation on opacity {
-            running: dot.visible
+            running: dot.visible && !Motion.reduced
             loops: Animation.Infinite
+            onStopped: dot.opacity = 1
 
             Fade {
                 to: 0.35

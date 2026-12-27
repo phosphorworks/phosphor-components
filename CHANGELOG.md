@@ -183,6 +183,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
 
 ### Fixed
 
+- The dot of a `StatusMark` for a task that waits for the user stands still when `Motion.reduced` is on.
 - The buttons of a `DialogCard` go below each other when they do not fit side by side, and the safe answer stays the last
   one. Before, long buttons left the card or covered each other.
 - `PushButton`, and `ToolButton`, `TabButton`, `ItemDelegate` and `MenuItem` of `Phosphor.Style`, have their full
