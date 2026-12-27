@@ -16,6 +16,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
   each component, follows it. The default is 1, the size of the design.
 - An item of a `Palette` can have a `description`. The one of the current item shows below the list, on one line that ends
   with "…", and a screen reader gets the full text. A list with no description looks as before.
+- `Palette.bestMatch` is the item that is the current one while the user types, for a list that keeps an order of its
+  own. The default is the first item, as before.
 - `DialogCard.textScale` gives one dialog a text size of its own. The default is `Metrics.textScale`.
 - `NotificationCard.textCut` tells that a card does not have room for all of the title or of the text, and
   `NotificationCard.showsActions` shows the actions of a closed card. A host can then offer the full text.
@@ -183,6 +185,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
 
 ### Fixed
 
+- The list of a `Palette` scrolls to the current item when the arrow keys or the owner move it out of view.
+- A pointer that rests on the list of a `Palette` does not select the row below it when the palette opens or
+  while the user uses the keyboard.
+- The current item of a `Palette` stays in view when the user scrolls the list, also with a drag that ends outside it.
+- The first item of a `Palette` is the current one after the user or the owner empties the field.
+- A press on the list of a `Palette` leaves the focus on the field, so the arrow keys still work after a drag of the list.
 - The dot of a `StatusMark` for a task that waits for the user stands still when `Motion.reduced` is on.
 - The buttons of a `DialogCard` go below each other when they do not fit side by side, and the safe answer stays the last
   one. Before, long buttons left the card or covered each other.

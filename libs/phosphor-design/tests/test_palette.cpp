@@ -13,11 +13,85 @@
 #include <QtCore/QSet>
 #include <QtGui/QAccessible>
 #include <QtGui/QColor>
+#include <QtGui/QInputMethodEvent>
 #include <QtQml/QQmlContext>
 #include <QtQml/QQmlExtensionPlugin>
 #include <QtQml/QQmlProperty>
 
 Q_IMPORT_QML_PLUGIN(Phosphor_DesignPlugin)
+
+namespace {
+
+/// A palette with 20 items, of which 4 show, and with the focus on its field.
+struct PointedList
+{
+    QmlScene scene;
+    QQuickItem* palette = nullptr;
+    QQuickItem* list = nullptr;
+
+    bool load()
+    {
+        if (!scene.load(R"(
+import QtQuick
+import Phosphor.Design
+
+Window {
+    width: 600
+    height: 800
+
+    Palette {
+        property int start: 0
+        property bool needsText: false
+        objectName: "palette"
+        width: 520
+        rows: 4
+        model: needsText && query === "" ? [] : Array.from({ length: 20 }, (_, i) => ({ text: "Item " + (start + i) + query }))
+    }
+}
+)")) {
+            return false;
+        }
+        palette = scene.item(QStringLiteral("palette"));
+        if (!palette) {
+            return false;
+        }
+        scene.settle();
+        for (QQuickItem* item : QmlScene::descendants(palette)) {
+            if (item->inherits("QQuickListView")) {
+                list = item;
+            }
+        }
+        QMetaObject::invokeMethod(palette, "takeFocus");
+        frames();
+        return list && list->height() == 4 * 44;
+    }
+
+    /// The place of a row that shows, in the window.
+    QPoint at(int row) const
+    {
+        return palette->mapToScene(QPointF(100, list->y() + row * 44 + 20)).toPoint();
+    }
+
+    /// Moves the pointer over a row, in two steps as a mouse does.
+    void moveTo(int row) const
+    {
+        QTest::mouseMove(scene.window(), at(row) + QPoint(5, 0));
+        QTest::mouseMove(scene.window(), at(row));
+    }
+
+    int current() const
+    {
+        return palette->property("current").toInt();
+    }
+
+    /// The scene gives the hover again with a frame.
+    static void frames()
+    {
+        QTest::qWait(60);
+    }
+};
+
+} // namespace
 
 class TestPalette : public QObject
 {
@@ -564,6 +638,342 @@ Window {
         s.settle();
         QVERIFY(!footer->isVisible());
         QCOMPARE(palette->implicitHeight(), heightWithoutFooter);
+    }
+
+    /// The list keeps its order, and the item that the owner names is the current one after each key.
+    void bestMatch()
+    {
+        QmlScene s;
+        QVERIFY(s.load(R"(
+import QtQuick
+import Phosphor.Design
+
+Window {
+    id: window
+    width: 600
+    height: 800
+    readonly property var names: ["Detach a tab", "Close a tab", "Move a tab", "New window", "Far", "Tab color", "Tabs"]
+
+    component Ranked: Palette {
+        property int taken: -1
+        width: 520
+        rows: 2
+        bestMatch: query === "far" ? 99 : model.findIndex(item => item.text.toLowerCase().startsWith(query))
+        onActivated: index => taken = index
+    }
+    // The first one is the best match.
+    Palette {
+        objectName: "plain"
+        width: 520
+        rows: 2
+        model: window.names.filter(name => name.toLowerCase().includes(query)).map(name => ({ text: name }))
+    }
+    Ranked {
+        objectName: "fixed"
+        y: 250
+        model: window.names.map(name => ({ text: name }))
+    }
+    Ranked {
+        objectName: "filtered"
+        y: 500
+        model: window.names.filter(name => name.toLowerCase().includes(query)).map(name => ({ text: name }))
+    }
+}
+)"));
+        QQuickItem* plain = s.item(QStringLiteral("plain"));
+        QQuickItem* fixed = s.item(QStringLiteral("fixed"));
+        QQuickItem* filtered = s.item(QStringLiteral("filtered"));
+        QVERIFY(plain && fixed && filtered);
+        const auto current = [](QQuickItem* palette) {
+            return palette->property("current").toInt();
+        };
+        const auto type = [&](QQuickItem* palette, char key) {
+            QMetaObject::invokeMethod(palette, "takeFocus");
+            QTest::keyClick(s.window(), key);
+            const int now = current(palette);
+            s.settle();
+            // Enter can come before the next frame.
+            return current(palette) == now ? now : -1;
+        };
+        const auto child = [](QQuickItem* palette, const char* type) -> QQuickItem* {
+            for (QQuickItem* item : QmlScene::descendants(palette)) {
+                if (item->inherits(type)) {
+                    return item;
+                }
+            }
+            return nullptr;
+        };
+        // The current item is in the part of the list that shows.
+        const auto shows = [&](QQuickItem* palette) {
+            QCoreApplication::processEvents();
+            s.settle();
+            QQuickItem* list = child(palette, "QQuickListView");
+            const qreal row = list->height() / 2;
+            const qreal top = list->property("contentY").toReal();
+            return top <= current(palette) * row + 1 && top + list->height() >= (current(palette) + 1) * row - 1;
+        };
+
+        // With no best match it is the first item, also after the user moved.
+        QCOMPARE(type(plain, 't'), 0);
+        s.key(Qt::Key_Down);
+        QCOMPARE(current(plain), 1);
+        s.key(Qt::Key_Down);
+        QCOMPARE(current(plain), 2);
+        QVERIFY(shows(plain));
+        QCOMPARE(type(plain, 'a'), 0);
+        QVERIFY(shows(plain));
+
+        // Each key gives the match for the text with that key.
+        QCOMPARE(type(fixed, 't'), 5);
+        QVERIFY(shows(fixed));
+        QCOMPARE(type(fixed, 'a'), 5);
+        QVERIFY(shows(fixed));
+        s.key(Qt::Key_Backspace);
+        s.key(Qt::Key_Backspace);
+        QCOMPARE(current(fixed), 0);
+        QVERIFY(shows(fixed));
+        // The same match again, after the user moved away from it.
+        QCOMPARE(type(fixed, 't'), 5);
+        for (int i = 0; i < 4; ++i) {
+            s.key(Qt::Key_Up);
+        }
+        QCOMPARE(current(fixed), 1);
+        QVERIFY(shows(fixed));
+        QCOMPARE(type(fixed, 'a'), 5);
+        QVERIFY(shows(fixed));
+        s.key(Qt::Key_Backspace);
+        s.key(Qt::Key_Backspace);
+        // The owner opens it again: no text and the first item.
+        for (int i = 0; i < 4; ++i) {
+            s.key(Qt::Key_Down);
+        }
+        QVERIFY(shows(fixed));
+        fixed->setProperty("query", QString());
+        fixed->setProperty("current", 0);
+        QVERIFY(shows(fixed));
+        // A new list from the owner, after the arrow keys.
+        for (int i = 0; i < 4; ++i) {
+            s.key(Qt::Key_Down);
+        }
+        QVERIFY(shows(fixed));
+        QVariantList names;
+        for (int i = 0; i < 7; ++i) {
+            names << QVariantMap{{QStringLiteral("text"), QStringLiteral("tab %1").arg(i)}};
+        }
+        const QVariant before = fixed->property("model");
+        fixed->setProperty("model", names);
+        QCOMPARE(current(fixed), 4);
+        QVERIFY(shows(fixed));
+        fixed->setProperty("model", before);
+        fixed->setProperty("current", 0);
+        QCOMPARE(type(fixed, 'f'), 4);
+        QCOMPARE(type(fixed, 'a'), 4);
+        QCOMPARE(type(fixed, 'r'), 6); // the last one, for a number after the list
+        QVERIFY(shows(fixed));
+        QCOMPARE(type(fixed, 'x'), 0); // the first one, for -1
+        QVERIFY(shows(fixed));
+
+        // The list changes with the text: "Detach a tab", "Close a tab", "Move a tab", "Tab color", "Tabs".
+        QCOMPARE(type(filtered, 't'), 3);
+        QCOMPARE(type(filtered, 'a'), 3);
+        QCOMPARE(type(filtered, 'b'), 3);
+        QVERIFY(shows(filtered));
+        // The arrow keys start there, and Enter takes the item.
+        s.key(Qt::Key_Down);
+        QCOMPARE(current(filtered), 4);
+        QVERIFY(shows(filtered));
+        s.key(Qt::Key_Up);
+        s.key(Qt::Key_Return);
+        QCOMPARE(filtered->property("taken").toInt(), 3);
+        // The user selected an item, so a new list does not go back to the best match.
+        s.key(Qt::Key_Up);
+        filtered->setProperty("bestMatch", 1);
+        QCOMPARE(current(filtered), 2);
+
+        // The clear button makes the first item the current one, also after the user moved.
+        QMetaObject::invokeMethod(plain, "takeFocus");
+        s.key(Qt::Key_Down);
+        QCOMPARE(current(plain), 1);
+        QMetaObject::invokeMethod(child(plain, "QQuickTextField"), "clear");
+        QCOMPARE(plain->property("query").toString(), QString());
+        QCOMPARE(current(plain), 0);
+        QMetaObject::invokeMethod(child(fixed, "QQuickTextField"), "clear");
+
+        // An input method gives more than one letter at a time.
+        QMetaObject::invokeMethod(fixed, "takeFocus");
+        QInputMethodEvent commit;
+        commit.setCommitString(QStringLiteral("tab"));
+        QCoreApplication::sendEvent(s.window()->activeFocusItem(), &commit);
+        QCOMPARE(current(fixed), 5);
+    }
+
+    /// The keys keep the mark while the pointer rests on the list.
+    void keysWithThePointerAtRest()
+    {
+        PointedList l;
+        QVERIFY(l.load());
+        l.moveTo(2);
+        QTRY_COMPARE(l.current(), 2);
+        for (const char key : {'t', 'a', 'b'}) {
+            QTest::keyClick(l.scene.window(), key);
+            PointedList::frames();
+            QCOMPARE(l.current(), 0);
+        }
+        // Also where the list scrolls below the pointer.
+        for (int i = 1; i <= 8; ++i) {
+            l.scene.key(Qt::Key_Down);
+            PointedList::frames();
+            QCOMPARE(l.current(), i);
+        }
+        l.moveTo(1);
+        QTRY_COMPARE(l.current(), 6);
+        // The owner gives a new list and selects its first item, with no key.
+        l.palette->setProperty("start", 100);
+        l.palette->setProperty("current", 0);
+        PointedList::frames();
+        PointedList::frames();
+        QCOMPARE(l.current(), 0);
+    }
+
+    /// The list opens under the pointer when the user types, as in a launcher.
+    void listOpensUnderThePointer()
+    {
+        PointedList l;
+        QVERIFY(l.load());
+        l.palette->setProperty("needsText", true);
+        l.scene.settle();
+        QTest::mouseMove(l.scene.window(), l.at(1));
+        QTest::mouseMove(l.scene.window(), l.at(2));
+        PointedList::frames();
+        for (const char key : {'t', 'a'}) {
+            QTest::keyClick(l.scene.window(), key);
+            PointedList::frames();
+            QCOMPARE(l.current(), 0);
+        }
+        l.moveTo(3);
+        QTRY_COMPARE(l.current(), 3);
+    }
+
+    /// The palette opens again under the pointer.
+    void paletteOpensUnderThePointer()
+    {
+        PointedList l;
+        QVERIFY(l.load());
+        l.moveTo(1);
+        QTRY_COMPARE(l.current(), 1);
+        l.palette->setVisible(false);
+        l.palette->setProperty("current", 0);
+        QTest::mouseMove(l.scene.window(), l.at(3));
+        PointedList::frames();
+        l.palette->setVisible(true);
+        PointedList::frames();
+        l.palette->setProperty("placeholderText", QStringLiteral("Command"));
+        PointedList::frames();
+        QCOMPARE(l.current(), 0);
+    }
+
+    /// The user scrolls the list, and the row that comes under the pointer is the current one until the next key.
+    void scrollUnderThePointer()
+    {
+        PointedList l;
+        QVERIFY(l.load());
+        const auto underPointer = [&](int y) {
+            return int((l.list->property("contentY").toReal() - l.list->property("originY").toReal() + y) / 44);
+        };
+        const auto atRest = [&] {
+            QTRY_VERIFY(!l.list->property("moving").toBool());
+            PointedList::frames();
+        };
+        const auto point = [&](int y) {
+            const QPoint to = l.palette->mapToScene(QPointF(100, l.list->y() + y)).toPoint();
+            QTest::mouseMove(l.scene.window(), to + QPoint(1, 0));
+            QTest::mouseMove(l.scene.window(), to);
+            return to;
+        };
+        // With the pointer 16 pixels below the top, the last step of the wheel brings another row.
+        const QPoint at = point(16);
+        QTest::wheelEvent(l.scene.window(), at, QPoint(0, -120));
+        QTRY_VERIFY(l.list->property("contentY").toReal() > 0);
+        atRest();
+        QCOMPARE(l.current(), underPointer(16));
+        const auto touchpad = [&](const QPoint& to, int step, int count, int key = 0) {
+            const auto send = [&](int by, Qt::ScrollPhase phase) {
+                if (by == 0) {
+                    QTest::ignoreMessage(QtWarningMsg, "No angle or pixel delta specified.");
+                }
+                QTest::wheelEvent(l.scene.window(), to, QPoint(0, by), QPoint(0, by), Qt::NoModifier, phase);
+            };
+            send(0, Qt::ScrollBegin);
+            for (int i = 0; i < count; ++i) {
+                if (key != 0 && i == count / 4) {
+                    l.scene.key(key);
+                    PointedList::frames();
+                }
+                send(step, Qt::ScrollUpdate);
+                QTest::qWait(10);
+            }
+            send(0, Qt::ScrollEnd);
+        };
+        for (int y = 5; y < 170; y += 12) {
+            touchpad(point(y), -7, 9);
+            atRest();
+            QCOMPARE(l.current(), underPointer(y));
+        }
+        // A key in the middle of the scroll, with the fingers still on the touchpad.
+        touchpad(point(60), 7, 40, Qt::Key_Down);
+        atRest();
+        QCOMPARE(l.current(), underPointer(60));
+        // The best match is the item that has the mark already. The new list scrolls to it, so another row
+        // comes under the pointer.
+        const QPoint top = point(5);
+        for (int i = 0; i < 4; ++i) {
+            QTest::wheelEvent(l.scene.window(), top, QPoint(0, -120));
+            atRest();
+        }
+        const int marked = l.current();
+        QCOMPARE(marked, underPointer(5));
+        QVERIFY2(marked > 4, qPrintable(QString::number(marked)));
+        l.palette->setProperty("bestMatch", marked);
+        QTest::keyClick(l.scene.window(), 'a');
+        PointedList::frames();
+        PointedList::frames();
+        QCOMPARE(l.current(), marked);
+        QVERIFY(underPointer(5) != marked);
+    }
+
+    /// The user drags the list with the pointer outside it at the end. Enter takes an item that shows.
+    void dragThatEndsOutside()
+    {
+        PointedList l;
+        QVERIFY(l.load());
+        QPoint at = l.at(3);
+        QTest::mousePress(l.scene.window(), Qt::LeftButton, {}, at);
+        while (at.y() > 4) {
+            at.ry() -= 12;
+            QTest::mouseMove(l.scene.window(), at);
+            QTest::qWait(10);
+        }
+        at.setX(590);
+        QTest::mouseMove(l.scene.window(), at);
+        QTest::mouseRelease(l.scene.window(), Qt::LeftButton, {}, at);
+        QTRY_VERIFY(!l.list->property("moving").toBool());
+        PointedList::frames();
+        const qreal top = l.list->property("contentY").toReal() - l.list->property("originY").toReal();
+        QVERIFY(top > 44);
+        QVERIFY((l.current() + 1) * 44 > top);
+        QVERIFY(l.current() * 44 < top + l.list->height());
+    }
+
+    /// A press on the list that becomes a drag leaves the focus on the field.
+    void focusAfterAPress()
+    {
+        PointedList l;
+        QVERIFY(l.load());
+        QQuickItem* const field = l.scene.window()->activeFocusItem();
+        QVERIFY(field);
+        QTest::mousePress(l.scene.window(), Qt::LeftButton, {}, l.at(1));
+        QTest::mouseRelease(l.scene.window(), Qt::LeftButton, {}, QPoint(5, 700));
+        QCOMPARE(l.scene.window()->activeFocusItem(), field);
     }
 };
 
