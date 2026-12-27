@@ -12,7 +12,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
 
 ### Added
 
-- `DialogCard.textScale` changes the size of the texts and of the buttons of a dialog.
+- `Metrics.textScale` is the text size that the user selected. Each text size and each line height of `Metrics`, and so
+  each component, follows it. The default is 1, the size of the design.
+- `DialogCard.textScale` gives one dialog a text size of its own. The default is `Metrics.textScale`.
 - `NotificationCard.textCut` tells that a card does not have room for all of the title or of the text, and
   `NotificationCard.showsActions` shows the actions of a closed card. A host can then offer the full text.
 - `NotificationCard.bodyLines` gives the number of lines of the text that a closed card shows. The default is one line.
