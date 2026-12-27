@@ -12,6 +12,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
 
 ### Added
 
+- `DialogCard.textScale` changes the size of the texts and of the buttons of a dialog.
 - `NotificationCard.textCut` tells that a card does not have room for all of the title or of the text, and
   `NotificationCard.showsActions` shows the actions of a closed card. A host can then offer the full text.
 - `NotificationCard.bodyLines` gives the number of lines of the text that a closed card shows. The default is one line.
@@ -178,6 +179,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
 
 ### Fixed
 
+- The buttons of a `DialogCard` go below each other when they do not fit side by side, and the safe answer stays the last
+  one. Before, long buttons left the card or covered each other.
+- `PushButton`, and `ToolButton`, `TabButton`, `ItemDelegate` and `MenuItem` of `Phosphor.Style`, have their full
+  implicit size while they hide. Before, a hidden control gave its minimum size.
 - `DialogCard` shows a text that comes after the card opened. Before, the text stayed hidden when the card opened without
   one. `AlgorithmPreviewCard` without a title does the same for badges that come later.
 - `PushButton`, and `ToolButton`, `TabButton`, `ItemDelegate` and `MenuItem` of `Phosphor.Style`, make an image item only

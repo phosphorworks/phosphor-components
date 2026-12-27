@@ -21,6 +21,9 @@ import QtQuick
 // not allow it. Escape rejects when the card has a reject button. Without one, it accepts when
 // accept is safe.
 //
+// `textScale` is the size of the texts of the card and of its buttons, for an app that lets the user set it.
+// When the buttons do not fit side by side, they go below each other, and the safe answer stays the last one.
+//
 // A click on the card that no control takes does not reach a Scrim or another MouseArea below the
 // card, so it cannot dismiss the question. A pointer handler below the card can still see it.
 //
@@ -47,6 +50,7 @@ Rectangle {
     property string rejectText: qsTr("Cancel")
     property string extraText
     property string defaultAnswer: "accept"
+    property real textScale: 1
     property alias tools: toolSlot.data
     default property alias content: body.data
 
@@ -55,6 +59,10 @@ Rectangle {
     signal extraClicked
 
     readonly property bool _rejectFirst: defaultAnswer === "reject"
+
+    function _scaled(size: int): int {
+        return Math.round(size * textScale);
+    }
 
     // The safe answer: the button that has the accent and that Return takes.
     function _answer() {
@@ -122,7 +130,7 @@ Rectangle {
 
             color: label ? Theme.muted : Theme.text
             font.family: Metrics.fontUi
-            font.pixelSize: label ? Metrics.textLabel : Metrics.textHeading
+            font.pixelSize: root._scaled(label ? Metrics.textLabel : Metrics.textHeading)
             font.weight: label ? Metrics.weightBody : Metrics.weightStrong
 
             Accessible.role: Accessible.Heading
@@ -147,30 +155,57 @@ Rectangle {
                 wrapMode: Text.Wrap
                 color: Theme.muted
                 font.family: Metrics.fontUi
-                font.pixelSize: Metrics.textBody
+                font.pixelSize: root._scaled(Metrics.textBody)
                 font.weight: Metrics.weightBody
-                lineHeight: Metrics.lineBody
+                lineHeight: root._scaled(Metrics.lineBody)
                 lineHeightMode: Text.FixedHeight
             }
         }
 
         Item {
-            width: parent.width
-            height: Math.max(leading.implicitHeight, answers.implicitHeight)
+            id: buttons
 
-            Row {
+            // The width of the buttons on one line. A button counts by its text: `visible` is also false while the
+            // card hides.
+            readonly property real _answersWidth: {
+                let total = 0;
+                for (let i = 0; i < answerButtons.count; ++i) {
+                    const button = answerButtons.itemAt(i);
+                    if (button && button.text !== "")
+                        total += button.implicitWidth + (total > 0 ? Metrics.gap : 0);
+                }
+                return total;
+            }
+            readonly property real _leadingWidth: (extra.text !== "" ? extra.implicitWidth : 0) + (toolSlot.implicitWidth > 0 ? toolSlot.implicitWidth + (extra.text !== "" ? Metrics.gap : 0) : 0)
+            // The other actions go above the answers when all of them do not fit on one line.
+            readonly property bool _isSplit: _leadingWidth > 0 && _answersWidth > 0 && _leadingWidth + Metrics.gap + _answersWidth > width
+
+            width: parent.width
+            height: _isSplit ? leading.implicitHeight + Metrics.gap + answers.implicitHeight : Math.max(leading.implicitHeight, answers.implicitHeight)
+
+            // Not anchors: a change from one anchor to another can fix the height of the item.
+            function _centered(outer: real, inner: real): real {
+                return Math.round(outer / 2) - Math.round(inner / 2);
+            }
+
+            Item {
                 id: leading
 
-                anchors.verticalCenter: parent.verticalCenter
-                spacing: Metrics.gap
+                readonly property real _extraHeight: extra.text !== "" ? extra.implicitHeight : 0
+                readonly property bool _isStacked: extra.text !== "" && toolSlot.implicitWidth > 0 && buttons._leadingWidth > buttons.width
+
+                y: buttons._isSplit ? 0 : buttons._centered(buttons.height, implicitHeight)
+                implicitHeight: _isStacked ? _extraHeight + Metrics.gap + toolSlot.implicitHeight : Math.max(_extraHeight, toolSlot.implicitHeight)
 
                 PushButton {
                     id: extra
 
-                    anchors.verticalCenter: parent.verticalCenter
+                    y: leading._isStacked ? 0 : buttons._centered(leading.implicitHeight, height)
+                    width: Math.min(implicitWidth, buttons.width)
                     visible: root.extraText !== ""
                     flat: true
                     text: root.extraText
+                    font.pixelSize: root._scaled(Metrics.textBody)
                     onClicked: root.extraClicked()
                     Keys.onReturnPressed: root.extraClicked()
                     Keys.onEnterPressed: root.extraClicked()
@@ -179,20 +214,26 @@ Rectangle {
                 Row {
                     id: toolSlot
 
-                    anchors.verticalCenter: parent.verticalCenter
+                    x: extra.text !== "" && !leading._isStacked ? extra.width + Metrics.gap : 0
+                    y: leading._isStacked ? leading._extraHeight + Metrics.gap : buttons._centered(leading.implicitHeight, implicitHeight)
                     spacing: Metrics.gap
                 }
             }
 
-            Row {
+            Grid {
                 id: answers
 
                 anchors.right: parent.right
-                anchors.verticalCenter: parent.verticalCenter
+                y: buttons._isSplit ? buttons.height - implicitHeight : buttons._centered(buttons.height, implicitHeight)
+                // One column for a single button: a Grid adds the spacing of an empty column too.
+                columns: buttons._answersWidth > buttons.width || root.acceptText === "" || root.rejectText === "" ? 1 : 2
                 spacing: Metrics.gap
+                horizontalItemAlignment: Grid.AlignRight
 
                 // The safe answer is last, on the screen and for Tab.
                 Repeater {
+                    id: answerButtons
+
                     model: root._rejectFirst ? ["accept", "reject"] : ["reject", "accept"]
 
                     PushButton {
@@ -209,10 +250,12 @@ Rectangle {
                         }
 
                         objectName: modelData
-                        visible: (modelData === "accept" ? root.acceptText : root.rejectText) !== ""
+                        width: Math.min(implicitWidth, buttons.width)
+                        visible: text !== ""
                         flat: !_safe
                         highlighted: _safe
                         text: modelData === "accept" ? root.acceptText : root.rejectText
+                        font.pixelSize: root._scaled(Metrics.textBody)
                         onClicked: _take()
                         Keys.onReturnPressed: _take()
                         Keys.onEnterPressed: _take()
