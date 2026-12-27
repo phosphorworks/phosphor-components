@@ -15,6 +15,8 @@
 #include <QFont>
 #include <QtQml/QQmlExtensionPlugin>
 
+#include <algorithm>
+
 Q_IMPORT_QML_PLUGIN(Phosphor_DesignPlugin)
 
 namespace {
@@ -121,6 +123,36 @@ private Q_SLOTS:
         // An empty text removes the button.
         s.item(QStringLiteral("card"))->setProperty("extraText", QString());
         QVERIFY(!extra->isVisible());
+    }
+
+    void aTextThatComesLaterShows()
+    {
+        QmlScene s;
+        QVERIFY(s.load(QByteArrayLiteral(R"(
+import QtQuick
+import Phosphor.Design
+
+Window {
+    width: 520
+    height: 320
+
+    DialogCard {
+        objectName: "card"
+        title: "Could not restart"
+    }
+}
+)")));
+        QQuickItem* card = s.item(QStringLiteral("card"));
+        QVERIFY(card);
+        const qreal withoutText = card->implicitHeight();
+        card->setProperty("text", QStringLiteral("The system refused it."));
+        QTRY_VERIFY(card->implicitHeight() > withoutText);
+        const auto texts = QmlScene::withProperty(card, "lineHeight");
+        QVERIFY(std::ranges::any_of(texts, [](const QQuickItem* item) {
+            return item->isVisible() && item->property("text").toString() == QLatin1String("The system refused it.");
+        }));
+        card->setProperty("text", QString());
+        QTRY_COMPARE(card->implicitHeight(), withoutText);
     }
 
     void tabOrderAndReturnOnAButton()

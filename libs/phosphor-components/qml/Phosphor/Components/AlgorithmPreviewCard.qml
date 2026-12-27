@@ -148,7 +148,7 @@ T.AbstractButton {
 
         // Title and capability badges
         RowLayout {
-            visible: root.title !== "" || badges.visible
+            visible: root.title !== "" || badges.hasBadges
             Layout.fillWidth: true
             spacing: Design.Metrics.space6
 

@@ -27,10 +27,14 @@ Row {
     // layout payload arrives, so every capability read goes through this.
     readonly property var _d: layoutData || ({})
 
+    // A capability shows a badge. `visible` is also false while a parent hides, so a parent that depends on the badges
+    // uses this.
+    readonly property bool hasBadges: _d.supportsMemory === true || _d.reflowsOnResize === true || _d.supportsScriptState === true || _d.supportsSingleWindow === true || _d.reflowsOnFocus === true
+
     spacing: Design.Metrics.space4
     // Hidden (and space-free in the enclosing positioner) when the layout
     // advertises no capabilities — i.e. every manual layout.
-    visible: _d.supportsMemory === true || _d.reflowsOnResize === true || _d.supportsScriptState === true || _d.supportsSingleWindow === true || _d.reflowsOnFocus === true
+    visible: hasBadges
 
     // Shared icon-badge primitive: a small vector icon with a hover tooltip.
     // Each instance sets only visible/name/color/tooltipText.

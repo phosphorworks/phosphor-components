@@ -133,7 +133,8 @@ Rectangle {
             id: body
 
             width: parent.width
-            visible: sentence.visible || children.length > 1
+            // Not `sentence.visible`: that is false while this column hides, so a later text would not show.
+            visible: root.text !== "" || children.length > 1
             spacing: Metrics.gapLoose
 
             Text {
