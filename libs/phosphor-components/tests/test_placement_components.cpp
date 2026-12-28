@@ -7,7 +7,9 @@
 
 #include "QmlScene.h"
 
+#include <QClipboard>
 #include <QColor>
+#include <QGuiApplication>
 #include <QMetaObject>
 #include <QVariantList>
 #include <QVariantMap>
@@ -21,6 +23,40 @@
 Q_IMPORT_QML_PLUGIN(Phosphor_ComponentsPlugin)
 Q_IMPORT_QML_PLUGIN(Phosphor_DesignPlugin)
 Q_IMPORT_QML_PLUGIN(org_phosphor_animationPlugin)
+
+namespace {
+
+const char* const kCurvePanel = R"QML(
+import QtQuick
+import Phosphor.Components
+
+Window {
+    width: 600
+    height: 700
+
+    CurveEditorPanel {
+        objectName: "panel"
+        width: 480
+        curve: "cubic-bezier(0.333, 1.00, 0.68, 1.00)"
+    }
+}
+)QML";
+
+// The field for the x of the first point of the curve.
+QQuickItem* pointInput(const QmlScene& s)
+{
+    QQuickItem* const point = s.item(QStringLiteral("curveFieldX1"));
+    if (point) {
+        for (QQuickItem* item : QmlScene::descendants(point)) {
+            if (item->objectName() == QLatin1String("curvePointInput")) {
+                return item;
+            }
+        }
+    }
+    return nullptr;
+}
+
+} // namespace
 
 class TestPlacementComponents : public QObject
 {
@@ -501,6 +537,95 @@ Window {
         // Clicking CurveThumbnail emits clicked().
         s.click(bezierThumb);
         QCOMPARE(s.value("clicks").toInt(), 1);
+    }
+
+    // A field of a point shows two digits of its value. The value stays when the user only visits the field.
+    void aVisitKeepsThePointOfACurve()
+    {
+        QmlScene s;
+        QVERIFY(s.load(kCurvePanel));
+        s.settle();
+        QQuickItem* panel = s.item(QStringLiteral("panel"));
+        QQuickItem* input = pointInput(s);
+        QVERIFY(panel && input);
+        QCOMPARE(input->property("text").toString(), QStringLiteral("0.33"));
+        input->forceActiveFocus();
+        panel->forceActiveFocus();
+        QVERIFY(!input->hasActiveFocus());
+        QCOMPARE(panel->property("dirty").toBool(), false);
+
+        // A value that the user types still changes the curve.
+        input->forceActiveFocus();
+        QMetaObject::invokeMethod(input, "selectAll");
+        for (const char key : {'0', '.', '5'}) {
+            QTest::keyClick(s.window(), key);
+        }
+        panel->forceActiveFocus();
+        QCOMPARE(panel->property("dirty").toBool(), true);
+        QCOMPARE(input->property("text").toString(), QStringLiteral("0.50"));
+    }
+
+    // The app gives the panel another curve while the user is in a field and types nothing.
+    void aVisitKeepsTheNewCurveOfTheApp()
+    {
+        QmlScene s;
+        QVERIFY(s.load(kCurvePanel));
+        s.settle();
+        QQuickItem* panel = s.item(QStringLiteral("panel"));
+        QQuickItem* input = pointInput(s);
+        QVERIFY(panel && input);
+        input->forceActiveFocus();
+        panel->setProperty("curve", QStringLiteral("cubic-bezier(0.25, 1.00, 0.68, 1.00)"));
+        panel->forceActiveFocus();
+        QCOMPARE(panel->property("dirty").toBool(), false);
+        QCOMPARE(input->property("text").toString(), QStringLiteral("0.25"));
+    }
+
+    // The menu of the field does not change the text that the user typed.
+    void theMenuKeepsTheTextOfAPoint()
+    {
+        QmlScene s;
+        QVERIFY(s.load(kCurvePanel));
+        s.settle();
+        QQuickItem* panel = s.item(QStringLiteral("panel"));
+        QQuickItem* input = pointInput(s);
+        QVERIFY(panel && input);
+        const auto entry = [&s](const QString& text) -> QQuickItem* {
+            const QList<QObject*> popups = s.openPopups();
+            for (QObject* popup : popups) {
+                for (QQuickItem* item :
+                     QmlScene::withProperty(popup->property("contentItem").value<QQuickItem*>(), "iconSpace")) {
+                    if (item->property("text").toString() == text) {
+                        return item;
+                    }
+                }
+            }
+            return nullptr;
+        };
+        input->forceActiveFocus();
+        QMetaObject::invokeMethod(input, "selectAll");
+        for (const char key : {'0', '.', '5'}) {
+            QTest::keyClick(s.window(), key);
+        }
+        QMetaObject::invokeMethod(input, "selectAll");
+        s.click(input, Qt::RightButton);
+        QTRY_VERIFY(entry(QStringLiteral("Copy")));
+        QCOMPARE(input->property("text").toString(), QStringLiteral("0.5"));
+        QCOMPARE(input->property("selectedText").toString(), QStringLiteral("0.5"));
+        s.key(Qt::Key_Escape);
+        QTRY_VERIFY(s.openPopups().isEmpty());
+
+        s.key(Qt::Key_Delete);
+        QCOMPARE(input->property("text").toString(), QString());
+        QGuiApplication::clipboard()->setText(QStringLiteral("0.4"));
+        s.click(input, Qt::RightButton);
+        QTRY_VERIFY(entry(QStringLiteral("Paste")));
+        s.click(entry(QStringLiteral("Paste")));
+        QTRY_VERIFY(s.openPopups().isEmpty());
+        QCOMPARE(input->property("text").toString(), QStringLiteral("0.4"));
+        panel->forceActiveFocus();
+        QCOMPARE(input->property("text").toString(), QStringLiteral("0.40"));
+        QCOMPARE(panel->property("dirty").toBool(), true);
     }
 
     // The chips that are buttons: the one that is on and another one.

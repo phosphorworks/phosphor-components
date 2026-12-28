@@ -669,11 +669,21 @@ Item {
                 locale: "C"
             }
             Accessible.name: pf.fieldLabel
+
+            // The text of the value when the user came into the field. It has fewer digits than the value, so this text
+            // is no new value. The value can also change while the user is in the field.
+            property string _shown
+
+            onActiveFocusChanged: if (activeFocus && text === pf.fieldValue.toFixed(2))
+                _shown = text
             onEditingFinished: {
+                if (text === _shown || text === pf.fieldValue.toFixed(2))
+                    return;
                 const parsed = parseFloat(text);
                 if (isFinite(parsed))
                     pf.valueEdited(parsed);
                 text = pf.fieldValue.toFixed(2);
+                _shown = text;
             }
 
             Binding on text {

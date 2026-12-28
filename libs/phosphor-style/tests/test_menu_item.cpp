@@ -9,6 +9,8 @@
 
 #include "QmlScene.h"
 
+#include <QtGui/QClipboard>
+#include <QtGui/QGuiApplication>
 #include <QtQml/QQmlExtensionPlugin>
 
 Q_IMPORT_QML_PLUGIN(Phosphor_StylePlugin)
@@ -18,7 +20,170 @@ class TestMenuItem : public QObject
 {
     Q_OBJECT
 
+private:
+    // The entry of an open menu with this text.
+    static QQuickItem* entry(const QmlScene& s, const QString& text)
+    {
+        const QList<QObject*> popups = s.openPopups();
+        for (QObject* popup : popups) {
+            for (QQuickItem* item :
+                 QmlScene::withProperty(popup->property("contentItem").value<QQuickItem*>(), "iconSpace")) {
+                if (item->property("text").toString() == text) {
+                    return item;
+                }
+            }
+        }
+        return nullptr;
+    }
+
 private Q_SLOTS:
+    // One click outside closes a menu and its open submenu.
+    void aClickOutsideASubmenu()
+    {
+        QmlScene s;
+        QVERIFY(s.load(R"(
+import QtQuick
+import Phosphor.Style as Style
+
+Window {
+    width: 700
+    height: 500
+
+    Style.Menu {
+        objectName: "menu"
+        x: 20
+        y: 20
+        visible: true
+
+        Style.MenuItem { text: "Friends" }
+        Style.Menu {
+            title: "Status"
+
+            Style.MenuItem { text: "Online" }
+        }
+    }
+}
+)"));
+        QTRY_VERIFY(entry(s, QStringLiteral("Status")));
+        s.click(entry(s, QStringLiteral("Status")));
+        QTRY_COMPARE(s.openPopups().size(), 2);
+        QTest::mouseClick(s.window(), Qt::LeftButton, {}, QPoint(660, 460));
+        QTRY_VERIFY(s.openPopups().isEmpty());
+    }
+
+    // The number in a SpinBox has the menu of a text field.
+    void menuOfASpinBox()
+    {
+        QmlScene s;
+        QVERIFY(s.load(R"(
+import QtQuick
+import Phosphor.Style as Style
+
+Window {
+    width: 480
+    height: 500
+
+    Style.SpinBox {
+        objectName: "box"
+        to: 100
+        value: 7
+    }
+    Style.TextField {
+        objectName: "other"
+        y: 440
+    }
+}
+)"));
+        QQuickItem* box = s.item(QStringLiteral("box"));
+        QVERIFY(box);
+        auto* input = box->property("contentItem").value<QQuickItem*>();
+        QVERIFY(input);
+        QGuiApplication::clipboard()->clear();
+        input->forceActiveFocus();
+        QMetaObject::invokeMethod(input, "selectAll");
+        s.key(Qt::Key_1);
+        s.key(Qt::Key_2);
+        QMetaObject::invokeMethod(input, "selectAll");
+        s.click(input, Qt::RightButton);
+        QTRY_VERIFY(entry(s, QStringLiteral("Copy")));
+        QVERIFY(entry(s, QStringLiteral("Copy"))->isEnabled());
+        s.click(entry(s, QStringLiteral("Copy")));
+        QTRY_COMPARE(QGuiApplication::clipboard()->text(), QStringLiteral("12"));
+        QCOMPARE(box->property("value").toInt(), 12);
+
+        // A click on another item directly after Paste.
+        QTRY_VERIFY(s.openPopups().isEmpty());
+        QGuiApplication::clipboard()->setText(QStringLiteral("42"));
+        QMetaObject::invokeMethod(input, "selectAll");
+        s.click(input, Qt::RightButton);
+        QTRY_VERIFY(entry(s, QStringLiteral("Paste")));
+        QObject* menu = s.openPopups().value(0);
+        QVERIFY(menu);
+        s.click(entry(s, QStringLiteral("Paste")));
+        QTest::mouseClick(s.window(), Qt::LeftButton, {}, s.center(s.item(QStringLiteral("other"))));
+        QTRY_VERIFY(!menu->property("visible").toBool());
+        QCOMPARE(box->property("value").toInt(), 42);
+    }
+
+    // A SpinBox puts a number into an empty text when it loses the focus, also to its menu.
+    void menuOfAnEmptySpinBox()
+    {
+        QmlScene s;
+        QVERIFY(s.load(R"(
+import QtQuick
+import Phosphor.Style as Style
+
+Window {
+    width: 480
+    height: 500
+
+    Style.SpinBox {
+        objectName: "box"
+        from: 2
+        to: 256
+        value: 7
+    }
+    Style.TextField {
+        objectName: "other"
+        y: 440
+    }
+}
+)"));
+        QQuickItem* box = s.item(QStringLiteral("box"));
+        QQuickItem* other = s.item(QStringLiteral("other"));
+        QVERIFY(box && other);
+        auto* input = box->property("contentItem").value<QQuickItem*>();
+        QVERIFY(input);
+        QGuiApplication::clipboard()->setText(QStringLiteral("50"));
+        const auto clear = [&s, input] {
+            input->forceActiveFocus();
+            QMetaObject::invokeMethod(input, "selectAll");
+            s.key(Qt::Key_Delete);
+            QCOMPARE(input->property("text").toString(), QString());
+        };
+        clear();
+        s.click(input, Qt::RightButton);
+        QTRY_VERIFY(entry(s, QStringLiteral("Paste")));
+        QCOMPARE(input->property("text").toString(), QString());
+        s.click(entry(s, QStringLiteral("Paste")));
+        QTRY_VERIFY(s.openPopups().isEmpty());
+        QCOMPARE(input->property("text").toString(), QStringLiteral("50"));
+        other->forceActiveFocus();
+        QCOMPARE(box->property("value").toInt(), 50);
+
+        // With no action, the box shows its number again when the user leaves it.
+        clear();
+        s.click(input, Qt::RightButton);
+        QTRY_VERIFY(entry(s, QStringLiteral("Paste")));
+        s.key(Qt::Key_Escape);
+        QTRY_VERIFY(s.openPopups().isEmpty());
+        other->forceActiveFocus();
+        QCOMPARE(input->property("text").toString(), QString::number(box->property("value").toInt()));
+        // The text still follows the value.
+        box->setProperty("value", 9);
+        QCOMPARE(input->property("text").toString(), QStringLiteral("9"));
+    }
+
     void iconAndKeys()
     {
         QmlScene s;

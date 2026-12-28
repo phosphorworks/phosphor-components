@@ -12,6 +12,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
 
 ### Added
 
+- `TextMenu` is the menu of a text field: Undo, Redo, Cut, Copy, Paste, Delete and Select all, with their keys. In a
+  password field, Cut and Copy stay dim. `FieldMenu` gives this menu to a field. `InputField`, `SearchField`, the value
+  field of `ColorPicker` and the `TextField` and `SpinBox` of `Phosphor.Style` have it. Before, they had no menu.
+- `MenuPanel`, `MenuEntry` and `MenuDivider` are the parts of a menu in a popup. `ContextMenu` and the `Menu` of
+  `Phosphor.Style` draw from them.
 - `FileConflict` shows the files of a question about a name that is not free, with the place, the size and the time of each.
 - `ContextMenu.openSubmenu(index)` opens the submenu of an entry, for a host that shows a menu with its submenu open.
 - `Icons` has `cut`, the scissors of the action "Cut".
@@ -110,6 +115,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
 
 ### Changed
 
+- The current entry of the `Menu` of `Phosphor.Style` has the accent ground of `ContextMenu`, not the gray one. A checked
+  entry has its text and its icon in the accent color. `MenuItem.danger` marks an action that destroys something. The menu
+  is as wide as its widest entry needs, up to 320 pixels.
 - `Theme.glassOpacity` is 0.99 in the light mode, not 0.93. A dark backdrop made light glass gray, and a resting button on
   it was almost not visible. Glass that knows its backdrop (`Theme.backdropLuminance`) keeps 0.93, as the dark mode does.
   (phosphorworks/workspace#251)
@@ -188,6 +196,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
 
 ### Fixed
 
+- `CurveEditorPanel` no longer rounds the value of a point when the user only visits its field.
+- The value field of `ColorPicker` no longer keeps its error mark when a bar or a swatch gives a new color. It also
+  shows a new color of the app while it has the focus and the user does not type.
 - The color picker that a `ColorButton` opens has its full size and stays in the window. Before, the popup had no size, so
   the parts of the picker lay on each other with no width. A second click on the button closes the picker.
 - A drag that starts beside an open `ContextMenu` only closes it, and a drag on its panel does nothing. Before, a

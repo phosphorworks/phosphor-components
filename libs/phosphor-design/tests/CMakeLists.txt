@@ -43,6 +43,7 @@ foreach(_test
     test_swatch_picker
     test_tabs
     test_task_row
+    test_text_menu
     test_text_scale
     test_theme
     test_trigger_list

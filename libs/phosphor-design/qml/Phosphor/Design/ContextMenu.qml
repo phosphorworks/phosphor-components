@@ -520,7 +520,7 @@ Item {
         }
     }
 
-    component MenuPanel: Rectangle {
+    component Panel: MenuPanel.Ground {
         id: panel
 
         property var entries: []
@@ -541,10 +541,6 @@ Item {
         readonly property bool _hasIcons: root._listHasIcons(entries)
         readonly property bool _hasTrailing: root._listHasTrailing(entries)
 
-        radius: Metrics.radiusCard
-        color: Theme.surface
-        border.width: Metrics.lineWidth
-        border.color: Theme.line
         opacity: panelShown ? 1 : 0
         scale: panelShown ? 1 : 0.94
         visible: panelShown || opacity > 0
@@ -610,25 +606,7 @@ Item {
             interactive: contentHeight > height
             boundsBehavior: Flickable.StopAtBounds
 
-            T.ScrollIndicator.vertical: T.ScrollIndicator {
-                id: indicator
-
-                implicitWidth: Math.max(implicitBackgroundWidth + leftInset + rightInset, implicitContentWidth + leftPadding + rightPadding)
-                padding: Metrics.space2
-
-                contentItem: Rectangle {
-                    implicitWidth: Metrics.space4
-                    radius: width / 2
-                    color: Theme.muted
-                    opacity: indicator.active && indicator.size < 1 ? 0.5 : 0
-
-                    Behavior on opacity {
-                        enabled: !Motion.reduced
-
-                        Fade {}
-                    }
-                }
-            }
+            T.ScrollIndicator.vertical: MenuPanel.Indicator {}
 
             Column {
                 id: column
@@ -651,18 +629,10 @@ Item {
                         height: root._rowHeightFor(modelData)
 
                         // Separator line.
-                        Rectangle {
+                        MenuDivider {
                             objectName: "menuSeparator"
                             visible: rowBox.isSep
-                            anchors.left: parent.left
-                            anchors.right: parent.right
-                            anchors.leftMargin: Metrics.space10
-                            anchors.rightMargin: Metrics.space10
-                            anchors.verticalCenter: parent.verticalCenter
-                            height: Metrics.lineWidth
-                            color: Theme.line
-
-                            Accessible.role: Accessible.Separator
+                            anchors.fill: parent
                         }
 
                         // Section header.
@@ -721,15 +691,9 @@ Item {
                             Accessible.checked: isChecked
                             Accessible.focused: isCurrent
 
-                            background: Rectangle {
-                                radius: Metrics.radiusControl
-                                color: btn.isCurrent ? (btn.isDanger ? Theme.tint(Theme.danger, Theme.selectedAlpha) : Theme.selected) : "transparent"
-
-                                Behavior on color {
-                                    enabled: !Motion.reduced
-
-                                    Tint {}
-                                }
+                            background: MenuEntry.Plate {
+                                current: btn.isCurrent
+                                danger: btn.isDanger
                             }
 
                             contentItem: Item {
@@ -772,20 +736,10 @@ Item {
                                     anchors.verticalCenter: parent.verticalCenter
                                     spacing: Metrics.space8
 
-                                    Row {
+                                    MenuEntry.KeyRow {
                                         anchors.verticalCenter: parent.verticalCenter
                                         visible: btn.keys.length > 0
-                                        spacing: Metrics.space4
-
-                                        Repeater {
-                                            model: btn.keys
-
-                                            Keycap {
-                                                required property string modelData
-
-                                                text: modelData
-                                            }
-                                        }
+                                        keys: btn.keys
                                     }
 
                                     Item {
@@ -826,7 +780,7 @@ Item {
         }
     }
 
-    MenuPanel {
+    Panel {
         id: mainPanel
 
         objectName: "menuPanel"
@@ -865,7 +819,7 @@ Item {
         }
     }
 
-    MenuPanel {
+    Panel {
         id: subPanel
 
         objectName: "submenuPanel"
