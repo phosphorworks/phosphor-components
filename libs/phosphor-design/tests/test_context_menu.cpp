@@ -416,6 +416,37 @@ private Q_SLOTS:
         QVERIFY(QMetaObject::invokeMethod(s.root(), "setReduced", Q_ARG(QVariant, false)));
     }
 
+    void openSubmenuOfAnEntry()
+    {
+        QmlScene s;
+        QVERIFY(s.load(kScene));
+        QQuickItem* menu = s.item(QStringLiteral("menu"));
+        QQuickItem* subPanel = s.item(QStringLiteral("submenuPanel"));
+        QVERIFY(menu && subPanel);
+        const auto openSubmenu = [menu](int index) {
+            return QMetaObject::invokeMethod(menu, "openSubmenu", Q_ARG(int, index));
+        };
+        // Nothing opens in a closed menu.
+        QVERIFY(openSubmenu(4));
+        QCOMPARE(menu->property("openSubmenuIndex").toInt(), -1);
+
+        QVERIFY(openMenu(menu, 20, 20));
+        // A heading, an action with no submenu, a disabled action, and no entry.
+        for (const int index : {0, 1, 2, 6, -1}) {
+            QVERIFY(openSubmenu(index));
+            QCOMPARE(menu->property("openSubmenuIndex").toInt(), -1);
+            QCOMPARE(menu->property("currentIndex").toInt(), -1);
+        }
+        QVERIFY(openSubmenu(4));
+        QCOMPARE(menu->property("openSubmenuIndex").toInt(), 4);
+        QCOMPARE(menu->property("currentIndex").toInt(), 4);
+        QVERIFY(subPanel->isVisible());
+        // The keys are in the menu still, and Right goes into the submenu.
+        QCOMPARE(menu->property("submenuCurrentIndex").toInt(), -1);
+        s.key(Qt::Key_Right);
+        QCOMPARE(menu->property("submenuCurrentIndex").toInt(), 0);
+    }
+
     void rolesPlainTextAndShortcuts()
     {
         QmlScene s;

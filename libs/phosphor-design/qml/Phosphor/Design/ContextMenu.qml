@@ -130,6 +130,15 @@ Item {
         forceActiveFocus();
     }
 
+    // Opens the submenu of the entry `index` of an open menu, and makes that entry the current one. The keys stay in the
+    // menu. An entry with no submenu, or one that is disabled, changes nothing.
+    function openSubmenu(index: int) {
+        if (!shown || !_isActionable(_items, index) || !_hasSubmenu(_items[index]))
+            return;
+        currentIndex = index;
+        _openSubmenu(index, false);
+    }
+
     function close() {
         const wasShown = shown;
         shown = false;

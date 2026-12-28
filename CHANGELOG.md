@@ -12,6 +12,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
 
 ### Added
 
+- `ContextMenu.openSubmenu(index)` opens the submenu of an entry, for a host that shows a menu with its submenu open.
 - `Icons` has `cut`, the scissors of the action "Cut".
 - `Metrics.textScale` is the text size that the user selected. Each text size and each line height of `Metrics`, and so
   each component, follows it. The default is 1, the size of the design.
