@@ -610,6 +610,20 @@ T.ApplicationWindow {
         QTRY_VERIFY(entries(s).isEmpty());
         QVERIFY(field->hasActiveFocus());
         QCOMPARE(field->property("text").toString(), QStringLiteral("new"));
+
+        // The app hides the field. Qt gives the focus to the page, and the hidden field does not take it.
+        openMenu(s, field);
+        field->setVisible(false);
+        QTRY_VERIFY(entries(s).isEmpty());
+        QVERIFY(!field->hasActiveFocus());
+        QVERIFY(page->hasActiveFocus());
+
+        // The app closes the popup of the field.
+        field->setVisible(true);
+        openMenu(s, field);
+        s.root()->setProperty("popupOpen", false);
+        QTRY_VERIFY(s.openPopups().isEmpty());
+        QVERIFY(!field->hasActiveFocus());
     }
 
     // The box with the cause of a wrong value is a popup too. It opened while another field had the focus.
@@ -839,6 +853,253 @@ Window {
         s.key(Qt::Key_Return);
         QTRY_VERIFY(s.openPopups().isEmpty());
         QCOMPARE(field->property("selectedText").toString(), QStringLiteral("phosphor"));
+    }
+
+    // A popup covers the field. The user clicks a text in the popup, and not the field below it.
+    void aFieldBelowAPopup()
+    {
+        QmlScene s;
+        QVERIFY(s.load(R"(
+import QtQuick
+import QtQuick.Templates as T
+import Phosphor.Design
+
+T.ApplicationWindow {
+    property alias popupOpen: popup.visible
+
+    width: 600
+    height: 500
+
+    InputField {
+        objectName: "input"
+        width: 300
+        text: "phosphor"
+    }
+    T.Popup {
+        id: popup
+
+        width: 300
+        height: 200
+        focus: true
+        contentItem: Text {
+            text: "A text in the popup"
+        }
+    }
+}
+)"));
+        QQuickItem* field = s.item(QStringLiteral("input"));
+        QVERIFY(field);
+        s.root()->setProperty("popupOpen", true);
+        QTRY_COMPARE(s.openPopups().size(), 1);
+        s.click(field, Qt::RightButton);
+        s.settle();
+        // An entry is in the window from the start of the opening, before the popup counts as open.
+        QVERIFY(QmlScene::withProperty(s.window()->contentItem(), "iconSpace").isEmpty());
+        QCOMPARE(s.openPopups().size(), 1);
+        QVERIFY(!field->hasActiveFocus());
+        s.root()->setProperty("popupOpen", false);
+        QTRY_VERIFY(s.openPopups().isEmpty());
+        openMenu(s, field);
+    }
+
+    // An item below the field takes each press, as the area behind a panel does. A plain TextInput lets the right
+    // button through.
+    void aFieldAboveAMouseArea()
+    {
+        QmlScene s;
+        QVERIFY(s.load(R"(
+import QtQuick
+import QtQuick.Templates as T
+import Phosphor.Design
+
+Window {
+    property int presses: 0
+
+    width: 400
+    height: 400
+
+    MouseArea {
+        anchors.fill: parent
+        acceptedButtons: Qt.AllButtons
+        onPressed: presses++
+    }
+    TextInput {
+        id: input
+
+        objectName: "input"
+        width: 200
+        height: 30
+        text: "phosphor"
+        T.ContextMenu.onRequested: position => menu.open(position)
+
+        FieldMenu {
+            id: menu
+
+            editor: input
+        }
+    }
+}
+)"));
+        QQuickItem* field = s.item(QStringLiteral("input"));
+        QVERIFY(field);
+        openMenu(s, field);
+        QCOMPARE(s.value("presses").toInt(), 0);
+        s.click(entries(s).value(QStringLiteral("Select all")));
+        QTRY_VERIFY(s.openPopups().isEmpty());
+        QCOMPARE(field->property("selectedText").toString(), QStringLiteral("phosphor"));
+        QVERIFY(field->hasActiveFocus());
+        // The menu opens again after a press that ended.
+        openMenu(s, field);
+    }
+
+    // A field takes a touch as it does without the menu. A touch has no button.
+    void aTouchOnTheField()
+    {
+        QmlScene s;
+        QVERIFY(s.load(R"(
+import QtQuick
+import QtQuick.Templates as T
+import Phosphor.Design
+
+Window {
+    width: 400
+    height: 300
+
+    Flickable {
+        objectName: "page"
+        anchors.fill: parent
+        contentHeight: 1200
+
+        InputField {
+            objectName: "input"
+            width: 300
+            text: "phosphor"
+        }
+        TextInput {
+            id: plain
+
+            objectName: "plain"
+            y: 100
+            width: 300
+            height: 40
+            text: "phosphor"
+            T.ContextMenu.onRequested: position => menu.open(position)
+
+            FieldMenu {
+                id: menu
+
+                editor: plain
+            }
+        }
+    }
+}
+)"));
+        s.settle();
+        const std::unique_ptr<QPointingDevice> finger(QTest::createTouchDevice());
+        for (const QString& name : {QStringLiteral("input"), QStringLiteral("plain")}) {
+            QQuickItem* const field = s.item(name);
+            QVERIFY(field);
+            const QPoint at = s.center(field);
+            QTest::touchEvent(s.window(), finger.get()).press(0, at);
+            QTest::touchEvent(s.window(), finger.get()).release(0, at);
+            QTRY_VERIFY2(field->hasActiveFocus(), qPrintable(name));
+            QVERIFY(entries(s).isEmpty());
+        }
+        QQuickItem* const page = s.item(QStringLiteral("page"));
+        QPoint at = s.center(s.item(QStringLiteral("plain")));
+        QTest::touchEvent(s.window(), finger.get()).press(0, at);
+        for (int i = 0; i < 8; ++i) {
+            at.ry() -= 10;
+            QTest::touchEvent(s.window(), finger.get()).move(0, at);
+            QTest::qWait(16);
+        }
+        QTest::touchEvent(s.window(), finger.get()).release(0, at);
+        QTRY_VERIFY(page->property("contentY").toReal() > 0);
+    }
+
+    void aFieldThatGoesAway_data()
+    {
+        QTest::addColumn<QByteArray>("property");
+        QTest::addColumn<bool>("parent");
+        QTest::newRow("hidden") << QByteArray("visible") << false;
+        QTest::newRow("disabled") << QByteArray("enabled") << false;
+        QTest::newRow("in a hidden item") << QByteArray("visible") << true;
+        QTest::newRow("in a disabled item") << QByteArray("enabled") << true;
+    }
+
+    // The menu is not a child of the field, so it must close when the field goes away.
+    void aFieldThatGoesAway()
+    {
+        QFETCH(QByteArray, property);
+        QFETCH(bool, parent);
+        QmlScene s;
+        QVERIFY(s.load(kScene));
+        QQuickItem* field = s.item(QStringLiteral("input"));
+        QVERIFY(field);
+        // The overlay of the menu is an item of the window, so the field gets a parent of its own.
+        auto* const holder = new QQuickItem(field->parentItem());
+        field->setParentItem(holder);
+        openMenu(s, field);
+        QQuickItem* const item = parent ? holder : field;
+        QVERIFY(item->setProperty(property.constData(), false));
+        QTRY_VERIFY(s.openPopups().isEmpty());
+        if (property == "enabled") {
+            QVERIFY(!field->hasActiveFocus());
+            s.key(Qt::Key_X);
+        }
+        QCOMPARE(field->property("text").toString(), QStringLiteral("phosphor"));
+
+        // The menu opens again when the field is back.
+        QVERIFY(item->setProperty(property.constData(), true));
+        QVERIFY(s.openPopups().isEmpty());
+        choose(s, field, QStringLiteral("Select all"));
+        QTRY_VERIFY(field->hasActiveFocus());
+        QCOMPARE(field->property("selectedText").toString(), QStringLiteral("phosphor"));
+    }
+
+    // An app uses the field for something new while the menu is open.
+    void theAppClosesTheMenu()
+    {
+        QmlScene s;
+        QVERIFY(s.load(R"(
+import QtQuick
+import QtQuick.Templates as T
+import Phosphor.Design
+
+Window {
+    width: 400
+    height: 400
+
+    function closeMenu() {
+        menu.close();
+    }
+
+    TextInput {
+        id: input
+
+        objectName: "input"
+        width: 200
+        height: 30
+        text: "phosphor"
+        T.ContextMenu.onRequested: position => menu.open(position)
+
+        FieldMenu {
+            id: menu
+
+            editor: input
+        }
+    }
+}
+)"));
+        QQuickItem* field = s.item(QStringLiteral("input"));
+        QVERIFY(field);
+        // Without a menu, nothing happens.
+        QVERIFY(QMetaObject::invokeMethod(s.root(), "closeMenu"));
+        QVERIFY(!field->hasActiveFocus());
+        openMenu(s, field);
+        QVERIFY(QMetaObject::invokeMethod(s.root(), "closeMenu"));
+        QTRY_VERIFY(s.openPopups().isEmpty());
+        QVERIFY(field->hasActiveFocus());
     }
 
     void noEntryIsCut_data()

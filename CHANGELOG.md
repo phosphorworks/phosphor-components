@@ -15,6 +15,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
 - `TextMenu` is the menu of a text field: Undo, Redo, Cut, Copy, Paste, Delete and Select all, with their keys. In a
   password field, Cut and Copy stay dim. `FieldMenu` gives this menu to a field. `InputField`, `SearchField`, the value
   field of `ColorPicker` and the `TextField` and `SpinBox` of `Phosphor.Style` have it. Before, they had no menu.
+  The menu closes when the field is hidden or disabled, and `FieldMenu.close()` closes it for the app.
+  `TextMenus.closeIn()` closes it for a panel that starts to close, and `Dialog` of `Phosphor.Style` does so.
+  A right-click on a popup does not open the menu of a field below it that does not have the focus.
+  A plain `TextInput` or `TextEdit` with `FieldMenu` opens the menu also above an item that takes each press.
 - `MenuPanel`, `MenuEntry` and `MenuDivider` are the parts of a menu in a popup. `ContextMenu` and the `Menu` of
   `Phosphor.Style` draw from them.
 - `FileConflict` shows the files of a question about a name that is not free, with the place, the size and the time of each.

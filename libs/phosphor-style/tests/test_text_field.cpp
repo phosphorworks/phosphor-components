@@ -14,6 +14,47 @@
 Q_IMPORT_QML_PLUGIN(Phosphor_StylePlugin)
 Q_IMPORT_QML_PLUGIN(Phosphor_DesignPlugin)
 
+namespace {
+// A page with a field and a dialog with a field. A press beside the dialog does not close it, so only the test does.
+const char* const kDialogScene = R"(
+import QtQuick
+import QtQuick.Templates as T
+import Phosphor.Style as Style
+
+T.ApplicationWindow {
+    id: win
+
+    width: 600
+    height: 700
+
+    property alias dialog: dialog
+    property bool dialogOpen: false
+
+    Style.TextField {
+        objectName: "outside"
+        width: 200
+    }
+    Style.Dialog {
+        id: dialog
+
+        y: 100
+        visible: win.dialogOpen
+        closePolicy: T.Popup.NoAutoClose
+
+        Style.TextField {
+            objectName: "inside"
+            width: 200
+        }
+    }
+}
+)";
+
+bool menuOpen(const QmlScene& s)
+{
+    return !QmlScene::withProperty(s.window()->contentItem(), "iconSpace").isEmpty();
+}
+} // namespace
+
 class TestTextField : public QObject
 {
     Q_OBJECT
@@ -216,6 +257,53 @@ Window {
         QQuickItem* content = popup->property("contentItem").value<QQuickItem*>();
         const QRectF shown = content->mapRectToScene(QRectF(0, 0, content->width(), content->height()));
         QVERIFY(shown.contains(current->mapToScene(QPointF(current->width() / 2, current->height() / 2))));
+    }
+
+    // A dialog fades out. The menu of its field closes at the start.
+    void aClosingDialogClosesTheMenu()
+    {
+        QmlScene s;
+        QVERIFY(s.load(kDialogScene));
+        QQuickItem* const outside = s.item(QStringLiteral("outside"));
+        QVERIFY(outside);
+        // The page had the focus before the dialog.
+        outside->forceActiveFocus();
+        QVERIFY(s.root()->setProperty("dialogOpen", true));
+        QObject* const dialog = s.value("dialog").value<QObject*>();
+        QTRY_VERIFY(dialog->property("opened").toBool());
+        QQuickItem* const inside = s.item(QStringLiteral("inside"));
+        QVERIFY(inside);
+        s.click(inside, Qt::RightButton);
+        QTRY_VERIFY(menuOpen(s));
+        QVERIFY(dialog->property("opened").toBool());
+        QVERIFY(s.root()->setProperty("dialogOpen", false));
+        QVERIFY(!menuOpen(s));
+        // The dialog still closes. A key does not go to its field.
+        QVERIFY(dialog->property("visible").toBool());
+        s.key(Qt::Key_X);
+        QCOMPARE(inside->property("text").toString(), QString());
+        QTRY_VERIFY(!dialog->property("visible").toBool());
+        QVERIFY(outside->hasActiveFocus());
+    }
+
+    // The menu of a field that is not in the dialog stays.
+    void aClosingDialogKeepsAnotherMenu()
+    {
+        QmlScene s;
+        QVERIFY(s.load(kDialogScene));
+        QVERIFY(s.root()->setProperty("dialogOpen", true));
+        QObject* const dialog = s.value("dialog").value<QObject*>();
+        QTRY_VERIFY(dialog->property("opened").toBool());
+        QQuickItem* const outside = s.item(QStringLiteral("outside"));
+        QVERIFY(outside);
+        s.click(outside, Qt::RightButton);
+        QTRY_VERIFY(menuOpen(s));
+        QVERIFY(dialog->property("opened").toBool());
+        QVERIFY(s.root()->setProperty("dialogOpen", false));
+        QVERIFY(!dialog->property("opened").toBool());
+        QVERIFY(menuOpen(s));
+        QTRY_VERIFY(!dialog->property("visible").toBool());
+        QVERIFY(menuOpen(s));
     }
 };
 

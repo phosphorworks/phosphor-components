@@ -131,6 +131,7 @@ set(_phosphor_design_qml
     qml/Phosphor/Design/TabStrip.qml
     qml/Phosphor/Design/TaskRow.qml
     qml/Phosphor/Design/TextMenu.qml
+    qml/Phosphor/Design/TextMenus.qml
     qml/Phosphor/Design/Theme.qml
     qml/Phosphor/Design/Tile.qml
     qml/Phosphor/Design/Tint.qml
@@ -164,6 +165,7 @@ phosphor_components_add_qml_module(Design
         qml/Phosphor/Design/Icons.qml
         qml/Phosphor/Design/Metrics.qml
         qml/Phosphor/Design/Motion.qml
+        qml/Phosphor/Design/TextMenus.qml
         qml/Phosphor/Design/Theme.qml
     SOURCES
         src/DesktopAppearance.h

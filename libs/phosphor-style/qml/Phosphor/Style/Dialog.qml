@@ -45,6 +45,9 @@ T.Dialog {
         }
     }
 
+    // The dialog fades out. The menu of a text field in it closes at once.
+    onAboutToHide: TextMenus.closeIn(contentItem?.parent ?? null)
+
     header: Text {
         visible: control.title !== ""
         text: control.title
