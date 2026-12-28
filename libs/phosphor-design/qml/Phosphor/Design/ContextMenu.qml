@@ -17,6 +17,10 @@ import QtQuick.Templates as T
 // Keyboard navigation supports Up, Down, Home, End, Return, Enter, Space, Escape, and Right/Left
 // for single-level submenus. Activating an action closes the menu and emits `triggered(id, item)`.
 //
+// A left click outside only closes the menu. A right-click outside closes it and also goes to the item
+// below, so that the host can open the menu at the new place. With `dismissOnOutsideClick` false, the
+// menu takes no press outside.
+//
 //   ContextMenu {
 //       anchors.fill: parent
 //       items: [
@@ -353,7 +357,7 @@ Item {
 
     implicitWidth: _mainWidth
     implicitHeight: _mainHeight
-    visible: shown || mainPanel.opacity > 0
+    visible: shown || mainPanel.opacity > 0 || outsideCatcher.pressed
     focus: shown
 
     Component.onCompleted: {
@@ -487,12 +491,22 @@ Item {
 
     // Transparent outside-click catcher covering the bounding container while the menu is open.
     MouseArea {
+        id: outsideCatcher
+
         objectName: "outsideCatcher"
         width: root._boundsW
         height: root._boundsH
-        visible: root.shown && root.dismissOnOutsideClick && root._boundsW > 0 && root._boundsH > 0
+        // An item that hides during its press does not get the grab. The press then also goes to the handlers below, for
+        // example to a TapHandler that starts an app.
+        visible: (root.shown || pressed) && root.dismissOnOutsideClick && root._boundsW > 0 && root._boundsH > 0
         acceptedButtons: Qt.AllButtons
-        onPressed: root.close()
+        // A right-click also goes to the item below, so that its menu opens at the new place.
+        onPressed: mouse => {
+            root.close();
+            // A press that is not accepted releases each button of the area with no signal, so only a right button
+            // alone goes below.
+            mouse.accepted = pressedButtons !== Qt.RightButton;
+        }
     }
 
     component MenuPanel: Rectangle {

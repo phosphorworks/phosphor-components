@@ -185,6 +185,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
 
 ### Fixed
 
+- A right-click outside an open `ContextMenu` closes it and also goes to the item below, so the menu opens at the new
+  place. Before, the first click only closed the menu.
+- A left click outside an open `ContextMenu` only closes it. Before, a `TapHandler` below it also got the click, so the
+  click could start an app in a list.
 - The list of a `Palette` scrolls to the current item when the arrow keys or the owner move it out of view.
 - A pointer that rests on the list of a `Palette` does not select the row below it when the palette opens or
   while the user uses the keyboard.
