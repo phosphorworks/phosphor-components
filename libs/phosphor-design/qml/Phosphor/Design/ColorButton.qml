@@ -33,8 +33,12 @@ T.Button {
     rightPadding: showValue ? Metrics.padControl : Metrics.space6
     scale: down ? Metrics.pressScale : 1
     opacity: Theme.disabledOpacity(control)
-    onClicked: if (picker && !automatic)
-        popup.open()
+    onClicked: {
+        if (popup.opened)
+            popup.close();
+        else if (picker && !automatic)
+            popup.open();
+    }
 
     Accessible.name: text
     Accessible.description: automatic ? qsTr("Automatic") : _value
@@ -83,14 +87,22 @@ T.Button {
         }
     }
 
-    // The picker, below the button. It closes with Escape and with a press outside it.
+    // The picker, below the button. It closes with Escape, with a press outside it and with the button.
     T.Popup {
         id: popup
 
-        y: control.height + Metrics.space6
+        // The button is smaller while it is pressed, and the popup opens before it has its size again.
+        x: control.width / 2 * (1 - 1 / control.scale)
+        y: control.height / 2 + (control.height / 2 + Metrics.space6) / control.scale
+        implicitWidth: implicitContentWidth
+        implicitHeight: implicitContentHeight
         padding: 0
+        // The popup stays in the window.
+        margins: 0
         // The picker takes the keys, so that Escape closes it.
         focus: true
+        // A press on the button closes the popup in onClicked, and not before.
+        closePolicy: T.Popup.CloseOnEscape | T.Popup.CloseOnPressOutsideParent
         background: null
 
         contentItem: ColorPicker {
