@@ -46,6 +46,7 @@ Item {
         _own = true;
         color = Qt.hsva(_h, _s, _v, alpha ? _a : 1);
         _own = false;
+        valueField._follow();
         edited();
     }
 
@@ -407,6 +408,22 @@ Item {
                 // The text follows the color, but not while the user types.
                 readonly property string shown: root._value
                 property bool bad: false
+                property bool _edited: false
+
+                function _follow() {
+                    _edited = false;
+                    bad = false;
+                    text = shown;
+                }
+
+                function _finish() {
+                    if (!_edited)
+                        return;
+                    _edited = false;
+                    bad = !root._type(text);
+                    if (!bad)
+                        _follow();
+                }
 
                 width: parent.width - Metrics.controlHeight - parent.spacing
                 height: Metrics.controlHeight
@@ -420,17 +437,31 @@ Item {
                 font.pixelSize: Metrics.textLabel
                 font.weight: Metrics.weightBody
                 selectByMouse: true
-                onShownChanged: if (!activeFocus)
-                    text = shown
-                Component.onCompleted: text = shown
-                onTextEdited: bad = false
-                onEditingFinished: {
-                    bad = !root._type(text);
-                    if (!bad)
-                        text = shown;
+                onShownChanged: if (!_edited)
+                    _follow()
+                Component.onCompleted: _follow()
+                // A picker that shows again has no old error mark. It keeps a text that the user did not finish.
+                onVisibleChanged: if (visible && !_edited)
+                    _follow()
+                onTextEdited: {
+                    bad = false;
+                    _edited = true;
                 }
+                // With the menu open, the user is not finished. A new text would also drop the selection.
+                onEditingFinished: if (!fieldMenu.isOpen())
+                    _finish()
 
                 Accessible.name: qsTr("Value of the color")
+
+                T.ContextMenu.onRequested: position => fieldMenu.open(position)
+
+                FieldMenu {
+                    id: fieldMenu
+
+                    editor: valueField
+                    onClosed: if (!valueField.activeFocus)
+                        valueField._finish()
+                }
 
                 background: Rectangle {
                     radius: Metrics.radiusControl - 1
@@ -462,6 +493,7 @@ Item {
                     height: 22
                     onClicked: {
                         root.color = Qt.rgba(modelData.r, modelData.g, modelData.b, root.alpha ? root._a : 1);
+                        valueField._follow();
                         root.edited();
                     }
 

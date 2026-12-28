@@ -71,6 +71,7 @@ set(_phosphor_design_qml
     qml/Phosphor/Design/EmptyState.qml
     qml/Phosphor/Design/ExpandRow.qml
     qml/Phosphor/Design/Fade.qml
+    qml/Phosphor/Design/FieldMenu.qml
     qml/Phosphor/Design/FileConflict.qml
     qml/Phosphor/Design/FilePicker.qml
     qml/Phosphor/Design/FindBar.qml
@@ -86,6 +87,9 @@ set(_phosphor_design_qml
     qml/Phosphor/Design/LayoutPreview.qml
     qml/Phosphor/Design/ListPopup.qml
     qml/Phosphor/Design/ListRow.qml
+    qml/Phosphor/Design/MenuDivider.qml
+    qml/Phosphor/Design/MenuEntry.qml
+    qml/Phosphor/Design/MenuPanel.qml
     qml/Phosphor/Design/Meter.qml
     qml/Phosphor/Design/Metrics.qml
     qml/Phosphor/Design/MonthGrid.qml
@@ -126,6 +130,7 @@ set(_phosphor_design_qml
     qml/Phosphor/Design/SwatchPicker.qml
     qml/Phosphor/Design/TabStrip.qml
     qml/Phosphor/Design/TaskRow.qml
+    qml/Phosphor/Design/TextMenu.qml
     qml/Phosphor/Design/Theme.qml
     qml/Phosphor/Design/Tile.qml
     qml/Phosphor/Design/Tint.qml

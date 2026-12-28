@@ -30,6 +30,14 @@ T.TextField {
     Accessible.name: placeholderText
     Accessible.searchEdit: true
 
+    T.ContextMenu.onRequested: position => fieldMenu.open(position)
+
+    FieldMenu {
+        id: fieldMenu
+
+        editor: control
+    }
+
     Keys.onEscapePressed: event => {
         event.accepted = text !== "";
         control.clear();

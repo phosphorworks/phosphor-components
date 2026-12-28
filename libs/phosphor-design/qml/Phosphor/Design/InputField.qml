@@ -68,6 +68,14 @@ T.TextField {
         completionIndex = -1;
     }
 
+    T.ContextMenu.onRequested: position => fieldMenu.open(position)
+
+    FieldMenu {
+        id: fieldMenu
+
+        editor: control
+    }
+
     Keys.onPressed: event => {
         if (!_completing)
             return;

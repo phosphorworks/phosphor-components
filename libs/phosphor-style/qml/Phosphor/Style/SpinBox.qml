@@ -63,6 +63,8 @@ T.SpinBox {
     }
 
     contentItem: TextInput {
+        id: input
+
         z: 2
         text: control.displayText
         font: control.font
@@ -76,6 +78,14 @@ T.SpinBox {
         validator: control.validator
         inputMethodHints: control.inputMethodHints
         selectByMouse: true
+
+        T.ContextMenu.onRequested: position => fieldMenu.open(position)
+
+        FieldMenu {
+            id: fieldMenu
+
+            editor: input
+        }
 
         Text {
             id: unit

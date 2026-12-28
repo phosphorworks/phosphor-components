@@ -33,6 +33,7 @@ Window {
     property bool on: true
     property bool active: true
     readonly property color hover: Theme.hover
+    readonly property color selected: Theme.selected
     readonly property color track: Theme.track
     readonly property color field: Theme.field
     readonly property color accent: Theme.accent
@@ -353,7 +354,7 @@ private Q_SLOTS:
             return control->property("background").value<QQuickItem*>()->property("color").value<QColor>();
         };
         QVERIFY(control->setProperty("highlighted", true));
-        QTRY_COMPARE(color(), s.value("hover").value<QColor>());
+        QTRY_COMPARE(color(), s.value("selected").value<QColor>());
         QVERIFY(s.root()->setProperty("on", false));
         QTRY_COMPARE(color().alpha(), 0);
     }

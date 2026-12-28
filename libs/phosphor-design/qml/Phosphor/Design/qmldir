@@ -26,6 +26,7 @@ DropZone 1.0 DropZone.qml
 EmptyState 1.0 EmptyState.qml
 ExpandRow 1.0 ExpandRow.qml
 Fade 1.0 Fade.qml
+FieldMenu 1.0 FieldMenu.qml
 FileConflict 1.0 FileConflict.qml
 FilePicker 1.0 FilePicker.qml
 FindBar 1.0 FindBar.qml
@@ -40,6 +41,9 @@ LayoutCard 1.0 LayoutCard.qml
 LayoutPreview 1.0 LayoutPreview.qml
 ListPopup 1.0 ListPopup.qml
 ListRow 1.0 ListRow.qml
+MenuDivider 1.0 MenuDivider.qml
+MenuEntry 1.0 MenuEntry.qml
+MenuPanel 1.0 MenuPanel.qml
 Meter 1.0 Meter.qml
 MonthGrid 1.0 MonthGrid.qml
 NavList 1.0 NavList.qml
@@ -78,6 +82,7 @@ Surface 1.0 Surface.qml
 SwatchPicker 1.0 SwatchPicker.qml
 TabStrip 1.0 TabStrip.qml
 TaskRow 1.0 TaskRow.qml
+TextMenu 1.0 TextMenu.qml
 Tile 1.0 Tile.qml
 Tint 1.0 Tint.qml
 Toast 1.0 Toast.qml
