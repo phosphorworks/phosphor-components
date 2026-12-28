@@ -78,6 +78,7 @@ Window {
     height: 480
 
     property int leftClicks: 0
+    property int drags: 0
     property bool within: false
     property bool reduced: false
 
@@ -94,6 +95,11 @@ Window {
             acceptedButtons: Qt.RightButton
             gesturePolicy: win.within ? TapHandler.WithinBounds : TapHandler.DragThreshold
             onTapped: point => menu.open(point.position.x, point.position.y)
+        }
+        DragHandler {
+            target: null
+            onActiveChanged: if (active)
+                win.drags++
         }
     }
     ContextMenu {
@@ -331,6 +337,35 @@ private Q_SLOTS:
         QCOMPARE(s.value("leftClicks").toInt(), 1);
 
         QVERIFY(s.root()->setProperty("reduced", false));
+    }
+
+    // A drag that starts outside only closes the menu, as a click does.
+    void aDragOutside()
+    {
+        QmlScene s;
+        QVERIFY(s.load(kHost));
+        QQuickItem* menu = s.item(QStringLiteral("menu"));
+        QVERIFY(menu);
+        const auto drag = [&s](QPoint from) {
+            QTest::mousePress(s.window(), Qt::LeftButton, {}, from);
+            for (int step = 1; step <= 8; ++step) {
+                QTest::mouseMove(s.window(), from - QPoint(20 * step, 0));
+            }
+            QTest::mouseRelease(s.window(), Qt::LeftButton, {}, from - QPoint(160, 0));
+        };
+        QTest::mouseClick(s.window(), Qt::RightButton, {}, QPoint(300, 100));
+        QVERIFY(menu->property("shown").toBool());
+        // The edge of the panel is a part of the menu.
+        QTRY_COMPARE(s.item(QStringLiteral("menuPanel"))->opacity(), 1.0);
+        drag(QPoint(320, 103));
+        QVERIFY(menu->property("shown").toBool());
+        QCOMPARE(s.value("drags").toInt(), 0);
+        drag(QPoint(600, 440));
+        QVERIFY(!menu->property("shown").toBool());
+        QCOMPARE(s.value("drags").toInt(), 0);
+        QTRY_VERIFY(!menu->isVisible());
+        drag(QPoint(600, 440));
+        QCOMPARE(s.value("drags").toInt(), 1);
     }
 
     // Two buttons at the same time: the menu goes with the last release, and the next click goes to the host.

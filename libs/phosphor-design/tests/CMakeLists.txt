@@ -22,6 +22,7 @@ foreach(_test
     test_big_slider
     test_context_menu
     test_dialog_card
+    test_file_conflict
     test_file_picker
     test_input_field
     test_layout_card

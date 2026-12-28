@@ -57,6 +57,9 @@ private Q_SLOTS:
             height: 200
             windows: [{ x: 0, y: 0, w: 1, h: 1, label: "<b>x</b>" }]
         })") << 1;
+        QTest::newRow("FileConflict") << QByteArray(
+            R"(FileConflict { width: 400; files: [{ place: "<b>x</b>", size: "<b>x</b>", time: "<b>x</b>" }] })")
+                                      << 3;
         QTest::newRow("Osd") << QByteArray(R"(Osd { text: "<b>x</b>" })") << 1;
         QTest::newRow("PathList") << QByteArray(R"(PathList { width: 400; more: 2; moreText: "<b>x</b>" })") << 1;
         QTest::newRow("PickerStrip") << QByteArray(R"(PickerStrip {
