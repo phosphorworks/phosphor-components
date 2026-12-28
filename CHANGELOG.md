@@ -22,6 +22,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
 - `MenuPanel`, `MenuEntry` and `MenuDivider` are the parts of a menu in a popup. `ContextMenu` and the `Menu` of
   `Phosphor.Style` draw from them.
 - `FileConflict` shows the files of a question about a name that is not free, with the place, the size and the time of each.
+- `ContextMenu.submenuHost` shows the submenu in an item of another window, for a host that shows the menu in a popup
+  window. `submenuAnchor`, `submenuSize` and `submenuVisible` tell the host where and when.
 - `ContextMenu.openSubmenu(index)` opens the submenu of an entry, for a host that shows a menu with its submenu open.
 - `Icons` has `cut`, the scissors of the action "Cut".
 - `Metrics.textScale` is the text size that the user selected. Each text size and each line height of `Metrics`, and so

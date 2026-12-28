@@ -482,6 +482,50 @@ private Q_SLOTS:
         QCOMPARE(menu->property("submenuCurrentIndex").toInt(), 0);
     }
 
+    /// The submenu can show in another window. The menu keeps the state and the keys.
+    void submenuInAnotherWindow()
+    {
+        QmlScene s;
+        QVERIFY(s.load(kScene));
+        QQuickItem* menu = s.item(QStringLiteral("menu"));
+        QQuickItem* panel = s.item(QStringLiteral("menuPanel"));
+        QQuickItem* subPanel = s.item(QStringLiteral("submenuPanel"));
+        QVERIFY(menu && panel && subPanel);
+        QVERIFY(openMenu(menu, 20, 20));
+        QVERIFY(QMetaObject::invokeMethod(menu, "openSubmenu", Q_ARG(int, 4)));
+        s.settle();
+        // The place that the menu itself uses is the top right corner of the area.
+        const QRectF anchor = menu->property("submenuAnchor").toRectF();
+        QCOMPARE(QPointF(anchor.right(), anchor.top()), subPanel->position());
+        QCOMPARE(menu->property("submenuSize").toSizeF(), subPanel->size());
+        QVERIFY(menu->property("submenuVisible").toBool());
+
+        QQuickWindow other;
+        menu->setProperty("submenuHost", QVariant::fromValue(other.contentItem()));
+        QCOMPARE(subPanel->window(), &other);
+        QCOMPARE(subPanel->position(), QPointF());
+        QCOMPARE(panel->window(), menu->window());
+        QCOMPARE(menu->property("submenuAnchor").toRectF(), anchor);
+        s.key(Qt::Key_Right);
+        QCOMPARE(menu->property("submenuCurrentIndex").toInt(), 0);
+        s.key(Qt::Key_Return);
+        QCOMPARE(s.value("events").toStringList(), QStringList{QStringLiteral("zoomIn:Zoom In")});
+        QTRY_VERIFY(!menu->property("submenuVisible").toBool());
+
+        // The host makes its window only when the submenu asks for it.
+        QQuickItem host;
+        menu->setProperty("submenuHost", QVariant::fromValue(&host));
+        QVERIFY(openMenu(menu, 20, 20));
+        QVERIFY(!menu->property("submenuVisible").toBool());
+        QVERIFY(QMetaObject::invokeMethod(menu, "openSubmenu", Q_ARG(int, 4)));
+        QVERIFY(menu->property("submenuVisible").toBool());
+        host.setParentItem(other.contentItem());
+        QVERIFY(subPanel->isVisible());
+
+        menu->setProperty("submenuHost", QVariant::fromValue<QQuickItem*>(nullptr));
+        QCOMPARE(subPanel->parentItem(), menu);
+    }
+
     void rolesPlainTextAndShortcuts()
     {
         QmlScene s;

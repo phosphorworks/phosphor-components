@@ -21,6 +21,10 @@ import QtQuick.Templates as T
 // below, so that the host can open the menu at the new place. With `dismissOnOutsideClick` false, the
 // menu takes no press outside.
 //
+// The menu can be in a popup window of its own. Its submenu then needs a second window: `submenuHost` is an item of
+// that window, and the submenu shows at its top left corner. The host places the window at `submenuAnchor`, gives it
+// `submenuSize` while `submenuVisible` is true, and forwards its keys to the menu.
+//
 //   ContextMenu {
 //       anchors.fill: parent
 //       items: [
@@ -44,10 +48,18 @@ Item {
     property real maxWidth: 320
     property real maxHeight: 0
     property bool dismissOnOutsideClick: true
+    property Item submenuHost: null
     property var items: []
     property int currentIndex: -1
     readonly property int openSubmenuIndex: _openSubmenuIndex
     readonly property int submenuCurrentIndex: _submenuCurrentIndex
+    // The area in the menu that the submenu goes beside, at the top right corner. A submenu that does not fit there
+    // goes to the left side of the area, or puts its bottom edge on the bottom edge of the area.
+    readonly property rect submenuAnchor: Qt.rect(_mainX + Metrics.space4, _subAnchorY - _panelPadding, Math.max(0, _mainWidth - 2 * Metrics.space4), _rowHeight + 2 * _panelPadding)
+    readonly property size submenuSize: Qt.size(_subWidth, _subHeight)
+    // Also true while the submenu fades out. It does not wait for the panel, which is not visible while its host has no
+    // window: this property asks the host for the window.
+    readonly property bool submenuVisible: _submenuShown || subPanel.visible
     property string accessibleName: qsTr("Context menu")
 
     signal triggered(string id, var item)
@@ -823,8 +835,9 @@ Item {
         id: subPanel
 
         objectName: "submenuPanel"
-        x: root._subX
-        y: root._subY
+        parent: root.submenuHost ?? root
+        x: root.submenuHost ? 0 : root._subX
+        y: root.submenuHost ? 0 : root._subY
         width: root._subWidth
         height: root._subHeight
         entries: root._renderedSubmenuItems
@@ -832,7 +845,7 @@ Item {
         panelShown: root._submenuShown
         allowSubmenu: false
         menuName: root._openSubmenuIndex >= 0 ? root._itemLabel(root._items[root._openSubmenuIndex]) : root._lastSubmenuName
-        transformOrigin: root._subFlippedY ? (root._subFlippedX ? Item.BottomRight : Item.BottomLeft) : (root._subFlippedX ? Item.TopRight : Item.TopLeft)
+        transformOrigin: root.submenuHost ? Item.TopLeft : root._subFlippedY ? (root._subFlippedX ? Item.BottomRight : Item.BottomLeft) : (root._subFlippedX ? Item.TopRight : Item.TopLeft)
 
         onVisibleChanged: {
             if (!visible && !root._submenuShown) {
