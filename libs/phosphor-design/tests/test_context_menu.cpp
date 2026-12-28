@@ -65,6 +65,47 @@ Window {
 }
 )";
 
+// A host that opens the menu with the right button, as a list of apps does. A handler takes a press that an item above
+// it accepted, if that item did not get the grab.
+const char* const kHost = R"(
+import QtQuick
+import Phosphor.Design
+
+Window {
+    id: win
+
+    width: 640
+    height: 480
+
+    property int leftClicks: 0
+    property bool within: false
+    property bool reduced: false
+
+    onReducedChanged: Motion.reduced = reduced
+
+    Item {
+        anchors.fill: parent
+
+        TapHandler {
+            gesturePolicy: win.within ? TapHandler.WithinBounds : TapHandler.DragThreshold
+            onTapped: win.leftClicks++
+        }
+        TapHandler {
+            acceptedButtons: Qt.RightButton
+            gesturePolicy: win.within ? TapHandler.WithinBounds : TapHandler.DragThreshold
+            onTapped: point => menu.open(point.position.x, point.position.y)
+        }
+    }
+    ContextMenu {
+        id: menu
+
+        objectName: "menu"
+        anchors.fill: parent
+        items: [{ label: "Copy" }, { label: "Paste" }]
+    }
+}
+)";
+
 QList<QQuickItem*> visibleMenuItems(QQuickItem* panel)
 {
     QList<QQuickItem*> out;
@@ -239,6 +280,80 @@ private Q_SLOTS:
         QCOMPARE(s.value("closedCount").toInt(), 3);
 
         QVERIFY(QMetaObject::invokeMethod(s.root(), "setReduced", Q_ARG(QVariant, false)));
+    }
+
+    // A right-click at another place opens the menu there, also while the old one is open or fades out. A left
+    // click outside only closes the menu.
+    void aClickOutside_data()
+    {
+        QTest::addColumn<bool>("within");
+        QTest::addColumn<bool>("reduced");
+        QTest::addColumn<bool>("fades");
+        QTest::newRow("open") << false << false << false;
+        QTest::newRow("open, WithinBounds") << true << false << false;
+        QTest::newRow("open, reduced motion") << false << true << false;
+        QTest::newRow("open, reduced motion, WithinBounds") << true << true << false;
+        QTest::newRow("fades out") << false << false << true;
+        QTest::newRow("fades out, WithinBounds") << true << false << true;
+    }
+
+    void aClickOutside()
+    {
+        QFETCH(bool, within);
+        QFETCH(bool, reduced);
+        QFETCH(bool, fades);
+        QmlScene s;
+        QVERIFY(s.load(kHost));
+        QVERIFY(s.root()->setProperty("within", within));
+        QVERIFY(s.root()->setProperty("reduced", reduced));
+        QQuickItem* menu = s.item(QStringLiteral("menu"));
+        QQuickItem* panel = s.item(QStringLiteral("menuPanel"));
+        QVERIFY(menu && panel);
+        QTest::mouseClick(s.window(), Qt::RightButton, {}, QPoint(300, 100));
+        QVERIFY(menu->property("shown").toBool());
+        QTRY_COMPARE(panel->opacity(), 1.0);
+        if (fades) {
+            s.key(Qt::Key_Escape);
+            QVERIFY(!menu->property("shown").toBool());
+            QVERIFY2(panel->isVisible(), "the menu is gone already, so the click is not early");
+        }
+        QTest::mouseClick(s.window(), Qt::RightButton, {}, QPoint(40, 200));
+        QVERIFY(menu->property("shown").toBool());
+        QCOMPARE(menu->property("anchorX").toReal(), 40.0);
+        QCOMPARE(menu->property("anchorY").toReal(), 200.0);
+
+        QTest::mouseClick(s.window(), Qt::LeftButton, {}, QPoint(600, 440));
+        QVERIFY(!menu->property("shown").toBool());
+        QCOMPARE(s.value("leftClicks").toInt(), 0);
+        // The menu is gone, so the next click goes to the host again.
+        QTRY_VERIFY(!menu->isVisible());
+        QTest::mouseClick(s.window(), Qt::LeftButton, {}, QPoint(600, 440));
+        QCOMPARE(s.value("leftClicks").toInt(), 1);
+
+        QVERIFY(s.root()->setProperty("reduced", false));
+    }
+
+    // Two buttons at the same time: the menu goes with the last release, and the next click goes to the host.
+    void twoButtonsOutside()
+    {
+        QmlScene s;
+        QVERIFY(s.load(kHost));
+        QVERIFY(s.root()->setProperty("reduced", true));
+        QQuickItem* menu = s.item(QStringLiteral("menu"));
+        QVERIFY(menu);
+        QTest::mouseClick(s.window(), Qt::RightButton, {}, QPoint(300, 100));
+        QVERIFY(menu->property("shown").toBool());
+        const QPoint outside(600, 440);
+        QTest::mousePress(s.window(), Qt::LeftButton, {}, outside);
+        QTest::mousePress(s.window(), Qt::RightButton, {}, outside);
+        QTest::mouseRelease(s.window(), Qt::RightButton, {}, outside);
+        QTest::mouseRelease(s.window(), Qt::LeftButton, {}, outside);
+        QVERIFY(!menu->property("shown").toBool());
+        QTRY_VERIFY(!menu->isVisible());
+        const int clicks = s.value("leftClicks").toInt();
+        QTest::mouseClick(s.window(), Qt::LeftButton, {}, outside);
+        QCOMPARE(s.value("leftClicks").toInt(), clicks + 1);
+        QVERIFY(s.root()->setProperty("reduced", false));
     }
 
     void submenuKeyboardAndFlip()
