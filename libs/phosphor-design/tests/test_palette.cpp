@@ -17,6 +17,7 @@
 #include <QtQml/QQmlContext>
 #include <QtQml/QQmlExtensionPlugin>
 #include <QtQml/QQmlProperty>
+#include <QtTest/QSignalSpy>
 
 Q_IMPORT_QML_PLUGIN(Phosphor_DesignPlugin)
 
@@ -84,10 +85,15 @@ Window {
         return palette->property("current").toInt();
     }
 
-    /// The scene gives the hover again with a frame.
-    static void frames()
+    /// The scene gives the hover again with a frame, and the list can scroll after that.
+    void frames() const
     {
-        QTest::qWait(60);
+        QQuickWindow* window = scene.window();
+        for (int i = 0; i < 3; ++i) {
+            QSignalSpy swapped(window, &QQuickWindow::frameSwapped);
+            window->update();
+            QVERIFY(swapped.wait());
+        }
     }
 };
 
@@ -98,6 +104,14 @@ class TestPalette : public QObject
     Q_OBJECT
 
 private Q_SLOTS:
+    void initTestCase()
+    {
+        // A row that moves under a pointer at rest gets the hover with a frame, but at most one time in 100 ms. With 0,
+        // each frame in which an item changed gives it. A test can then wait for frames and does not depend on the
+        // speed of the computer.
+        qputenv("QT_QUICK_FRAME_SYNCHRONOUS_HOVER_INTERVAL", "0");
+    }
+
     void groups()
     {
         QmlScene s;
@@ -816,13 +830,13 @@ Window {
         QTRY_COMPARE(l.current(), 2);
         for (const char key : {'t', 'a', 'b'}) {
             QTest::keyClick(l.scene.window(), key);
-            PointedList::frames();
+            l.frames();
             QCOMPARE(l.current(), 0);
         }
         // Also where the list scrolls below the pointer.
         for (int i = 1; i <= 8; ++i) {
             l.scene.key(Qt::Key_Down);
-            PointedList::frames();
+            l.frames();
             QCOMPARE(l.current(), i);
         }
         l.moveTo(1);
@@ -830,8 +844,8 @@ Window {
         // The owner gives a new list and selects its first item, with no key.
         l.palette->setProperty("start", 100);
         l.palette->setProperty("current", 0);
-        PointedList::frames();
-        PointedList::frames();
+        l.frames();
+        l.frames();
         QCOMPARE(l.current(), 0);
     }
 
@@ -844,10 +858,10 @@ Window {
         l.scene.settle();
         QTest::mouseMove(l.scene.window(), l.at(1));
         QTest::mouseMove(l.scene.window(), l.at(2));
-        PointedList::frames();
+        l.frames();
         for (const char key : {'t', 'a'}) {
             QTest::keyClick(l.scene.window(), key);
-            PointedList::frames();
+            l.frames();
             QCOMPARE(l.current(), 0);
         }
         l.moveTo(3);
@@ -864,11 +878,11 @@ Window {
         l.palette->setVisible(false);
         l.palette->setProperty("current", 0);
         QTest::mouseMove(l.scene.window(), l.at(3));
-        PointedList::frames();
+        l.frames();
         l.palette->setVisible(true);
-        PointedList::frames();
+        l.frames();
         l.palette->setProperty("placeholderText", QStringLiteral("Command"));
-        PointedList::frames();
+        l.frames();
         QCOMPARE(l.current(), 0);
     }
 
@@ -882,7 +896,7 @@ Window {
         };
         const auto atRest = [&] {
             QTRY_VERIFY(!l.list->property("moving").toBool());
-            PointedList::frames();
+            l.frames();
         };
         const auto point = [&](int y) {
             const QPoint to = l.palette->mapToScene(QPointF(100, l.list->y() + y)).toPoint();
@@ -907,7 +921,7 @@ Window {
             for (int i = 0; i < count; ++i) {
                 if (key != 0 && i == count / 4) {
                     l.scene.key(key);
-                    PointedList::frames();
+                    l.frames();
                 }
                 send(step, Qt::ScrollUpdate);
                 QTest::qWait(10);
@@ -935,8 +949,8 @@ Window {
         QVERIFY2(marked > 4, qPrintable(QString::number(marked)));
         l.palette->setProperty("bestMatch", marked);
         QTest::keyClick(l.scene.window(), 'a');
-        PointedList::frames();
-        PointedList::frames();
+        l.frames();
+        l.frames();
         QCOMPARE(l.current(), marked);
         QVERIFY(underPointer(5) != marked);
     }
@@ -957,7 +971,7 @@ Window {
         QTest::mouseMove(l.scene.window(), at);
         QTest::mouseRelease(l.scene.window(), Qt::LeftButton, {}, at);
         QTRY_VERIFY(!l.list->property("moving").toBool());
-        PointedList::frames();
+        l.frames();
         const qreal top = l.list->property("contentY").toReal() - l.list->property("originY").toReal();
         QVERIFY(top > 44);
         QVERIFY((l.current() + 1) * 44 > top);
