@@ -12,6 +12,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
 
 ### Added
 
+- `FileConflict` shows the files of a question about a name that is not free, with the place, the size and the time of each.
 - `ContextMenu.openSubmenu(index)` opens the submenu of an entry, for a host that shows a menu with its submenu open.
 - `Icons` has `cut`, the scissors of the action "Cut".
 - `Metrics.textScale` is the text size that the user selected. Each text size and each line height of `Metrics`, and so
@@ -187,6 +188,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
 
 ### Fixed
 
+- A drag that starts beside an open `ContextMenu` only closes it, and a drag on its panel does nothing. Before, a
+  `DragHandler` below the menu took the drag, so it could select items.
 - A right-click outside an open `ContextMenu` closes it and also goes to the item below, so the menu opens at the new
   place. Before, the first click only closed the menu.
 - A left click outside an open `ContextMenu` only closes it. Before, a `TapHandler` below it also got the click, so the

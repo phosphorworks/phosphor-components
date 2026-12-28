@@ -503,6 +503,8 @@ Item {
         id: outsideCatcher
 
         objectName: "outsideCatcher"
+        // A DragHandler below must not take the press.
+        preventStealing: true
         width: root._boundsW
         height: root._boundsH
         // An item that hides during its press does not get the grab. The press then also goes to the handlers below, for
@@ -585,6 +587,7 @@ Item {
         // separators, and section headers so clicks never fall through to outsideCatcher.
         MouseArea {
             anchors.fill: parent
+            preventStealing: true
             acceptedButtons: Qt.AllButtons
             hoverEnabled: true
             onPressed: mouse => {
