@@ -188,6 +188,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
 
 ### Fixed
 
+- The color picker that a `ColorButton` opens has its full size and stays in the window. Before, the popup had no size, so
+  the parts of the picker lay on each other with no width. A second click on the button closes the picker.
 - A drag that starts beside an open `ContextMenu` only closes it, and a drag on its panel does nothing. Before, a
   `DragHandler` below the menu took the drag, so it could select items.
 - A right-click outside an open `ContextMenu` closes it and also goes to the item below, so the menu opens at the new

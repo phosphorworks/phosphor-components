@@ -20,6 +20,7 @@ foreach(_test
     test_artwork
     test_bar_chip
     test_big_slider
+    test_color_button
     test_context_menu
     test_dialog_card
     test_file_conflict
