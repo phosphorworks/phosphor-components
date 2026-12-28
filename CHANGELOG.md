@@ -12,6 +12,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
 
 ### Added
 
+- `Icons` has `cut`, the scissors of the action "Cut".
 - `Metrics.textScale` is the text size that the user selected. Each text size and each line height of `Metrics`, and so
   each component, follows it. The default is 1, the size of the design.
 - An item of a `Palette` can have a `description`. The one of the current item shows below the list, on one line that ends
