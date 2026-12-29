@@ -32,6 +32,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
   with "…", and a screen reader gets the full text. A list with no description looks as before.
 - `Palette.bestMatch` is the item that is the current one while the user types, for a list that keeps an order of its
   own. The default is the first item, as before.
+- `DialogCard.acceptEnabled` turns the accept button off while the user cannot accept. The button is dim, and no key
+  accepts. When the button has the keyboard, the card takes it back.
 - `DialogCard.textScale` gives one dialog a text size of its own. The default is `Metrics.textScale`.
 - `NotificationCard.textCut` tells that a card does not have room for all of the title or of the text, and
   `NotificationCard.showsActions` shows the actions of a closed card. A host can then offer the full text.
@@ -121,6 +123,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
 
 ### Changed
 
+- While the card itself has the keyboard, `DialogCard` takes only a new press of Return or Enter. A key that the user
+  holds since before gives no answer.
 - The current entry of the `Menu` of `Phosphor.Style` has the accent ground of `ContextMenu`, not the gray one. A checked
   entry has its text and its icon in the accent color. `MenuItem.danger` marks an action that destroys something. The menu
   is as wide as its widest entry needs, up to 320 pixels.
