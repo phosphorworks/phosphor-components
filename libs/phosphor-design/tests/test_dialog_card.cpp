@@ -6,6 +6,7 @@
 // keyboard takes that button. Escape rejects, or accepts a close-only card. A
 // third action is at the left, and an empty text removes its button. Content
 // goes below the sentence, and the tools are at the left of the answers.
+// acceptEnabled turns the accept button off, and the card then keeps the keyboard.
 // A click on the card does not reach the scrim below it.
 // Buttons that do not fit side by side go below each other, with the safe answer
 // still last. textScale changes the size of each text.
@@ -13,9 +14,11 @@
 
 #include "QmlScene.h"
 
+#include <QAccessible>
 #include <QColor>
 #include <QFont>
 #include <QHash>
+#include <QKeyEvent>
 #include <QSet>
 #include <QtQml/QQmlExtensionPlugin>
 
@@ -465,6 +468,188 @@ Window {
         QCOMPARE(s.value("rejected").toInt(), 1);
     }
 
+    // The user cannot accept yet, for example because nothing is selected in the content.
+    void acceptIsOff()
+    {
+        QmlScene s;
+        QVERIFY(s.load(scene("accept", "")));
+        QQuickItem* card = s.item(QStringLiteral("card"));
+        QQuickItem* accept = s.item(QStringLiteral("accept"));
+        QCOMPARE(accept->opacity(), 1.0);
+        card->setProperty("acceptEnabled", false);
+        QVERIFY(accept->isVisible());
+        QVERIFY(accept->property("highlighted").toBool());
+        QVERIFY(accept->opacity() < 1);
+
+        s.key(Qt::Key_Return);
+        s.key(Qt::Key_Enter);
+        s.click(accept);
+        QCOMPARE(s.value("accepted").toInt(), 0);
+        s.key(Qt::Key_Escape);
+        QCOMPARE(s.value("rejected").toInt(), 1);
+        // Tab goes past the button.
+        s.key(Qt::Key_Tab);
+        QVERIFY(s.item(QStringLiteral("reject"))->hasActiveFocus());
+        s.key(Qt::Key_Tab);
+        QVERIFY(!accept->hasActiveFocus());
+
+        card->setProperty("acceptEnabled", true);
+        card->forceActiveFocus();
+        s.key(Qt::Key_Return);
+        QCOMPARE(s.value("accepted").toInt(), 1);
+    }
+
+    void acceptIsOffForAScreenReader()
+    {
+        QmlScene s;
+        QVERIFY(s.load(scene("reject", "")));
+        QQuickItem* card = s.item(QStringLiteral("card"));
+        QAccessibleInterface* accept = QAccessible::queryAccessibleInterface(s.item(QStringLiteral("accept")));
+        QAccessibleInterface* reject = QAccessible::queryAccessibleInterface(s.item(QStringLiteral("reject")));
+        QVERIFY(accept && reject);
+        QVERIFY(!accept->state().disabled);
+        card->setProperty("acceptEnabled", false);
+        QVERIFY(accept->state().disabled);
+        QVERIFY(!reject->state().disabled);
+        QCOMPARE(accept->text(QAccessible::Name), QStringLiteral("Save to Downloads"));
+        QVERIFY(accept->actionInterface());
+        accept->actionInterface()->doAction(QAccessibleActionInterface::pressAction());
+        QCOMPARE(s.value("accepted").toInt(), 0);
+    }
+
+    // A disabled item gets no keys. So the card takes the keyboard from its button, and Escape still works.
+    void theCardTakesTheKeyboardOfAnAcceptThatGoesOff()
+    {
+        QmlScene s;
+        QVERIFY(s.load(scene("accept", "")));
+        QQuickItem* card = s.item(QStringLiteral("card"));
+        QQuickItem* accept = s.item(QStringLiteral("accept"));
+        accept->forceActiveFocus(Qt::TabFocusReason);
+        QVERIFY(accept->hasActiveFocus());
+        card->setProperty("acceptEnabled", false);
+        QVERIFY(card->hasActiveFocus());
+        s.key(Qt::Key_Return);
+        QCOMPARE(s.value("accepted").toInt(), 0);
+        s.key(Qt::Key_Escape);
+        QCOMPARE(s.value("rejected").toInt(), 1);
+
+        // The other button keeps the keyboard.
+        QQuickItem* reject = s.item(QStringLiteral("reject"));
+        card->setProperty("acceptEnabled", true);
+        reject->forceActiveFocus(Qt::TabFocusReason);
+        card->setProperty("acceptEnabled", false);
+        QVERIFY(reject->hasActiveFocus());
+
+        // A card that is off as a whole, for example during a fade, gives the keyboard back to the button.
+        card->setProperty("acceptEnabled", true);
+        accept->forceActiveFocus(Qt::TabFocusReason);
+        card->setEnabled(false);
+        QVERIFY(!accept->hasActiveFocus());
+        card->setEnabled(true);
+        QVERIFY(accept->hasActiveFocus());
+        // The button went off during that time.
+        card->setEnabled(false);
+        card->setProperty("acceptEnabled", false);
+        card->setEnabled(true);
+        QVERIFY(card->hasActiveFocus());
+    }
+
+    // The app turns accept off when the work starts. The key that the user still holds is no other answer.
+    void aHeldReturnIsOneAnswer()
+    {
+        for (const Qt::Key key : {Qt::Key_Return, Qt::Key_Enter}) {
+            QmlScene s;
+            QVERIFY(s.load(scene("reject", "")));
+            QQuickItem* card = s.item(QStringLiteral("card"));
+            QQuickItem* accept = s.item(QStringLiteral("accept"));
+            accept->forceActiveFocus(Qt::TabFocusReason);
+            s.key(key);
+            QCOMPARE(s.value("accepted").toInt(), 1);
+            card->setProperty("acceptEnabled", false);
+            QVERIFY(card->hasActiveFocus());
+            QKeyEvent repeat(QEvent::KeyPress, key, Qt::NoModifier, QStringLiteral("\r"), true);
+            QCoreApplication::sendEvent(s.window(), &repeat);
+            QCOMPARE(s.value("rejected").toInt(), 0);
+            // A new press answers, and accept off changes nothing for reject.
+            s.key(key);
+            QCOMPARE(s.value("rejected").toInt(), 1);
+        }
+    }
+
+    void acceptIsOffFromTheStart()
+    {
+        QmlScene s;
+        QVERIFY(s.load(R"(
+import QtQuick
+import Phosphor.Design
+
+Window {
+    id: win
+
+    width: 520
+    height: 320
+
+    property int accepted: 0
+
+    DialogCard {
+        objectName: "card"
+        width: 460
+        focus: true
+        title: "Close the tab?"
+        acceptEnabled: false
+        onAccepted: win.accepted++
+    }
+}
+)"));
+        QQuickItem* card = s.item(QStringLiteral("card"));
+        QVERIFY(card->hasActiveFocus());
+        s.key(Qt::Key_Return);
+        QCOMPARE(s.value("accepted").toInt(), 0);
+        const qreal dim = s.item(QStringLiteral("accept"))->opacity();
+        QVERIFY(dim < 1);
+        // It does not look available while the card fades out.
+        card->setEnabled(false);
+        card->setOpacity(0.9);
+        QCOMPARE(s.item(QStringLiteral("accept"))->opacity(), dim);
+        QCOMPARE(s.item(QStringLiteral("reject"))->opacity(), 1.0);
+    }
+
+    // The keyboard is in another part of the window, and the button only has its turn in the scope of the card.
+    void anAcceptThatGoesOffTakesNoKeyboard()
+    {
+        QmlScene s;
+        QVERIFY(s.load(R"(
+import QtQuick
+import Phosphor.Design
+
+Window {
+    width: 520
+    height: 320
+
+    FocusScope {
+        DialogCard {
+            objectName: "card"
+            width: 460
+            title: "Close the tab?"
+        }
+    }
+
+    TextInput {
+        objectName: "other"
+    }
+}
+)"));
+        QQuickItem* card = s.item(QStringLiteral("card"));
+        QQuickItem* other = s.item(QStringLiteral("other"));
+        s.item(QStringLiteral("accept"))->forceActiveFocus(Qt::TabFocusReason);
+        other->forceActiveFocus(Qt::TabFocusReason);
+        card->setProperty("acceptEnabled", false);
+        QVERIFY(other->hasActiveFocus());
+        // The card has the turn now.
+        card->parentItem()->forceActiveFocus(Qt::TabFocusReason);
+        QVERIFY(card->hasActiveFocus());
+    }
+
     void emptyTextRemovesTheButton()
     {
         QmlScene s;
@@ -531,13 +716,20 @@ Window {
         QCOMPARE(s.value("rejected").toInt(), 0);
         QCOMPARE(s.value("parentEscaped").toInt(), 1);
 
-        // With neither accept nor reject button, Escape emits nothing and propagates.
+        // With accept off, Escape accepts nothing and propagates.
         card->setProperty("defaultAnswer", QStringLiteral("accept"));
+        card->setProperty("acceptEnabled", false);
+        s.key(Qt::Key_Escape);
+        QCOMPARE(s.value("accepted").toInt(), 1);
+        QCOMPARE(s.value("parentEscaped").toInt(), 2);
+        card->setProperty("acceptEnabled", true);
+
+        // With neither accept nor reject button, Escape emits nothing and propagates.
         card->setProperty("acceptText", QString());
         s.key(Qt::Key_Escape);
         QCOMPARE(s.value("accepted").toInt(), 1);
         QCOMPARE(s.value("rejected").toInt(), 0);
-        QCOMPARE(s.value("parentEscaped").toInt(), 2);
+        QCOMPARE(s.value("parentEscaped").toInt(), 3);
     }
 
     void contentBelowAndToolsAtTheLeft()

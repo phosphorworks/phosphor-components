@@ -21,6 +21,11 @@ import QtQuick
 // not allow it. Escape rejects when the card has a reject button. Without one, it accepts when
 // accept is safe.
 //
+// Set `acceptEnabled` to false while the user cannot accept, for example because nothing is selected
+// in the content. The accept button is then dim, and no key accepts. The other buttons and Escape for
+// the reject button still work. When the button has the keyboard, the card takes it back. It then sets
+// its `focus`, so do not bind that property.
+//
 // `textScale` is the size of the texts of the card and of its buttons. It is `Metrics.textScale`, unless the
 // app gives the card a scale of its own, which replaces it.
 // When the buttons do not fit side by side, they go below each other, and the safe answer stays the last one.
@@ -48,6 +53,7 @@ Rectangle {
     property string titleStyle: "heading"
     property string text
     property string acceptText: qsTr("OK")
+    property bool acceptEnabled: true
     property string rejectText: qsTr("Cancel")
     property string extraText
     property string defaultAnswer: "accept"
@@ -60,6 +66,7 @@ Rectangle {
     signal extraClicked
 
     readonly property bool _rejectFirst: defaultAnswer === "reject"
+    readonly property bool _canAccept: acceptText !== "" && acceptEnabled
 
     function _scaled(name: string): int {
         return Metrics.textSize(name, textScale);
@@ -70,9 +77,17 @@ Rectangle {
         if (_rejectFirst) {
             if (rejectText !== "")
                 rejected();
-        } else if (acceptText !== "") {
+        } else if (_canAccept) {
             accepted();
         }
+    }
+
+    // A disabled button gets no keys, so the card takes its turn. Not while the whole card is off: it then gives the
+    // keyboard back to a button that is still on.
+    function _keepKeyboard(): void {
+        const button = answerButtons.itemAt(_rejectFirst ? 0 : 1);
+        if (enabled && !acceptEnabled && button?.focus)
+            focus = true;
     }
 
     implicitWidth: 440
@@ -87,13 +102,21 @@ Rectangle {
     Accessible.description: text
 
     activeFocusOnTab: true
-    Keys.onReturnPressed: _answer()
-    Keys.onEnterPressed: _answer()
+    onEnabledChanged: _keepKeyboard()
+    // A key that the user holds since a press on a button is no answer to the card.
+    Keys.onReturnPressed: event => {
+        if (!event.isAutoRepeat)
+            _answer();
+    }
+    Keys.onEnterPressed: event => {
+        if (!event.isAutoRepeat)
+            _answer();
+    }
     Keys.onEscapePressed: event => {
         if (rejectText !== "") {
             rejected();
             event.accepted = true;
-        } else if (!_rejectFirst && acceptText !== "") {
+        } else if (!_rejectFirst && _canAccept) {
             accepted();
             event.accepted = true;
         } else {
@@ -253,10 +276,14 @@ Rectangle {
                         objectName: modelData
                         width: Math.min(implicitWidth, buttons.width)
                         visible: text !== ""
+                        enabled: modelData !== "accept" || root.acceptEnabled
                         flat: !_safe
                         highlighted: _safe
                         text: modelData === "accept" ? root.acceptText : root.rejectText
                         font.pixelSize: root._scaled("textBody")
+                        // Dim also in a card that fades out, where the other buttons are not.
+                        opacity: modelData === "accept" && !root.acceptEnabled ? Theme.disabled : Theme.disabledOpacity(answer)
+                        onEnabledChanged: root._keepKeyboard()
                         onClicked: _take()
                         Keys.onReturnPressed: _take()
                         Keys.onEnterPressed: _take()
