@@ -15,9 +15,10 @@ import QtQuick.Templates as T
 // shortcut, one entry for each key. `tone` colors the text: "muted", "accent", "success",
 // "warning" or "danger". Another value, or none, keeps the color of the text. `marks` lists the
 // positions (UTF-16 units) of the characters of `text` that matched the query. `matchRanges` lists
-// matched ranges as [start, end] pairs or { start, length } objects. When `highlightQuery` is true
-// and an item gives no `marks` or `matchRanges`, the characters matching `query` highlight
-// automatically. Matched characters show underlined in the accent color.
+// matched ranges as [start, end] pairs or { start, length } objects. By default (`highlightQuery`
+// is true), an item with no `marks` or `matchRanges` highlights the characters matching `query`.
+// Multi-word queries highlight each whitespace-separated word independently in any order. Matched
+// characters show underlined in the accent color.
 //
 // `group` puts the items in groups while the field is empty, for a user who opens the list with
 // the mouse and reads it. Give the items of a group one after the other. A heading with the
@@ -61,7 +62,7 @@ Item {
     // A bar in the accent color at the left edge of the current item.
     property bool marker: false
     // Highlight matched query characters in item labels when an item provides no explicit marks.
-    property bool highlightQuery: false
+    property bool highlightQuery: true
     // Optional key-hint bar below the list: array of { keys: [...], label: "..." }.
     property var footerHints: []
     // What a screen reader calls the field. Give it when the placeholder does not say what the list is.
@@ -84,6 +85,7 @@ Item {
     readonly property var _footerHints: footerHints && footerHints.length > 0 ? Array.from(footerHints) : []
     readonly property bool _hasFooter: _footerHints.length > 0
     readonly property real _footerReserve: _hasFooter ? Metrics.gap + footer.implicitHeight : 0
+    readonly property var _queryWords: _buildQueryWords(query, highlightQuery)
 
     function _hintKeys(hint): var {
         const raw = hint?.keys;
@@ -98,14 +100,68 @@ Item {
         return [];
     }
 
+    // Returns 2 when index `i` starts a valid UTF-16 surrogate pair, otherwise 1.
+    function _codePointSize(s: string, i: int): int {
+        const hi = s.charCodeAt(i);
+        return hi >= 0xD800 && hi <= 0xDBFF && i + 1 < s.length && s.charCodeAt(i + 1) >= 0xDC00 && s.charCodeAt(i + 1) <= 0xDFFF ? 2 : 1;
+    }
+
+    function _isCombiningMark(code: int): bool {
+        return (code >= 0x0300 && code <= 0x036F) || (code >= 0x1AB0 && code <= 0x1AFF) || (code >= 0x1DC0 && code <= 0x1DFF) || (code >= 0x20D0 && code <= 0x20FF) || (code >= 0xFE20 && code <= 0xFE2F);
+    }
+
+    // Case-folds `s` and normalizes Greek final sigma so "ΟΣ" matches "ος".
+    function _foldSlice(s: string): string {
+        return s.toLowerCase().replace(/\u03C2/g, "\u03C3");
+    }
+
+    // Case-folds `text` by code point and maps each folded UTF-16 unit back to its source index.
+    function _foldText(text: string): var {
+        let lowered = "";
+        const indexMap = [];
+        for (let i = 0; i < text.length; ) {
+            const size = _codePointSize(text, i);
+            const folded = _foldSlice(text.slice(i, i + size));
+            for (let k = 0; k < folded.length; ++k)
+                indexMap.push(i + Math.min(k, size - 1));
+            lowered += folded;
+            i += size;
+        }
+        return {
+            lowered: lowered,
+            indexMap: indexMap
+        };
+    }
+
+    // Splits `needle` into unique case-folded words once per query change.
+    function _buildQueryWords(needle: string, highlight: bool): var {
+        if (!highlight)
+            return [];
+        const trimmed = (needle ?? "").trim();
+        if (trimmed === "")
+            return [];
+        const rawWords = trimmed.split(/\s+/);
+        const words = [];
+        const unique = new Set();
+        for (let i = 0; i < rawWords.length; ++i) {
+            const foldedWord = _foldSlice(rawWords[i]);
+            if (foldedWord !== "" && !unique.has(foldedWord)) {
+                unique.add(foldedWord);
+                words.push(foldedWord);
+            }
+        }
+        return words;
+    }
+
     // Collects UTF-16 positions to underline from explicit `marks` or `matchRanges`.
-    // When `highlightQuery` is true, it matches `query` case-insensitively instead.
-    function _resolveMarks(text: string, marks: var, matchRanges: var, needle: string, highlight: bool): var {
+    // When neither is provided, it matches folded query `words` instead.
+    function _resolveMarks(text: string, marks: var, matchRanges: var, words: var): var {
         if (marks !== undefined && marks !== null)
             return marks;
-        if (matchRanges !== undefined && matchRanges !== null && matchRanges.length > 0) {
+        if (matchRanges !== undefined && matchRanges !== null) {
             const positions = [];
-            for (let i = 0; i < matchRanges.length; ++i) {
+            const count = matchRanges.length ?? 0;
+            for (let i = 0; i < count; ++i) {
                 const range = matchRanges[i];
                 if (!range)
                     continue;
@@ -132,45 +188,37 @@ Item {
             }
             return positions;
         }
-        if (!highlight)
+        if (!words || words.length === 0 || text === "")
             return null;
-        const trimmed = (needle ?? "").trim();
-        if (trimmed === "" || text === "")
-            return null;
-        // Map each UTF-16 unit to lowercase individually so case folding never shifts indices.
-        const lowerChars = [];
-        for (let i = 0; i < text.length; ++i)
-            lowerChars.push(text[i].toLowerCase());
-        const queryLower = trimmed.toLowerCase();
-        if (queryLower.length <= text.length) {
-            for (let start = 0; start <= text.length - queryLower.length; ++start) {
-                let matched = true;
-                for (let j = 0; j < queryLower.length; ++j) {
-                    if (lowerChars[start + j] !== queryLower[j]) {
-                        matched = false;
-                        break;
-                    }
-                }
-                if (matched) {
-                    const out = [];
-                    for (let j = 0; j < queryLower.length; ++j)
-                        out.push(start + j);
-                    return out;
-                }
+        const foldedText = _foldText(text);
+        const lowered = foldedText.lowered;
+        const indexMap = foldedText.indexMap;
+        const matched = new Set();
+        for (let i = 0; i < words.length; ++i) {
+            const word = words[i];
+            const at = lowered.indexOf(word);
+            if (at >= 0) {
+                for (let j = 0; j < word.length; ++j)
+                    matched.add(indexMap[at + j]);
             }
         }
-        const compact = queryLower.replace(/\s+/g, "");
-        if (compact === "")
-            return null;
-        const sub = [];
+        if (matched.size > 0)
+            return Array.from(matched).sort((a, b) => a - b);
+        const compact = words.join("");
+        const sub = new Set();
         let cursor = 0;
-        for (let i = 0; i < text.length && cursor < compact.length; ++i) {
-            if (lowerChars[i] === compact[cursor]) {
-                sub.push(i);
-                ++cursor;
+        for (let i = 0; i < lowered.length && cursor < compact.length; ) {
+            const tSize = _codePointSize(lowered, i);
+            const cSize = _codePointSize(compact, cursor);
+            if (tSize === cSize && lowered.slice(i, i + tSize) === compact.slice(cursor, cursor + cSize)) {
+                sub.add(indexMap[i]);
+                if (tSize === 2 && indexMap[i + 1] !== indexMap[i])
+                    sub.add(indexMap[i + 1]);
+                cursor += cSize;
             }
+            i += tSize;
         }
-        return cursor === compact.length ? sub : null;
+        return cursor === compact.length ? Array.from(sub) : null;
     }
 
     // The text of an item as styled text: the characters at `marks` underlined in the accent color,
@@ -188,18 +236,28 @@ Item {
         let out = "";
         let open = false;
         for (let i = 0; i < text.length; ) {
-            // A surrogate pair is one character: it has a mark when either half has one.
-            const pair = text.charCodeAt(i) >= 0xD800 && text.charCodeAt(i) <= 0xDBFF && i + 1 < text.length && text.charCodeAt(i + 1) >= 0xDC00 && text.charCodeAt(i + 1) <= 0xDFFF;
-            const size = pair ? 2 : 1;
-            const marked = at.has(i) || (pair && at.has(i + 1));
+            // A base code point and any trailing combining marks form one visual unit.
+            const size = _codePointSize(text, i);
+            let end = i + size;
+            while (end < text.length && _isCombiningMark(text.charCodeAt(end)))
+                ++end;
+            let marked = false;
+            for (let k = i; k < end; ++k) {
+                if (at.has(k)) {
+                    marked = true;
+                    break;
+                }
+            }
             // One run of marks is one underlined range.
             if (marked && !open)
                 out += "<u><font color=\"" + accent + "\">";
             else if (!marked && open)
                 out += "</font></u>";
             open = marked;
-            out += size === 2 ? text.substr(i, 2) : escape(text[i]);
-            i += size;
+            out += size === 2 ? text.slice(i, i + 2) : escape(text[i]);
+            if (end > i + size)
+                out += text.slice(i + size, end);
+            i = end;
         }
         if (open)
             out += "</font></u>";
@@ -434,7 +492,7 @@ Item {
 
                     Text {
                         // The text with its marks, or no text.
-                        readonly property string marked: root._marked(item.modelData.text ?? "", root._resolveMarks(item.modelData.text ?? "", item.modelData.marks, item.modelData.matchRanges, root.query, root.highlightQuery), Theme.accent)
+                        readonly property string marked: root._marked(item.modelData.text ?? "", root._resolveMarks(item.modelData.text ?? "", item.modelData.marks, item.modelData.matchRanges, root._queryWords), Theme.accent)
 
                         objectName: "itemText"
                         anchors.left: glyph.visible ? glyph.right : parent.left

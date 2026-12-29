@@ -481,9 +481,8 @@ Window {
         QCOMPARE(markers, 0);
     }
 
-    // highlightQuery underlines contiguous and fuzzy query matches safely with
-    // HTML escaping, matchRanges underlines explicit ranges, and highlightQuery
-    // defaults to false for backward compatibility.
+    // By default, highlightQuery is true and underlines matching query text with HTML escaping.
+    // Explicit marks or matchRanges take precedence, and setting highlightQuery to false disables automatic highlights.
     void highlightQueryAndMatchRanges()
     {
         QmlScene s;
@@ -505,7 +504,9 @@ Window {
             { text: "Range <one> & two", matchRanges: [[6, 11]] },
             { text: "Object range", matchRanges: [{ start: 0, length: 6 }, { start: 7, end: 12 }] },
             { text: "Explicit marks win", marks: [0], matchRanges: [[9, 14]] },
-            { text: "Invalid range", matchRanges: [[-5, 3], [50, 60], { start: 99, length: 2 }] }
+            { text: "Invalid range", matchRanges: [[-5, 3], [50, 60], { start: 99, length: 2 }] },
+            { text: "Suppressed <b>", marks: [] },
+            { text: "Suppressed range <b>", matchRanges: [] }
         ]
     }
 }
@@ -524,45 +525,76 @@ Window {
             return out;
         };
 
-        // Default highlightQuery is false: row 0 stays PlainText, while explicit matchRanges / marks work.
+        // Default highlightQuery is true. Row 0 highlights "<b>" safely escaped, while row 1 stays PlainText.
+        QCOMPARE(palette->property("highlightQuery").toBool(), true);
         auto rows = readRows();
-        QCOMPARE(rows.size(), 6);
-        QCOMPARE(rows[0].first, QStringLiteral("Run <b> & test"));
-        QCOMPARE(rows[0].second, 0); // Text.PlainText
-        QCOMPARE(rows[1].second, 0);
+        QCOMPARE(rows.size(), 8);
+        QCOMPARE(rows[0].second, 4); // Text.StyledText
+        QVERIFY(rows[0].first.contains(QLatin1String("&lt;b&gt;</font></u>")));
+        QVERIFY(rows[0].first.endsWith(QLatin1String("&nbsp;&amp;&nbsp;test")));
+        // Row 1 does not match "<b>", stays PlainText.
+        QCOMPARE(rows[1].second, 0); // Text.PlainText
         // Row 2: matchRanges [[6, 11]] underlines "<one>" with HTML escaping.
-        QCOMPARE(rows[2].second, 4); // Text.StyledText
+        QCOMPARE(rows[2].second, 4);
         QVERIFY(rows[2].first.contains(QLatin1String("&lt;one&gt;</font></u>")));
         QVERIFY(rows[2].first.endsWith(QLatin1String("&nbsp;&amp;&nbsp;two")));
         // Row 3: { start, length } and { start, end } produce two underlined runs.
         QCOMPARE(rows[3].second, 4);
         QCOMPARE(rows[3].first.count(QLatin1String("<u>")), 2);
-        // Row 4: explicit marks take precedence over matchRanges (only index 0 marked).
+        // Row 4: explicit marks take precedence over matchRanges and query (only index 0 marked).
         QCOMPARE(rows[4].second, 4);
         QVERIFY(rows[4].first.startsWith(QLatin1String("<u><font color=")));
         QVERIFY(rows[4].first.contains(QLatin1String("E</font></u>xplicit")));
         // Row 5: negative start clamped to 0, out-of-range ignored.
         QCOMPARE(rows[5].second, 4);
         QVERIFY(rows[5].first.contains(QLatin1String("Inv</font></u>alid")));
+        // Row 6: explicit empty marks suppresses automatic query highlighting.
+        QCOMPARE(rows[6].first, QStringLiteral("Suppressed <b>"));
+        QCOMPARE(rows[6].second, 0);
+        // Explicit empty matchRanges suppresses automatic query highlighting consistently with empty marks.
+        QCOMPARE(rows[7].first, QStringLiteral("Suppressed range <b>"));
+        QCOMPARE(rows[7].second, 0);
 
-        // Turn on highlightQuery: row 0 now highlights "<b>" safely escaped.
-        palette->setProperty("highlightQuery", true);
+        // Disable automatic highlights with highlightQuery set to false. Row 0 stays PlainText while explicit ranges
+        // stay active.
+        palette->setProperty("highlightQuery", false);
         s.settle();
         rows = readRows();
-        QCOMPARE(rows.size(), 6);
-        QCOMPARE(rows[0].second, 4);
-        QVERIFY(rows[0].first.contains(QLatin1String("&lt;b&gt;</font></u>")));
-        QVERIFY(rows[0].first.endsWith(QLatin1String("&nbsp;&amp;&nbsp;test")));
-        // Row 1 does not match "<b>", stays PlainText.
+        QCOMPARE(rows.size(), 8);
+        QCOMPARE(rows[0].first, QStringLiteral("Run <b> & test"));
+        QCOMPARE(rows[0].second, 0);
         QCOMPARE(rows[1].second, 0);
+        QCOMPARE(rows[2].second, 4);
+        QVERIFY(rows[2].first.contains(QLatin1String("&lt;one&gt;</font></u>")));
+        QCOMPARE(rows[4].second, 4);
 
-        // Fuzzy subsequence query "str" highlights S, t, r in "Split to right".
+        // Turn highlightQuery back on and verify single-word fuzzy subsequence fallback.
+        palette->setProperty("highlightQuery", true);
         palette->setProperty("query", QStringLiteral("str"));
         s.settle();
         rows = readRows();
-        QCOMPARE(rows.size(), 6);
+        QCOMPARE(rows.size(), 8);
         QCOMPARE(rows[1].second, 4);
         QCOMPARE(rows[1].first.count(QLatin1String("<u>")), 3);
+        // Explicit marks / matchRanges still win over the new query.
+        QCOMPARE(rows[2].second, 4);
+        QVERIFY(rows[2].first.contains(QLatin1String("&lt;one&gt;</font></u>")));
+        QCOMPARE(rows[4].second, 4);
+        QVERIFY(rows[4].first.contains(QLatin1String("E</font></u>xplicit")));
+
+        // Empty and whitespace-only queries produce no automatic marks.
+        palette->setProperty("query", QString());
+        s.settle();
+        rows = readRows();
+        QCOMPARE(rows[0].first, QStringLiteral("Run <b> & test"));
+        QCOMPARE(rows[0].second, 0);
+        QCOMPARE(rows[1].second, 0);
+        palette->setProperty("query", QStringLiteral("   \t  "));
+        s.settle();
+        rows = readRows();
+        QCOMPARE(rows[0].first, QStringLiteral("Run <b> & test"));
+        QCOMPARE(rows[0].second, 0);
+        QCOMPARE(rows[1].second, 0);
 
         // Overlapping ranges merge into one run, and C++ QVariantList ranges work.
         const QVariantList cppRanges{QVariantList{0, 4}, QVariantList{2, 6}};
@@ -575,6 +607,214 @@ Window {
         QCOMPARE(rows[0].second, 4);
         QCOMPARE(rows[0].first.count(QLatin1String("<u>")), 1);
         QVERIFY(rows[0].first.contains(QLatin1String("Overla</font></u>p")));
+    }
+
+    // Multi-word queries highlight each whitespace-separated word independently in any order and merge overlapping
+    // matches. Index mapping stays accurate across Unicode case folds, combining marks, Greek sigma, and surrogate
+    // pairs.
+    void multiWordAndUnicodeHighlight()
+    {
+        QmlScene s;
+        QVERIFY(s.load(R"(
+import QtQuick
+import Phosphor.Design
+
+Window {
+    width: 600
+    height: 900
+
+    Palette {
+        objectName: "palette"
+        width: 520
+        rows: 12
+        model: [
+            { text: "Copy Tab" },
+            { text: "Copy Current Tab" },
+            { text: "Split to right" },
+            { text: "\u0130stanbul tab" },
+            { text: "STRA\u1E9EE tab" },
+            { text: "\u0130\u00DF tab" },
+            { text: "\u{1F600} Copy Tab" },
+            { text: "\u{1F600} \u{1F601} b" },
+            { text: "\u{1F500}\u{10200}" },
+            { text: "\u03BF\u03C2 tab" },
+            { text: "Cafe\u0301 tab" }
+        ]
+    }
+}
+)"));
+        QQuickItem* palette = s.item(QStringLiteral("palette"));
+        QVERIFY(palette);
+        s.settle();
+
+        auto readRows = [&] {
+            QList<QPair<QString, int>> out;
+            for (QQuickItem* item : QmlScene::descendants(palette)) {
+                if (item->objectName() == QLatin1String("itemText")) {
+                    out << qMakePair(item->property("text").toString(), item->property("textFormat").toInt());
+                }
+            }
+            return out;
+        };
+
+        // Multi-word in-order query highlights both words in adjacent and spaced titles.
+        palette->setProperty("query", QStringLiteral("copy tab"));
+        s.settle();
+        auto rows = readRows();
+        QCOMPARE(rows.size(), 11);
+        QCOMPARE(rows[0].second, 4);
+        QCOMPARE(rows[0].first.count(QLatin1String("<u>")), 2);
+        QVERIFY(rows[0].first.contains(QLatin1String("Copy</font></u>&nbsp;<u>")));
+        QVERIFY(rows[0].first.endsWith(QLatin1String("Tab</font></u>")));
+        QCOMPARE(rows[1].second, 4);
+        QCOMPARE(rows[1].first.count(QLatin1String("<u>")), 2);
+        QVERIFY(rows[1].first.contains(QLatin1String("Copy</font></u>&nbsp;Current&nbsp;<u>")));
+        QVERIFY(rows[1].first.endsWith(QLatin1String("Tab</font></u>")));
+        // Non-matching item stays PlainText.
+        QCOMPARE(rows[2].second, 0);
+        // Unicode length-changing prefix ("İ" -> "i\u0307") does not shift the index of "tab".
+        QCOMPARE(rows[3].second, 4);
+        QCOMPARE(rows[3].first.count(QLatin1String("<u>")), 1);
+        QVERIFY(rows[3].first.startsWith(QStringLiteral("\u0130stanbul&nbsp;<u>")));
+        QVERIFY(rows[3].first.endsWith(QLatin1String("tab</font></u>")));
+        // Surrogate pair prefix does not shift word indices.
+        QCOMPARE(rows[6].second, 4);
+        QCOMPARE(rows[6].first.count(QLatin1String("<u>")), 2);
+        QVERIFY(rows[6].first.startsWith(QStringLiteral("\U0001F600&nbsp;<u>")));
+        QVERIFY(rows[6].first.contains(QLatin1String("Copy</font></u>&nbsp;<u>")));
+        QVERIFY(rows[6].first.endsWith(QLatin1String("Tab</font></u>")));
+
+        // Multi-word out-of-order query produces the same highlights for both words.
+        palette->setProperty("query", QStringLiteral("  TAB   copy  "));
+        s.settle();
+        rows = readRows();
+        QCOMPARE(rows[0].second, 4);
+        QCOMPARE(rows[0].first.count(QLatin1String("<u>")), 2);
+        QVERIFY(rows[0].first.contains(QLatin1String("Copy</font></u>&nbsp;<u>")));
+        QVERIFY(rows[0].first.endsWith(QLatin1String("Tab</font></u>")));
+        QCOMPARE(rows[1].second, 4);
+        QCOMPARE(rows[1].first.count(QLatin1String("<u>")), 2);
+        QVERIFY(rows[1].first.contains(QLatin1String("Copy</font></u>&nbsp;Current&nbsp;<u>")));
+        QVERIFY(rows[1].first.endsWith(QLatin1String("Tab</font></u>")));
+
+        // Duplicate words deduplicate cleanly into one highlighted span.
+        palette->setProperty("query", QStringLiteral("tab tab"));
+        s.settle();
+        rows = readRows();
+        QCOMPARE(rows[0].second, 4);
+        QCOMPARE(rows[0].first.count(QLatin1String("<u>")), 1);
+        QVERIFY(rows[0].first.startsWith(QLatin1String("Copy&nbsp;<u>")));
+        QVERIFY(rows[0].first.endsWith(QLatin1String("Tab</font></u>")));
+
+        // Overlapping word matches merge into a single underlined run.
+        palette->setProperty("query", QStringLiteral("copy co"));
+        s.settle();
+        rows = readRows();
+        QCOMPARE(rows[0].second, 4);
+        QCOMPARE(rows[0].first.count(QLatin1String("<u>")), 1);
+        QVERIFY(rows[0].first.contains(QLatin1String("Copy</font></u>&nbsp;Tab")));
+
+        palette->setProperty("query", QStringLiteral("cop opy"));
+        s.settle();
+        rows = readRows();
+        QCOMPARE(rows[0].second, 4);
+        QCOMPARE(rows[0].first.count(QLatin1String("<u>")), 1);
+        QVERIFY(rows[0].first.contains(QLatin1String("Copy</font></u>&nbsp;Tab")));
+
+        // Unicode length-changing word ("İ") and multi-word out-of-order match together.
+        palette->setProperty("query", QStringLiteral("tab \u0130stanbul"));
+        s.settle();
+        rows = readRows();
+        QCOMPARE(rows[3].second, 4);
+        QCOMPARE(rows[3].first.count(QLatin1String("<u>")), 2);
+        QVERIFY(rows[3].first.contains(QStringLiteral("\u0130stanbul</font></u>&nbsp;<u>")));
+        QVERIFY(rows[3].first.endsWith(QLatin1String("tab</font></u>")));
+
+        // Single-word subsequence fallback remains index-safe after "İ".
+        palette->setProperty("query", QStringLiteral("tb"));
+        s.settle();
+        rows = readRows();
+        QCOMPARE(rows[3].second, 4);
+        QCOMPARE(rows[3].first.count(QLatin1String("<u>")), 2);
+        QVERIFY(rows[3].first.startsWith(QStringLiteral("\u0130s<u>")));
+        QVERIFY(rows[3].first.contains(QLatin1String("t</font></u>an<u>")));
+        QVERIFY(rows[3].first.contains(QLatin1String("b</font></u>ul")));
+
+        // Capital sharp S ("ẞ") folds to "ß" and highlights alongside another word.
+        palette->setProperty("query", QStringLiteral("tab stra\u00DFe"));
+        s.settle();
+        rows = readRows();
+        QCOMPARE(rows[4].second, 4);
+        QCOMPARE(rows[4].first.count(QLatin1String("<u>")), 2);
+        QVERIFY(rows[4].first.contains(QStringLiteral("STRA\u1E9EE</font></u>&nbsp;<u>")));
+        QVERIFY(rows[4].first.endsWith(QLatin1String("tab</font></u>")));
+
+        // Combined "İ" and "ß" preserves indices for both "ß" and "tab".
+        palette->setProperty("query", QStringLiteral("\u00DF tab"));
+        s.settle();
+        rows = readRows();
+        QCOMPARE(rows[5].second, 4);
+        QCOMPARE(rows[5].first.count(QLatin1String("<u>")), 2);
+        QVERIFY(rows[5].first.startsWith(QStringLiteral("\u0130<u>")));
+        QVERIFY(rows[5].first.contains(QStringLiteral("\u00DF</font></u>&nbsp;<u>")));
+        QVERIFY(rows[5].first.endsWith(QLatin1String("tab</font></u>")));
+
+        // Multi-word subsequence fallback highlights matched characters across word boundaries.
+        palette->setProperty("query", QStringLiteral("cp tb"));
+        s.settle();
+        rows = readRows();
+        QCOMPARE(rows[0].second, 4);
+        QCOMPARE(rows[0].first.count(QLatin1String("<u>")), 4);
+        QVERIFY(rows[0].first.startsWith(QLatin1String("<u><font color=")));
+        QVERIFY(rows[0].first.contains(QLatin1String("C</font></u>o<u>")));
+        QVERIFY(rows[0].first.contains(QLatin1String("p</font></u>y&nbsp;<u>")));
+        QVERIFY(rows[0].first.contains(QLatin1String("T</font></u>a<u>")));
+        QVERIFY(rows[0].first.endsWith(QLatin1String("b</font></u>")));
+
+        // Queries containing a surrogate pair highlight both the emoji and later words.
+        palette->setProperty("query", QStringLiteral("\U0001F600 tab"));
+        s.settle();
+        rows = readRows();
+        QCOMPARE(rows[6].second, 4);
+        QCOMPARE(rows[6].first.count(QLatin1String("<u>")), 2);
+        QVERIFY(rows[6].first.startsWith(QLatin1String("<u><font color=")));
+        QVERIFY(rows[6].first.contains(QStringLiteral("\U0001F600</font></u>&nbsp;Copy&nbsp;<u>")));
+        QVERIFY(rows[6].first.endsWith(QLatin1String("Tab</font></u>")));
+
+        // Subsequence fallback steps by code point so a later emoji does not highlight an earlier one.
+        palette->setProperty("query", QStringLiteral("\U0001F601b"));
+        s.settle();
+        rows = readRows();
+        QCOMPARE(rows[7].second, 4);
+        QCOMPARE(rows[7].first.count(QLatin1String("<u>")), 2);
+        QVERIFY(rows[7].first.startsWith(QStringLiteral("\U0001F600&nbsp;<u>")));
+        QVERIFY(rows[7].first.contains(QStringLiteral("\U0001F601</font></u>&nbsp;<u>")));
+        QVERIFY(rows[7].first.endsWith(QLatin1String("b</font></u>")));
+
+        // Subsequence fallback does not splice halves from separate surrogate pairs.
+        palette->setProperty("query", QStringLiteral("\U0001F600"));
+        s.settle();
+        rows = readRows();
+        QCOMPARE(rows[8].second, 0);
+        QCOMPARE(rows[8].first, QStringLiteral("\U0001F500\U00010200"));
+
+        // Greek final sigma folds to medial sigma so uppercase "ΟΣ" matches "ος".
+        palette->setProperty("query", QStringLiteral("\u039F\u03A3"));
+        s.settle();
+        rows = readRows();
+        QCOMPARE(rows[9].second, 4);
+        QCOMPARE(rows[9].first.count(QLatin1String("<u>")), 1);
+        QVERIFY(rows[9].first.startsWith(QLatin1String("<u><font color=")));
+        QVERIFY(rows[9].first.contains(QStringLiteral("\u03BF\u03C2</font></u>&nbsp;tab")));
+
+        // NFD combining marks stay attached to their base character inside the underline tag.
+        palette->setProperty("query", QStringLiteral("cafe"));
+        s.settle();
+        rows = readRows();
+        QCOMPARE(rows[10].second, 4);
+        QCOMPARE(rows[10].first.count(QLatin1String("<u>")), 1);
+        QVERIFY(rows[10].first.startsWith(QLatin1String("<u><font color=")));
+        QVERIFY(rows[10].first.contains(QStringLiteral("Cafe\u0301</font></u>&nbsp;tab")));
     }
 
     // footerHints stays hidden with zero height when empty. When populated, it
