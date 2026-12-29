@@ -75,8 +75,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
 - `Tile.name` is the name of the item for a screen reader, when the text of the tile gives a value in place of the
   name. The text is then the description. A `ListRow` gives its `value` as its description.
 - `ControlIcon`: the icon of a control that takes the `icon` group of Qt Quick Controls.
-- `Palette`: `highlightQuery` underlines matched query characters in item labels, and `matchRanges` underlines explicit
-  character ranges. `footerHints` shows an optional key-hint bar below the list, and stays hidden when empty.
+- `Palette`: `highlightQuery` (on by default) underlines matched single-word and multi-word query characters in item
+  labels, and `matchRanges` underlines explicit character ranges. `footerHints` shows an optional key-hint bar below
+  the list, and stays hidden when empty.
 - `Theme.followDesktop` makes the theme take the roles, the mode and the focus choice that a desktop shell publishes.
   `Theme.desktopActive` is true while the colors come from the shell. A `Theme.palette` of the app comes first.
 - `Theme.desktopAnswered` is true when the shell answered on the open connection of the process. Before that, the
