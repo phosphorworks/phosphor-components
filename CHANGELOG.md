@@ -14,8 +14,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
 
 - `AnswerButton` is a `PushButton` that gives an answer or starts something. Return and Enter take it too, and it gives
   `taken`. `DialogCard` and `FilePicker` use it.
-- `HeldKeys` is the rule for a key that the user holds on a button: one press is one click. A button of an app that has
-  `QtQuick.Templates` below it gets the rule with `Keys.forwardTo: HeldKeys`.
+- `HeldKeys` is the rule for the keys of a button. Return and Enter press it as Space does, and one press is one click,
+  also while the user holds the key. A button of an app that has `QtQuick.Templates` below it gets the rule with
+  `Keys.forwardTo: HeldKeys`.
 - `Phosphor.Design` adds `ScreenBar`, `SettingColumnsRow`, `ShortcutTable`, `ConfigFilesList` and
   `SettingSection.planned` for settings pages. `ScreenBar` selects one screen or all screens, and `SettingColumnsRow`
   shows controls across modes. `ShortcutTable` filters and edits grouped shortcuts, `ConfigFilesList` lists
@@ -227,6 +228,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
 
 ### Fixed
 
+- Return and Enter press each button that has the keyboard, as Space does: `IconButton`, `PushButton`, `ListRow`, `Tile`
+  and all other buttons of `Phosphor.Design`, `Phosphor.Style`, `Phosphor.Components` and `Phosphor.Settings`. Before,
+  only a few of them took these keys. The click comes when the user releases the key. A held key is one click, and a
+  button with `autoRepeat` goes on. In a `DialogCard`, Return on a button presses that button and gives no answer to the
+  card. A check box, a radio button and a switch take only Space, as before.
 - `CurveEditorPanel` no longer rounds the value of a point when the user only visits its field.
 - The value field of `ColorPicker` no longer keeps its error mark when a bar or a swatch gives a new color. It also
   shows a new color of the app while it has the focus and the user does not type.

@@ -153,7 +153,7 @@ set(_phosphor_design_qml
     qml/Phosphor/Design/ZoneFrame.qml
 )
 
-# DesktopAppearance, one of the two C++ types of the module, reads the appearance of
+# DesktopAppearance, one of the C++ types of the module, reads the appearance of
 # the desktop shell over phosphor-ipc. A phosphor-libs subproject makes the
 # target. With an installed phosphor-libs, or a library configured on its own,
 # the package is found here. The static module passes the link on, so each
@@ -181,6 +181,8 @@ phosphor_components_add_qml_module(Design
         src/desktopappearancesource.cpp
         src/DesignFonts.h
         src/designfonts.cpp
+        src/ReturnKey.h
+        src/returnkey.cpp
         src/fonts.cpp
     LIBRARIES PhosphorIpc::PhosphorIpc
     PACKAGES PhosphorIpc

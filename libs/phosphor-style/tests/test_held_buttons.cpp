@@ -36,19 +36,28 @@ private:
 private Q_SLOTS:
     void oneClick_data()
     {
+        QTest::addColumn<QString>("type");
         QTest::addColumn<QString>("handler");
         QTest::addColumn<Qt::Key>("key");
         for (const char* const type :
              {"Button", "CheckBox", "ItemDelegate", "MenuItem", "RadioButton", "Switch", "TabButton", "ToolButton"}) {
-            QTest::newRow(type) << QStringLiteral("onClicked") << Qt::Key_Space;
+            QTest::addRow("%s", type) << QString(QLatin1String(type)) << QStringLiteral("onClicked") << Qt::Key_Space;
         }
-        QTest::newRow("TextField") << QStringLiteral("onAccepted") << Qt::Key_Return;
+        for (const char* const type : {"Button", "ItemDelegate", "MenuItem", "TabButton", "ToolButton"}) {
+            for (const Qt::Key key : {Qt::Key_Return, Qt::Key_Enter}) {
+                QTest::addRow("%s, %d", type, int(key))
+                    << QString(QLatin1String(type)) << QStringLiteral("onClicked") << key;
+            }
+        }
+        QTest::newRow("TextField") << QStringLiteral("TextField") << QStringLiteral("onAccepted") << Qt::Key_Return;
         // A closed list opens, and an open one closes.
-        QTest::newRow("ComboBox") << QStringLiteral("model: [\"a\", \"b\"]; popup.onVisibleChanged") << Qt::Key_Space;
+        QTest::newRow("ComboBox") << QStringLiteral("ComboBox")
+                                  << QStringLiteral("model: [\"a\", \"b\"]; popup.onVisibleChanged") << Qt::Key_Space;
     }
 
     void oneClick()
     {
+        QFETCH(const QString, type);
         QFETCH(const QString, handler);
         QFETCH(const Qt::Key, key);
         QmlScene s;
@@ -70,7 +79,7 @@ Window {
     }
 }
 )QML")
-                                .arg(QLatin1String(QTest::currentDataTag()), handler);
+                                .arg(type, handler);
         QVERIFY(s.load(qml.toUtf8()));
         QQuickItem* const item = s.item(QStringLiteral("target"));
         QVERIFY(item);
@@ -85,6 +94,42 @@ Window {
             const QVariant down = item->property("down");
             // The list of a ComboBox that is open keeps it down.
             QVERIFY(!down.isValid() || !down.toBool() || item->inherits("QQuickComboBox"));
+        }
+    }
+
+    /// Return does not change a choice. It goes on, so that a dialog around it takes it as the answer.
+    void aChoicePassesReturnOn()
+    {
+        for (const char* const type : {"CheckBox", "RadioButton", "Switch"}) {
+            QmlScene s;
+            QVERIFY(s.load(QStringLiteral(R"QML(
+import QtQuick
+import Phosphor.Style
+
+Window {
+    width: 300
+    height: 300
+
+    property int count: 0
+    property int behind: 0
+
+    Item {
+        Keys.onReturnPressed: Window.window.behind += 1
+
+        %1 {
+            objectName: "target"
+            onClicked: Window.window.count += 1
+        }
+    }
+}
+)QML")
+                               .arg(QLatin1String(type))
+                               .toUtf8()));
+            s.item(QStringLiteral("target"))->forceActiveFocus(Qt::TabFocusReason);
+            send(s, QEvent::KeyPress, Qt::Key_Return, false);
+            repeat(s, Qt::Key_Return);
+            QCOMPARE(s.value("count").toInt(), 0);
+            QCOMPARE(s.value("behind").toInt(), 1);
         }
     }
 };

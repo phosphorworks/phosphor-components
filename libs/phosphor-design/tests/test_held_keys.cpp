@@ -8,7 +8,9 @@
 
 #include <QDirIterator>
 #include <QFile>
+#include <QPointer>
 #include <QRegularExpression>
+#include <QSignalSpy>
 #include <QtQml/QQmlExtensionPlugin>
 
 Q_IMPORT_QML_PLUGIN(Phosphor_DesignPlugin)
@@ -313,8 +315,11 @@ private Q_SLOTS:
                  QStringLiteral("accepted"));
         }
         // The click opens the picker, which gets the second key.
-        row("ColorButton", R"QML(        ColorButton { objectName: "target"; onClicked: win.note("clicked") })QML",
-            target, Qt::Key_Space, {QStringLiteral("clicked")}, {});
+        for (const Qt::Key key : {Qt::Key_Space, Qt::Key_Return, Qt::Key_Enter}) {
+            QTest::addRow("ColorButton, %d", int(key))
+                << QByteArray(R"QML(        ColorButton { objectName: "target"; onClicked: win.note("clicked") })QML")
+                << target << key << QStringList{QStringLiteral("clicked")} << QStringList{};
+        }
         const QByteArray click = R"QML(objectName: "target"; text: "a"; onClicked: win.note("clicked") })QML";
         for (const char* const type : {"PushButton", "IconButton", "BarChip", "AppButton", "LayoutCard", "WindowTab",
                                        "WindowThumb", "MenuEntry"}) {
@@ -322,7 +327,11 @@ private Q_SLOTS:
                 qstrcmp(type, "LayoutCard") == 0 || qstrcmp(type, "AppButton") == 0 || qstrcmp(type, "WindowTab") == 0
                 ? QByteArray(R"QML(objectName: "target"; onClicked: win.note("clicked") })QML")
                 : click;
-            same(type, "        " + QByteArray(type) + " { " + extra, target, Qt::Key_Space, QStringLiteral("clicked"));
+            for (const Qt::Key key : {Qt::Key_Space, Qt::Key_Return, Qt::Key_Enter}) {
+                QTest::addRow("%s, %d", type, int(key))
+                    << QByteArray("        " + QByteArray(type) + " { " + extra) << target << key
+                    << QStringList{QStringLiteral("clicked")} << QStringList{QStringLiteral("clicked")};
+            }
         }
         // With no list, each key goes on to the item behind, and that one counts the repeats too.
         row("completion, Escape", kCompletions, target, Qt::Key_Escape, {}, QStringList(5, QStringLiteral("behind")));
@@ -397,13 +406,17 @@ private Q_SLOTS:
     void aButtonWithAutoRepeatGoesOn_data()
     {
         QTest::addColumn<bool>("isMouse");
-        QTest::newRow("Space") << false;
-        QTest::newRow("mouse") << true;
+        QTest::addColumn<Qt::Key>("key");
+        QTest::newRow("Space") << false << Qt::Key_Space;
+        QTest::newRow("Return") << false << Qt::Key_Return;
+        QTest::newRow("Enter") << false << Qt::Key_Enter;
+        QTest::newRow("mouse") << true << Qt::Key_Space;
     }
 
     void aButtonWithAutoRepeatGoesOn()
     {
         QFETCH(const bool, isMouse);
+        QFETCH(const Qt::Key, key);
         QmlScene s;
         QVERIFY(s.load(scene(R"QML(
         IconButton {
@@ -420,20 +433,20 @@ private Q_SLOTS:
         button->forceActiveFocus(Qt::TabFocusReason);
         s.click(button);
         QCOMPARE(log(s).size(), 1);
-        s.key(Qt::Key_Space);
+        s.key(key);
         QCOMPARE(log(s).size(), 2);
 
         if (isMouse) {
             QTest::mousePress(s.window(), Qt::LeftButton, {}, s.center(button));
         } else {
-            send(s, QEvent::KeyPress, Qt::Key_Space, false);
+            send(s, QEvent::KeyPress, key, false);
         }
         // The repeats of the key come faster than the timer. Alone they are no clicks, and they do not stop the timer.
         while (log(s).size() < 6) {
             const int before = log(s).size();
             if (!isMouse) {
-                send(s, QEvent::KeyRelease, Qt::Key_Space, true);
-                send(s, QEvent::KeyPress, Qt::Key_Space, true);
+                send(s, QEvent::KeyRelease, key, true);
+                send(s, QEvent::KeyPress, key, true);
                 QCOMPARE(log(s).size(), before);
             }
             QVERIFY(button->property("down").toBool());
@@ -442,7 +455,7 @@ private Q_SLOTS:
         if (isMouse) {
             QTest::mouseRelease(s.window(), Qt::LeftButton, {}, s.center(button));
         } else {
-            send(s, QEvent::KeyRelease, Qt::Key_Space, false);
+            send(s, QEvent::KeyRelease, key, false);
         }
         QVERIFY(!button->property("down").toBool());
         const int after = log(s).size();
@@ -477,7 +490,7 @@ private Q_SLOTS:
         send(s, QEvent::KeyRelease, Qt::Key_Space, false);
     }
 
-    /// A button takes only the repeats of its own keys. The other keys, and each first press, go on.
+    /// A button takes its own keys and their repeats. All other keys go on.
     void otherKeysArrive()
     {
         QmlScene s;
@@ -500,8 +513,138 @@ private Q_SLOTS:
         send(s, QEvent::KeyPress, Qt::Key_Return, true);
         QCOMPARE(log(s),
                  (QStringList{QStringLiteral("left"), QStringLiteral("left"),
-                              QStringLiteral("behind %1").arg(int(Qt::Key_Down)),
-                              QStringLiteral("behind %1").arg(int(Qt::Key_Return))}));
+                              QStringLiteral("behind %1").arg(int(Qt::Key_Down))}));
+    }
+
+    /// The first four buttons of each part take Return and Enter as they take Space.
+    void eachPartTakesReturn_data()
+    {
+        QTest::addColumn<QByteArray>("body");
+        // The number of buttons that can get the keyboard, or more.
+        QTest::addColumn<int>("least");
+        const auto row = [](const char* type, int least, const QByteArray& properties) {
+            QTest::newRow(type) << QByteArray("        " + QByteArray(type) + " { objectName: \"target\"; width: 600; "
+                                              + properties + " }")
+                                << least;
+        };
+        row("Tile", 2, R"QML(icon: "wifi"; text: "a"; hasMore: true)QML");
+        row("Toast", 1, R"QML(text: "a"; actionText: "Undo"; shown: true)QML");
+        row("MonthGrid", 28, "height: 300");
+        row("SwatchPicker", 2, "");
+        row("PickerStrip", 2, R"QML(model: [{ text: "a" }, { text: "b" }])QML");
+        row("WorkspaceStrip", 2, "count: 3");
+        row("TriggerList", 2, R"QML(triggers: [["Meta", "Left"]])QML");
+        row("PathBar", 2, R"QML(parts: ["home", "sam"]; text: "/home/sam")QML");
+        row("ScreenMap", 2,
+            R"QML(height: 200; screens: [{ name: "A", x: 0, y: 0, width: 10, height: 10 }, { name: "B", x: 10, y: 0, width: 10, height: 10 }])QML");
+        row("ExpandRow", 1, R"QML(text: "a")QML");
+        row("NavList", 2, R"QML(height: 400; model: [{ id: "a", text: "a" }, { id: "b", text: "b" }])QML");
+        row("NotificationCard", 1, R"QML(title: "a"; body: "b")QML");
+        row("PanelHeader", 1, R"QML(text: "a"; canGoBack: true)QML");
+        row("FindBar", 3, R"QML(query: "a"; count: 3)QML");
+    }
+
+    void eachPartTakesReturn()
+    {
+        QFETCH(const QByteArray, body);
+        QFETCH(const int, least);
+        const auto buttons = [](const QmlScene& s) {
+            QList<QQuickItem*> found;
+            for (QQuickItem* const item : QmlScene::descendants(s.window()->contentItem())) {
+                if (item->isVisible() && item->isEnabled() && item->inherits("QQuickAbstractButton")
+                    && (item->property("focusPolicy").toInt() & Qt::TabFocus)) {
+                    found << item;
+                }
+            }
+            return found;
+        };
+        // A click can change the part, so each button gets a new scene.
+        for (int i = 0, count = 1; i < count; ++i) {
+            for (const Qt::Key key : {Qt::Key_Space, Qt::Key_Return, Qt::Key_Enter}) {
+                QmlScene s;
+                QVERIFY(s.load(scene(body)));
+                s.settle();
+                const QList<QQuickItem*> found = buttons(s);
+                count = int(std::min(found.size(), qsizetype(4)));
+                QVERIFY2(found.size() >= least, qPrintable(QString::number(found.size())));
+                QPointer<QQuickItem> button = found[i];
+                QSignalSpy clicks(button, SIGNAL(clicked()));
+                button->forceActiveFocus(Qt::TabFocusReason);
+                QVERIFY(button->hasActiveFocus());
+                send(s, QEvent::KeyPress, key, false);
+                QVERIFY(button->property("down").toBool());
+                if (button->property("autoRepeat").toBool()) {
+                    send(s, QEvent::KeyRelease, key, false);
+                } else {
+                    repeat(s, key);
+                }
+                QCOMPARE(clicks.count(), 1);
+            }
+        }
+    }
+
+    /// A button in a dialog takes Return. The dialog does not also take it as its answer.
+    void aDialogGetsNoReturnOfItsButton()
+    {
+        QmlScene s;
+        QVERIFY(s.load(scene(R"QML(
+        DialogCard {
+            title: "Save?"
+            onAccepted: win.note("accepted")
+
+            IconButton {
+                objectName: "target"
+                iconName: "plus"
+                text: "More"
+                onClicked: win.note("clicked")
+            }
+        }
+)QML")));
+        s.item(QStringLiteral("target"))->forceActiveFocus(Qt::TabFocusReason);
+        hold(s, Qt::Key_Return);
+        QCOMPARE(log(s), QStringList{QStringLiteral("clicked")});
+    }
+
+    /// A text field passes Return on. The row around it does not take that as a press.
+    void aFieldInARowKeepsItsReturn()
+    {
+        QmlScene s;
+        QVERIFY(s.load(scene(R"QML(
+        ListRow {
+            width: 300
+            text: "a"
+            onClicked: win.note("clicked")
+
+            TextInput {
+                objectName: "target"
+                width: 100
+                onAccepted: win.note("accepted")
+            }
+        }
+)QML")));
+        s.item(QStringLiteral("target"))->forceActiveFocus(Qt::TabFocusReason);
+        s.key(Qt::Key_Return);
+        QCOMPARE(log(s), QStringList{QStringLiteral("accepted")});
+    }
+
+    /// The button that gets the keyboard while the user holds Return does not take the end of that press.
+    void aPressOnADifferentButtonIsNoClick()
+    {
+        QmlScene s;
+        QVERIFY(s.load(scene(R"QML(
+        Row {
+            PushButton { objectName: "target"; text: "a"; onClicked: win.note("a") }
+            PushButton { objectName: "other"; text: "b"; onClicked: win.note("b") }
+        }
+)QML")));
+        QQuickItem* const first = s.item(QStringLiteral("target"));
+        first->forceActiveFocus(Qt::TabFocusReason);
+        send(s, QEvent::KeyPress, Qt::Key_Return, false);
+        QVERIFY(first->property("down").toBool());
+        s.item(QStringLiteral("other"))->forceActiveFocus(Qt::TabFocusReason);
+        send(s, QEvent::KeyRelease, Qt::Key_Return, false);
+        QVERIFY(!first->property("down").toBool());
+        QCOMPARE(log(s), QStringList{});
     }
 
     /// Each button of the four modules that can get the keyboard has the rule. Qt has it for a ComboBox.
