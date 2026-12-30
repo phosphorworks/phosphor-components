@@ -371,11 +371,18 @@ Item {
         }
         Keys.onDownPressed: root._move(1)
         Keys.onUpPressed: root._move(-1)
-        Keys.onReturnPressed: if (root.model.length > 0)
-            root.activated(root.current)
-        Keys.onEnterPressed: if (root.model.length > 0)
-            root.activated(root.current)
-        Keys.onEscapePressed: root.dismissed()
+        Keys.onReturnPressed: event => {
+            if (!event.isAutoRepeat && root.model.length > 0)
+                root.activated(root.current);
+        }
+        Keys.onEnterPressed: event => {
+            if (!event.isAutoRepeat && root.model.length > 0)
+                root.activated(root.current);
+        }
+        Keys.onEscapePressed: event => {
+            if (!event.isAutoRepeat)
+                root.dismissed();
+        }
     }
 
     ListView {

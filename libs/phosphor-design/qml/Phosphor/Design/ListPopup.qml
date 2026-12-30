@@ -74,10 +74,14 @@ T.Popup {
 
         Keys.onDownPressed: root.current = Math.min(root.current + 1, root._items.length - 1)
         Keys.onUpPressed: root.current = Math.max(root.current - 1, 0)
-        Keys.onReturnPressed: if (root.current >= 0)
-            root.picked(root.current)
-        Keys.onEnterPressed: if (root.current >= 0)
-            root.picked(root.current)
+        Keys.onReturnPressed: event => {
+            if (!event.isAutoRepeat && root.current >= 0)
+                root.picked(root.current);
+        }
+        Keys.onEnterPressed: event => {
+            if (!event.isAutoRepeat && root.current >= 0)
+                root.picked(root.current);
+        }
 
         // The cause of an error.
         Row {

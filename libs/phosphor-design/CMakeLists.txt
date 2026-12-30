@@ -51,6 +51,7 @@ include(${CMAKE_CURRENT_LIST_DIR}/../../cmake/PhosphorComponentsQmlModule.cmake)
 # into qml/Phosphor/Design/qmldir, which the storybook reads.
 
 set(_phosphor_design_qml
+    qml/Phosphor/Design/AnswerButton.qml
     qml/Phosphor/Design/AppButton.qml
     qml/Phosphor/Design/AppStrip.qml
     qml/Phosphor/Design/Artwork.qml

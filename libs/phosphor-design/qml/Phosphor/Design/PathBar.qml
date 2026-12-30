@@ -408,7 +408,12 @@ Item {
         onCompletionPicked: index => root.completionPicked(index)
         onTextEdited: root.textEdited(text)
         onAccepted: root.accepted(text)
-        Keys.onEscapePressed: {
+        // The field gives `accepted` for each repeat of a held key.
+        Keys.onReturnPressed: event => event.accepted = event.isAutoRepeat
+        Keys.onEnterPressed: event => event.accepted = event.isAutoRepeat
+        Keys.onEscapePressed: event => {
+            if (event.isAutoRepeat)
+                return;
             root.canceled();
             root.editing = false;
         }

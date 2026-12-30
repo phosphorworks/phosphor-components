@@ -12,6 +12,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
 
 ### Added
 
+- `AnswerButton` is a `PushButton` that gives an answer or starts something. A held key gives `taken` one time, and
+  Return and Enter take the button too. `DialogCard` and `FilePicker` use it.
 - `Phosphor.Design` adds `ScreenBar`, `SettingColumnsRow`, `ShortcutTable`, `ConfigFilesList` and
   `SettingSection.planned` for settings pages. `ScreenBar` selects one screen or all screens, and `SettingColumnsRow`
   shows controls across modes. `ShortcutTable` filters and edits grouped shortcuts, `ConfigFilesList` lists
@@ -242,6 +244,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
   implicit size while they hide. Before, a hidden control gave its minimum size.
 - A held Return, Enter or Space on a button of a `DialogCard` is one answer. Before, the button gave its signal again for
   each repeat of the key.
+- A key that the user holds gives one answer in the other parts too. Before, Return, Enter, Space or Escape gave the
+  answer again for each repeat. This applies to Escape on `DialogCard`, `Scrim` and `FindBar`, and to `ContextMenu`,
+  `Palette`, `ListPopup`, `ReleaseNotes`, `ScreenBar`, `ShortcutTable`, `ShortcutField`, `PathBar`, `FilePicker` and the
+  completions of `InputField`. A held key does not open the menu of a `CategoryMenuButton` again.
+- A held key that opens or closes one thing does not go on to the next one. Before, a held Return could open a submenu
+  of a `ContextMenu` and then start its first entry, or open a folder in a `FilePicker` and then choose it. A held
+  Escape could close the bar for a new folder and then the picker. In a `SearchField` it could remove the text and then
+  close what the field is in.
+- Return in the field for a new folder of a `FilePicker` only makes the folder. Before, in the modes `folder` and
+  `saveFiles`, it also gave the answer of the picker when the list showed no entry.
 - `DialogCard` shows a text that comes after the card opened. Before, the text stayed hidden when the card opened without
   one. `AlgorithmPreviewCard` without a title does the same for badges that come later.
 - `PushButton`, and `ToolButton`, `TabButton`, `ItemDelegate` and `MenuItem` of `Phosphor.Style`, make an image item only

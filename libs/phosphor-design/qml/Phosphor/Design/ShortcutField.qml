@@ -55,13 +55,17 @@ T.Control {
 
     function _take(event) {
         if (!capturing) {
-            if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Space) {
+            const starts = event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Space;
+            if (starts && !event.isAutoRepeat)
                 capturing = true;
-                event.accepted = true;
-            }
+            // A held Escape that stopped the capture must not also close what the field is in.
+            event.accepted = starts || (event.isAutoRepeat && event.key === Qt.Key_Escape);
             return;
         }
         event.accepted = true;
+        // The key that started the capture is not the shortcut.
+        if (event.isAutoRepeat)
+            return;
         const plain = (event.modifiers & (Qt.ControlModifier | Qt.AltModifier | Qt.MetaModifier | Qt.ShiftModifier)) === 0;
         if (event.key === Qt.Key_Escape && plain) {
             capturing = false;

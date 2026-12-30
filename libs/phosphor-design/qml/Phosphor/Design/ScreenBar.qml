@@ -113,8 +113,14 @@ Row {
         opacity: Theme.disabledOpacity(picker)
         scale: down ? Metrics.pressScale : 1
         onClicked: _togglePopup()
-        Keys.onReturnPressed: _togglePopup()
-        Keys.onEnterPressed: _togglePopup()
+        Keys.onReturnPressed: event => {
+            if (!event.isAutoRepeat)
+                _togglePopup();
+        }
+        Keys.onEnterPressed: event => {
+            if (!event.isAutoRepeat)
+                _togglePopup();
+        }
         Keys.onDownPressed: {
             if (!popup.visible && root._options.length > 0) {
                 popup.current = root._selectedIndex;
