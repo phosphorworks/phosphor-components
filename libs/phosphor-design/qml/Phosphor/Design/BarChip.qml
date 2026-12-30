@@ -19,6 +19,8 @@ import QtQuick.Templates as T
 T.AbstractButton {
     id: chip
 
+    Keys.forwardTo: HeldKeys
+
     property var icons: []
     property string label
     property bool active: false

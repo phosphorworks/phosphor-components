@@ -18,6 +18,8 @@ import Phosphor.Design as Design
 T.AbstractButton {
     id: root
 
+    Keys.forwardTo: Design.HeldKeys
+
     property string title: ""
     property string description: ""
     property bool selected: false

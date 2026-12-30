@@ -43,6 +43,8 @@ Item {
     T.AbstractButton {
         id: header
 
+        Keys.forwardTo: HeldKeys
+
         width: parent.width
         height: Metrics.rowHeight
         onClicked: root.expanded = !root.expanded

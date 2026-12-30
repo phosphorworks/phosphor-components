@@ -248,6 +248,8 @@ Item {
     component Row: T.AbstractButton {
         id: row
 
+        Keys.forwardTo: HeldKeys
+
         property string iconName // `icon` belongs to the button template
         property int depth: 0
         property bool isCurrent: false

@@ -58,6 +58,8 @@ Item {
     T.AbstractButton {
         id: main
 
+        Keys.forwardTo: HeldKeys
+
         anchors.left: parent.left
         anchors.top: parent.top
         anchors.bottom: parent.bottom
@@ -114,6 +116,8 @@ Item {
 
     T.AbstractButton {
         id: more
+
+        Keys.forwardTo: HeldKeys
 
         anchors.right: parent.right
         anchors.rightMargin: Metrics.space10

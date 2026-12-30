@@ -6,6 +6,9 @@
 
 #include "QmlScene.h"
 
+#include <QDirIterator>
+#include <QFile>
+#include <QRegularExpression>
 #include <QtQml/QQmlExtensionPlugin>
 
 Q_IMPORT_QML_PLUGIN(Phosphor_DesignPlugin)
@@ -299,9 +302,28 @@ private Q_SLOTS:
             {QStringLiteral("stops"), QStringLiteral("captured Return")});
         row("shortcut, Space", kShortcut, target, Qt::Key_Space, {QStringLiteral("starts")},
             {QStringLiteral("stops"), QStringLiteral("captured Space")});
-        // With no list, Return is the one of a text field, which Qt repeats.
         row("completion, Return", kCompletions, target, Qt::Key_Return, {QStringLiteral("picked 0")},
-            QStringList(5, QStringLiteral("accepted")));
+            {QStringLiteral("accepted")});
+        for (const char* const type : {"InputField", "SearchField"}) {
+            const QByteArray text = "        " + QByteArray(type)
+                + R"QML( { objectName: "target"; text: "a"; onAccepted: win.note("accepted") })QML";
+            same(qPrintable(QLatin1String(type) + QStringLiteral(", Return")), text, target, Qt::Key_Return,
+                 QStringLiteral("accepted"));
+            same(qPrintable(QLatin1String(type) + QStringLiteral(", Enter")), text, target, Qt::Key_Enter,
+                 QStringLiteral("accepted"));
+        }
+        // The click opens the picker, which gets the second key.
+        row("ColorButton", R"QML(        ColorButton { objectName: "target"; onClicked: win.note("clicked") })QML",
+            target, Qt::Key_Space, {QStringLiteral("clicked")}, {});
+        const QByteArray click = R"QML(objectName: "target"; text: "a"; onClicked: win.note("clicked") })QML";
+        for (const char* const type : {"PushButton", "IconButton", "BarChip", "AppButton", "LayoutCard", "WindowTab",
+                                       "WindowThumb", "MenuEntry"}) {
+            const QByteArray extra =
+                qstrcmp(type, "LayoutCard") == 0 || qstrcmp(type, "AppButton") == 0 || qstrcmp(type, "WindowTab") == 0
+                ? QByteArray(R"QML(objectName: "target"; onClicked: win.note("clicked") })QML")
+                : click;
+            same(type, "        " + QByteArray(type) + " { " + extra, target, Qt::Key_Space, QStringLiteral("clicked"));
+        }
         // With no list, each key goes on to the item behind, and that one counts the repeats too.
         row("completion, Escape", kCompletions, target, Qt::Key_Escape, {}, QStringList(5, QStringLiteral("behind")));
 
@@ -358,6 +380,8 @@ private Q_SLOTS:
         QCOMPARE(log(s).join(u' '), first.join(u' '));
         hold(s, key);
         QCOMPARE(log(s).join(u' '), (first + second).join(u' '));
+        const QVariant down = item->property("down");
+        QVERIFY(!down.isValid() || !down.toBool());
     }
 
     void aStepGoesOn()
@@ -367,6 +391,160 @@ private Q_SLOTS:
         QVERIFY(QMetaObject::invokeMethod(s.item(QStringLiteral("target")), "takeFocus"));
         hold(s, Qt::Key_Return);
         QCOMPARE(log(s), QStringList(5, QStringLiteral("next")));
+    }
+
+    /// Qt repeats the click of a button with autoRepeat by a timer, for a key and for the pointer.
+    void aButtonWithAutoRepeatGoesOn_data()
+    {
+        QTest::addColumn<bool>("isMouse");
+        QTest::newRow("Space") << false;
+        QTest::newRow("mouse") << true;
+    }
+
+    void aButtonWithAutoRepeatGoesOn()
+    {
+        QFETCH(const bool, isMouse);
+        QmlScene s;
+        QVERIFY(s.load(scene(R"QML(
+        IconButton {
+            objectName: "target"
+            iconName: "plus"
+            text: "More"
+            autoRepeat: true
+            autoRepeatDelay: 40
+            autoRepeatInterval: 20
+            onClicked: win.note("clicked")
+        }
+)QML")));
+        QQuickItem* const button = s.item(QStringLiteral("target"));
+        button->forceActiveFocus(Qt::TabFocusReason);
+        s.click(button);
+        QCOMPARE(log(s).size(), 1);
+        s.key(Qt::Key_Space);
+        QCOMPARE(log(s).size(), 2);
+
+        if (isMouse) {
+            QTest::mousePress(s.window(), Qt::LeftButton, {}, s.center(button));
+        } else {
+            send(s, QEvent::KeyPress, Qt::Key_Space, false);
+        }
+        // The repeats of the key come faster than the timer. Alone they are no clicks, and they do not stop the timer.
+        while (log(s).size() < 6) {
+            const int before = log(s).size();
+            if (!isMouse) {
+                send(s, QEvent::KeyRelease, Qt::Key_Space, true);
+                send(s, QEvent::KeyPress, Qt::Key_Space, true);
+                QCOMPARE(log(s).size(), before);
+            }
+            QVERIFY(button->property("down").toBool());
+            QTest::qWait(5);
+        }
+        if (isMouse) {
+            QTest::mouseRelease(s.window(), Qt::LeftButton, {}, s.center(button));
+        } else {
+            send(s, QEvent::KeyRelease, Qt::Key_Space, false);
+        }
+        QVERIFY(!button->property("down").toBool());
+        const int after = log(s).size();
+        QTest::qWait(100);
+        QCOMPARE(log(s).size(), after);
+    }
+
+    /// The buttons of the bar that step through the matches go on.
+    void findButtonsGoOn()
+    {
+        QmlScene s;
+        QVERIFY(s.load(scene(R"QML(
+        FindBar {
+            objectName: "target"
+            query: "a"
+            count: 9
+            index: 1
+            onNext: win.note("next")
+        }
+)QML")));
+        QQuickItem* next = nullptr;
+        for (QQuickItem* item : QmlScene::descendants(s.item(QStringLiteral("target")))) {
+            if (item->property("iconName").toString() == QLatin1String("chevronRight")) {
+                next = item;
+            }
+        }
+        QVERIFY(next);
+        next->forceActiveFocus(Qt::TabFocusReason);
+        QVERIFY(next->hasActiveFocus());
+        send(s, QEvent::KeyPress, Qt::Key_Space, false);
+        QTRY_VERIFY(log(s).size() >= 3);
+        send(s, QEvent::KeyRelease, Qt::Key_Space, false);
+    }
+
+    /// A button takes only the repeats of its own keys. The other keys, and each first press, go on.
+    void otherKeysArrive()
+    {
+        QmlScene s;
+        QVERIFY(s.load(scene(R"QML(
+        Item {
+            Keys.onPressed: event => win.note("behind " + event.key)
+
+            PushButton {
+                objectName: "target"
+                text: "a"
+                Keys.onLeftPressed: win.note("left")
+            }
+        }
+)QML")));
+        s.item(QStringLiteral("target"))->forceActiveFocus(Qt::TabFocusReason);
+        send(s, QEvent::KeyPress, Qt::Key_Left, false);
+        send(s, QEvent::KeyPress, Qt::Key_Left, true);
+        send(s, QEvent::KeyPress, Qt::Key_Down, true);
+        send(s, QEvent::KeyPress, Qt::Key_Return, false);
+        send(s, QEvent::KeyPress, Qt::Key_Return, true);
+        QCOMPARE(log(s),
+                 (QStringList{QStringLiteral("left"), QStringLiteral("left"),
+                              QStringLiteral("behind %1").arg(int(Qt::Key_Down)),
+                              QStringLiteral("behind %1").arg(int(Qt::Key_Return))}));
+    }
+
+    /// Each button of the four modules that can get the keyboard has the rule. Qt has it for a ComboBox.
+    void eachButtonHasTheRule()
+    {
+        // An AbstractButton of QtQuick.Controls gets nothing from a style.
+        static const QRegularExpression button(QStringLiteral(
+            R"(^( *)(?:component \w+: |delegate: )?T\.(?:Abstract|Tool|Tab|Radio|Round|Delay)?(?:Button|CheckBox|Switch|MenuItem|\w*Delegate) \{$|^( *)(?:component \w+: |delegate: )?(?:QQC2?\.)?AbstractButton \{$)"));
+        QStringList without;
+        int count = 0;
+        QDirIterator files(QStringLiteral(PHOSPHOR_LIBS_DIR), {QStringLiteral("*.qml")}, QDir::Files,
+                           QDirIterator::Subdirectories);
+        while (files.hasNext()) {
+            QFile file(files.next());
+            if (!file.fileName().contains(QLatin1String("/qml/Phosphor/"))) {
+                continue;
+            }
+            QVERIFY(file.open(QIODevice::ReadOnly));
+            const QStringList lines = QString::fromUtf8(file.readAll()).split(u'\n');
+            for (qsizetype i = 0; i < lines.size(); ++i) {
+                const auto match = button.match(lines[i]);
+                if (!match.hasMatch()) {
+                    continue;
+                }
+                ++count;
+                // The properties of the button itself, not the ones of its children.
+                const QString outer = match.captured(1) + match.captured(2);
+                const QString indent(outer.size() + 4, u' ');
+                const QString end = outer + u'}';
+                bool isFine = false;
+                for (qsizetype k = i + 1; k < lines.size() && lines[k] != end; ++k) {
+                    isFine = isFine
+                        || (lines[k].startsWith(indent + QStringLiteral("Keys.forwardTo: "))
+                            && lines[k].endsWith(QLatin1String("HeldKeys")))
+                        || lines[k] == indent + QStringLiteral("focusPolicy: Qt.NoFocus");
+                }
+                if (!isFine) {
+                    without << QStringLiteral("%1:%2").arg(file.fileName()).arg(i + 1);
+                }
+            }
+        }
+        QCOMPARE(without, QStringList{});
+        QVERIFY(count > 40);
     }
 
     /// The empty field gives Escape also to the item behind the bar.

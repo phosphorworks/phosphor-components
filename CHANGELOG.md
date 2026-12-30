@@ -12,8 +12,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
 
 ### Added
 
-- `AnswerButton` is a `PushButton` that gives an answer or starts something. A held key gives `taken` one time, and
-  Return and Enter take the button too. `DialogCard` and `FilePicker` use it.
+- `AnswerButton` is a `PushButton` that gives an answer or starts something. Return and Enter take it too, and it gives
+  `taken`. `DialogCard` and `FilePicker` use it.
+- `HeldKeys` is the rule for a key that the user holds on a button: one press is one click. A button of an app that has
+  `QtQuick.Templates` below it gets the rule with `Keys.forwardTo: HeldKeys`.
 - `Phosphor.Design` adds `ScreenBar`, `SettingColumnsRow`, `ShortcutTable`, `ConfigFilesList` and
   `SettingSection.planned` for settings pages. `ScreenBar` selects one screen or all screens, and `SettingColumnsRow`
   shows controls across modes. `ShortcutTable` filters and edits grouped shortcuts, `ConfigFilesList` lists
@@ -135,6 +137,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
 
 ### Changed
 
+- A held Space gives one click on each button of `Phosphor.Design`, `Phosphor.Style`, `Phosphor.Components` and
+  `Phosphor.Settings`. Before, each repeat of the key was a new click. A button with `autoRepeat: true` goes on: Qt
+  repeats its click with a timer while the user holds the key or the pointer. The buttons "Match before" and "Match
+  after" of `FindBar` have it. The parts of `Phosphor.Components` and `Phosphor.Settings` that use the controls of the
+  app need the style `Phosphor.Style` for it.
+- `InputField`, `SearchField` and the `TextField` of `Phosphor.Style` give `accepted` one time for a held Return or
+  Enter. Before, they gave it again for each repeat.
 - While the card itself has the keyboard, `DialogCard` takes only a new press of Return or Enter. A key that the user
   holds since before gives no answer.
 - The current entry of the `Menu` of `Phosphor.Style` has the accent ground of `ContextMenu`, not the gray one. A checked

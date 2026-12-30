@@ -9,6 +9,8 @@ import QtQuick.Templates as T
 T.Button {
     id: control
 
+    Keys.forwardTo: HeldKeys
+
     property string iconName
     property real iconSize: Metrics.iconSmall
     property color color: (enabled && hovered) || down ? Theme.text : Theme.muted

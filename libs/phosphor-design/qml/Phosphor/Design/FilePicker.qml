@@ -920,6 +920,8 @@ Rectangle {
                             T.AbstractButton {
                                 id: placeRow
 
+                                Keys.forwardTo: HeldKeys
+
                                 objectName: placeEntry.isItem ? ("placeRow_" + placeEntry.itemId) : ""
                                 anchors.fill: parent
                                 visible: placeEntry.isItem
@@ -1139,6 +1141,8 @@ Rectangle {
                             T.AbstractButton {
                                 id: crumbButton
 
+                                Keys.forwardTo: HeldKeys
+
                                 objectName: "breadcrumb_" + crumbItem.index
                                 anchors.verticalCenter: parent.verticalCenter
                                 implicitWidth: Math.max(Metrics.targetMin, crumbLabel.width + 2 * Metrics.space8)
@@ -1254,9 +1258,6 @@ Rectangle {
                 onTextEdited: if (root._newFolderError !== "")
                     root._newFolderError = ""
                 onAccepted: root._submitNewFolder()
-                // The field gives `accepted` for each repeat of a held key.
-                Keys.onReturnPressed: event => event.accepted = event.isAutoRepeat
-                Keys.onEnterPressed: event => event.accepted = event.isAutoRepeat
                 Keys.onEscapePressed: event => {
                     if (!event.isAutoRepeat)
                         root._closeNewFolder();
@@ -1736,6 +1737,8 @@ Rectangle {
                         T.AbstractButton {
                             id: choiceButton
 
+                            Keys.forwardTo: HeldKeys
+
                             function _toggle(): void {
                                 if (choicePopup.visible)
                                     choicePopup.close();
@@ -1750,14 +1753,8 @@ Rectangle {
                             hoverEnabled: true
                             text: choiceItem.selectedOptionText
                             onClicked: _toggle()
-                            Keys.onReturnPressed: event => {
-                                if (!event.isAutoRepeat)
-                                    _toggle();
-                            }
-                            Keys.onEnterPressed: event => {
-                                if (!event.isAutoRepeat)
-                                    _toggle();
-                            }
+                            Keys.onReturnPressed: _toggle()
+                            Keys.onEnterPressed: _toggle()
                             Keys.onDownPressed: if (!choicePopup.visible)
                                 choicePopup.open()
 
@@ -1845,6 +1842,8 @@ Rectangle {
 
                     T.CheckBox {
                         id: toggleChoice
+
+                        Keys.forwardTo: HeldKeys
 
                         objectName: !choiceItem.isMenu && choiceItem.choiceId !== "" ? ("choiceCheck_" + choiceItem.choiceId) : ""
                         visible: !choiceItem.isMenu
@@ -1971,13 +1970,12 @@ Rectangle {
                         root.fileName = text;
                 }
                 onAccepted: root._accept()
-                // The field gives `accepted` for each repeat of a held key.
-                Keys.onReturnPressed: event => event.accepted = event.isAutoRepeat
-                Keys.onEnterPressed: event => event.accepted = event.isAutoRepeat
             }
 
             T.AbstractButton {
                 id: filterButton
+
+                Keys.forwardTo: HeldKeys
 
                 function _toggle(): void {
                     if (filterPopup.visible)
@@ -1997,14 +1995,8 @@ Rectangle {
                 hoverEnabled: true
                 text: root._activeFilterText
                 onClicked: _toggle()
-                Keys.onReturnPressed: event => {
-                    if (!event.isAutoRepeat)
-                        _toggle();
-                }
-                Keys.onEnterPressed: event => {
-                    if (!event.isAutoRepeat)
-                        _toggle();
-                }
+                Keys.onReturnPressed: _toggle()
+                Keys.onEnterPressed: _toggle()
                 Keys.onDownPressed: if (!filterPopup.visible)
                     filterPopup.open()
 

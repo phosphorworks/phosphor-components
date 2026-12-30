@@ -89,6 +89,8 @@ Row {
     T.AbstractButton {
         id: picker
 
+        Keys.forwardTo: HeldKeys
+
         readonly property real _inset: Math.max(0, (Metrics.targetMin - Metrics.controlHeight) / 2)
 
         function _togglePopup(): void {
@@ -113,14 +115,8 @@ Row {
         opacity: Theme.disabledOpacity(picker)
         scale: down ? Metrics.pressScale : 1
         onClicked: _togglePopup()
-        Keys.onReturnPressed: event => {
-            if (!event.isAutoRepeat)
-                _togglePopup();
-        }
-        Keys.onEnterPressed: event => {
-            if (!event.isAutoRepeat)
-                _togglePopup();
-        }
+        Keys.onReturnPressed: _togglePopup()
+        Keys.onEnterPressed: _togglePopup()
         Keys.onDownPressed: {
             if (!popup.visible && root._options.length > 0) {
                 popup.current = root._selectedIndex;

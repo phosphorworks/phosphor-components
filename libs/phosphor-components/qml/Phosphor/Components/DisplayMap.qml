@@ -169,6 +169,8 @@ Item {
             T.AbstractButton {
                 id: allButton
 
+                Keys.forwardTo: Design.HeldKeys
+
                 objectName: "displayMapAllButton"
                 visible: root.showAll
                 Layout.preferredHeight: root.mapHeight
@@ -253,6 +255,8 @@ Item {
 
                 delegate: T.AbstractButton {
                     id: overridePill
+
+                    Keys.forwardTo: Design.HeldKeys
 
                     objectName: "displayMapOverridePill"
                     required property var modelData

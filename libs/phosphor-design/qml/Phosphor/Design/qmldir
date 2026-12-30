@@ -5,6 +5,7 @@ module Phosphor.Design
 singleton Theme 1.0 Theme.qml
 singleton Metrics 1.0 Metrics.qml
 singleton Motion 1.0 Motion.qml
+singleton HeldKeys 1.0 HeldKeys.qml
 singleton Icons 1.0 Icons.qml
 singleton TextMenus 1.0 TextMenus.qml
 AnswerButton 1.0 AnswerButton.qml

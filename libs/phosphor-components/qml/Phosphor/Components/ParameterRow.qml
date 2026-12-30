@@ -354,6 +354,8 @@ Item {
         AbstractButton {
             id: colorSwatch
 
+            Keys.forwardTo: Design.HeldKeys
+
             // Theme-derived neutral fallback for malformed/missing color
             // values. Avoids hardcoding `"#ffffff"` (CLAUDE.md: never
             // hardcode color hex codes); the actual displayed color is

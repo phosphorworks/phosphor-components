@@ -20,6 +20,8 @@ import QtQuick.Templates as T
 T.AbstractButton {
     id: root
 
+    Keys.forwardTo: HeldKeys
+
     property bool current: false
     property string status
     property real value: -1

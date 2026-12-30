@@ -79,6 +79,7 @@ set(_phosphor_design_qml
     qml/Phosphor/Design/FindBar.qml
     qml/Phosphor/Design/FlowSpring.qml
     qml/Phosphor/Design/FocusRing.qml
+    qml/Phosphor/Design/HeldKeys.qml
     qml/Phosphor/Design/Icon.qml
     qml/Phosphor/Design/IconButton.qml
     qml/Phosphor/Design/Icons.qml
@@ -167,6 +168,7 @@ phosphor_components_add_qml_module(Design
     LIBRARY_VERSION ${PHOSPHORDESIGN_VERSION}
     QML_FILES ${_phosphor_design_qml}
     SINGLETONS
+        qml/Phosphor/Design/HeldKeys.qml
         qml/Phosphor/Design/Icons.qml
         qml/Phosphor/Design/Metrics.qml
         qml/Phosphor/Design/Motion.qml

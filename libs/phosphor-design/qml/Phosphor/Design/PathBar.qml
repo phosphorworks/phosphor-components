@@ -200,6 +200,8 @@ Item {
     component Step: T.AbstractButton {
         id: step
 
+        Keys.forwardTo: HeldKeys
+
         property int part: 0
         property string iconName
         readonly property bool last: part === root._parts.length - 1
@@ -408,9 +410,6 @@ Item {
         onCompletionPicked: index => root.completionPicked(index)
         onTextEdited: root.textEdited(text)
         onAccepted: root.accepted(text)
-        // The field gives `accepted` for each repeat of a held key.
-        Keys.onReturnPressed: event => event.accepted = event.isAutoRepeat
-        Keys.onEnterPressed: event => event.accepted = event.isAutoRepeat
         Keys.onEscapePressed: event => {
             if (event.isAutoRepeat)
                 return;

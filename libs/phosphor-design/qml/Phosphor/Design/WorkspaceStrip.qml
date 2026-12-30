@@ -62,6 +62,8 @@ Item {
             T.AbstractButton {
                 id: dot
 
+                Keys.forwardTo: HeldKeys
+
                 required property int index
                 readonly property int number: root.first + index
                 readonly property bool isCurrent: number === root.current

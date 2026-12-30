@@ -19,6 +19,8 @@ import QtQuick.Templates as T
 T.AbstractButton {
     id: root
 
+    Keys.forwardTo: HeldKeys
+
     property var zones: []
     property string chip
     property bool current: false

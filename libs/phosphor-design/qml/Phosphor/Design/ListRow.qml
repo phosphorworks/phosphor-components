@@ -45,6 +45,8 @@ Column {
     T.AbstractButton {
         id: row
 
+        Keys.forwardTo: HeldKeys
+
         width: root.width
         implicitHeight: Metrics.listRowHeight
         focusPolicy: root.tabStop ? Qt.StrongFocus : Qt.NoFocus

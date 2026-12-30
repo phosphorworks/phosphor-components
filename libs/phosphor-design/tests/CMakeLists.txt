@@ -60,6 +60,9 @@ foreach(_test
     phosphorcomponents_add_test(${_test} PhosphorDesignQml PhosphorDesignQmlplugin Qt6::QuickTest)
 endforeach()
 
+# test_held_keys reads the QML files of the four modules.
+target_compile_definitions(test_held_keys PRIVATE PHOSPHOR_LIBS_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../..")
+
 # The real matugen palettes that test_theme checks the roles with.
 target_compile_definitions(test_theme PRIVATE PHOSPHOR_DESIGN_TEST_DATA="${CMAKE_CURRENT_SOURCE_DIR}/data")
 

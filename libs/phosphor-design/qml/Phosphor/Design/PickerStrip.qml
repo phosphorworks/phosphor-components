@@ -35,6 +35,8 @@ Row {
         T.AbstractButton {
             id: cell
 
+            Keys.forwardTo: HeldKeys
+
             required property int index
             required property var modelData
             readonly property bool selected: index === root.current

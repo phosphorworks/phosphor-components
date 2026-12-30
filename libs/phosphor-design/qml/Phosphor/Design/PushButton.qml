@@ -16,6 +16,8 @@ import QtQuick.Templates as T
 T.Button {
     id: control
 
+    Keys.forwardTo: HeldKeys
+
     readonly property color _ink: highlighted ? Theme.ink : flat && !(enabled && hovered) ? Theme.muted : Theme.text
     readonly property real _inset: Math.max(0, (Metrics.targetMin - Metrics.controlHeight) / 2)
 

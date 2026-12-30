@@ -8,6 +8,8 @@ import Phosphor.Design
 T.ToolButton {
     id: control
 
+    Keys.forwardTo: HeldKeys
+
     readonly property color _ink: checked ? Theme.accent : (enabled && hovered) || down ? Theme.text : Theme.muted
 
     implicitWidth: Math.max(implicitBackgroundWidth + leftInset + rightInset, implicitContentWidth + leftPadding + rightPadding)
