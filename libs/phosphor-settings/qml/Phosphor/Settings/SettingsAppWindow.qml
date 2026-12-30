@@ -4,18 +4,18 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
-import QtQuick.Controls as QQC2
 import QtQuick.Layouts
 import Phosphor.Design
+import Phosphor.Style as Style
 import org.phosphor.control as PhosphorControl
 import "LoaderHelpers.js" as PhosphorLoaderHelpers
 
 // Top-level Kirigami-free settings application window built on
-// QQC2.ApplicationWindow and Phosphor.Design. Wires ApplicationController to
+// Style.ApplicationWindow and Phosphor.Design. Wires ApplicationController to
 // SettingsSidebar, SettingsBreadcrumbs, Notice banners, PageHost,
 // UnsavedChangesFooter, Toast notifications, DiscardChangesDialog, async close
 // confirmation, and keyboard/mouse history navigation.
-QQC2.ApplicationWindow {
+Style.ApplicationWindow {
     id: root
 
     required property PhosphorControl.ApplicationController controller

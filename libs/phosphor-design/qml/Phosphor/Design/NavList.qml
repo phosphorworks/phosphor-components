@@ -49,6 +49,8 @@ Item {
     // The `id` of the drill parent that the list shows, or its `text` when it has no `id`. Empty
     // shows the top list.
     property string scope
+    // The scope that the list shows now. It follows `scope` after the old list fades out.
+    readonly property string shownScope: _shown
 
     // The row that shows the selection. A view that scrolls the list uses it to keep the current
     // page in view.
@@ -157,6 +159,7 @@ Item {
     function _swap() {
         const deeper = swap.deeper;
         _shown = scope;
+        column.forceLayout();
         _jump = true;
         sheet.x = deeper ? Metrics.space24 : -Metrics.space24;
         _jump = false;
@@ -401,6 +404,7 @@ Item {
 
             Repeater {
                 model: root._entries
+                onModelChanged: column.forceLayout()
 
                 delegate: Column {
                     id: entry
@@ -516,24 +520,30 @@ Item {
                         // This value animates, and `height` reads it. `height` cannot be below zero
                         // when the spring overshoots.
                         property real extent: entry.open ? pages.height : 0
+                        property bool _built: false
+
+                        function _markBuilt() {
+                            _built = true;
+                        }
 
                         width: parent.width
                         height: Math.max(0, extent)
                         visible: entry.isCategory && height > 0
                         clip: true
                         opacity: entry.open ? 1 : 0
+                        Component.onCompleted: Qt.callLater(body._markBuilt)
                         // The rows below move with this item, and the selection must move with them.
                         onHeightChanged: indicator.reposition()
 
                         Behavior on extent {
-                            enabled: root._ready
+                            enabled: root._ready && body._built
 
                             FlowSpring {
                                 epsilon: 0.05
                             }
                         }
                         Behavior on opacity {
-                            enabled: root._ready
+                            enabled: root._ready && body._built
 
                             Fade {}
                         }

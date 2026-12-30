@@ -6,8 +6,8 @@
 #   * PhosphorSettingsQml (PhosphorSettings::PhosphorSettingsQml): the module
 #     as a STATIC QML library, installed and exported as
 #     PhosphorSettingsConfig.cmake. A host links it together with
-#     PhosphorSettingsQmlplugin, PhosphorDesignQmlplugin and
-#     PhosphorControlQmlplugin.
+#     PhosphorSettingsQmlplugin, PhosphorDesignQmlplugin,
+#     PhosphorStyleQmlplugin and PhosphorControlQmlplugin.
 #   * PhosphorSettingsQmlShared: the same module as a plugin that a program
 #     loads from a QML import directory (PHOSPHOR_COMPONENTS_QML_INSTALL),
 #     installed with phosphor-libs' phosphor_install_qml_module().
@@ -90,6 +90,9 @@ endforeach()
 if(NOT TARGET PhosphorDesign::PhosphorDesignQml)
     find_package(PhosphorDesign CONFIG REQUIRED GLOBAL)
 endif()
+if(NOT TARGET PhosphorStyle::PhosphorStyleQml)
+    find_package(PhosphorStyle CONFIG REQUIRED GLOBAL)
+endif()
 if(NOT TARGET PhosphorControl::PhosphorControlQml)
     find_package(PhosphorControl CONFIG REQUIRED GLOBAL)
 endif()
@@ -97,6 +100,9 @@ endif()
 set(_phosphor_settings_static_import_paths "${CMAKE_BINARY_DIR}/qml")
 if(PhosphorDesign_STATIC_QML_IMPORT_PATH)
     list(APPEND _phosphor_settings_static_import_paths "${PhosphorDesign_STATIC_QML_IMPORT_PATH}")
+endif()
+if(PhosphorStyle_STATIC_QML_IMPORT_PATH)
+    list(APPEND _phosphor_settings_static_import_paths "${PhosphorStyle_STATIC_QML_IMPORT_PATH}")
 endif()
 if(PhosphorControl_STATIC_QML_IMPORT_PATH)
     list(APPEND _phosphor_settings_static_import_paths "${PhosphorControl_STATIC_QML_IMPORT_PATH}")
@@ -120,6 +126,7 @@ target_link_libraries(PhosphorSettingsQml
         Qt6::Qml
         Qt6::Quick
         PhosphorDesign::PhosphorDesignQml
+        PhosphorStyle::PhosphorStyleQml
         PhosphorControl::PhosphorControlQml
 )
 if(TARGET PhosphorControlQml)
@@ -137,7 +144,7 @@ phosphor_install_devel(EXPORT PhosphorSettingsTargets
 set(PC_PACKAGE "PhosphorSettings")
 set(PC_TARGET "PhosphorSettingsQml")
 set(PC_PLUGIN "PhosphorSettingsQmlplugin")
-set(PC_PACKAGES "PhosphorDesign PhosphorControl")
+set(PC_PACKAGES "PhosphorDesign PhosphorStyle PhosphorControl")
 
 include(CMakePackageConfigHelpers)
 phosphor_static_qml_import_dir(PHOSPHOR_STATIC_QML_IMPORT_DIR)
@@ -164,6 +171,9 @@ if(PHOSPHOR_COMPONENTS_QML_INSTALL)
     if(PhosphorDesign_STATIC_QML_IMPORT_PATH)
         list(APPEND _phosphor_settings_shared_import_paths "${PhosphorDesign_STATIC_QML_IMPORT_PATH}")
     endif()
+    if(PhosphorStyle_STATIC_QML_IMPORT_PATH)
+        list(APPEND _phosphor_settings_shared_import_paths "${PhosphorStyle_STATIC_QML_IMPORT_PATH}")
+    endif()
     if(PhosphorControl_STATIC_QML_IMPORT_PATH)
         list(APPEND _phosphor_settings_shared_import_paths "${PhosphorControl_STATIC_QML_IMPORT_PATH}")
     endif()
@@ -188,6 +198,9 @@ if(PHOSPHOR_COMPONENTS_QML_INSTALL)
     )
     if(TARGET PhosphorDesignQmlShared)
         add_dependencies(PhosphorSettingsQmlShared PhosphorDesignQmlShared)
+    endif()
+    if(TARGET PhosphorStyleQmlShared)
+        add_dependencies(PhosphorSettingsQmlShared PhosphorStyleQmlShared)
     endif()
     if(TARGET PhosphorControlQmlShared)
         add_dependencies(PhosphorSettingsQmlShared PhosphorControlQmlShared)

@@ -17,6 +17,17 @@ target_compile_definitions(test_settings_load PRIVATE
     PHOSPHOR_SETTINGS_QML_FILES="${_phosphor_settings_qml_joined}"
     PHOSPHOR_SETTINGS_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/.."
 )
+foreach(_style IN ITEMS Fusion Basic)
+    string(TOLOWER "${_style}" _style_lower)
+    set(_style_test "test_settings_load_${_style_lower}")
+    add_test(NAME ${_style_test} COMMAND test_settings_load)
+    phosphor_apply_test_isolation(test_settings_load ${_style_test})
+    set_property(TEST ${_style_test} APPEND PROPERTY LABELS "phosphorcomponents")
+    phosphor_append_test_environment(${_style_test}
+        "QT_QPA_PLATFORM=offscreen"
+        "QT_QUICK_CONTROLS_STYLE=${_style}"
+    )
+endforeach()
 
 phosphorcomponents_add_test(test_settings_shell_window
     PhosphorSettingsQml

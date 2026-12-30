@@ -2,13 +2,13 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
 import QtQuick
-import QtQuick.Controls as QQC2
+import QtQuick.Templates as T
 import Phosphor.Design
 
 // Modal confirmation popup for unsaved settings changes, hosting DialogCard
 // over a Theme.shade scrim. Supports 2-button (Discard / Keep editing) and
 // 3-button (`applyAvailable`: Apply / Discard / Cancel) flows.
-QQC2.Popup {
+T.Popup {
     id: root
 
     property bool applyAvailable: false
@@ -22,11 +22,11 @@ QQC2.Popup {
     dim: true
     focus: true
     padding: 0
-    closePolicy: QQC2.Popup.CloseOnEscape
-    parent: QQC2.Overlay.overlay
-    anchors.centerIn: QQC2.Overlay.overlay
+    closePolicy: T.Popup.CloseOnEscape
+    parent: T.Overlay.overlay
+    anchors.centerIn: T.Overlay.overlay
     width: {
-        const host = QQC2.Overlay.overlay ?? parent;
+        const host = T.Overlay.overlay ?? parent;
         return Math.min(card.implicitWidth, host && host.width > 0 ? Math.max(280, host.width - 2 * Metrics.pageMargin) : card.implicitWidth);
     }
     height: card.implicitHeight
@@ -35,7 +35,7 @@ QQC2.Popup {
 
     background: Item {}
 
-    QQC2.Overlay.modal: Rectangle {
+    T.Overlay.modal: Rectangle {
         color: Theme.shade
     }
 

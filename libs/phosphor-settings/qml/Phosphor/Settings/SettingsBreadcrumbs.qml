@@ -2,10 +2,10 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
 import QtQuick
-import QtQuick.Controls as QQC2
 import QtQuick.Layouts
 import QtQuick.Templates as T
 import Phosphor.Design
+import Phosphor.Style as Style
 import org.phosphor.control as PhosphorControl
 
 // Breadcrumb title bar for the current settings page: `Parent /` (muted,
@@ -28,11 +28,15 @@ RowLayout {
         if (!root.controller)
             return [];
         if (root.flattenTree) {
+            if (!titleResolver.registry)
+                return [];
             const leaf = titleResolver.flatPageData(root.controller.currentPageId, root.flatTitleOverrides);
             if (!leaf || !leaf.id)
                 return [];
             return [leaf];
         }
+        if (!root.controller.registry)
+            return [];
         const out = [];
         let id = root.controller.currentPageId;
         while (id) {
@@ -64,16 +68,12 @@ RowLayout {
             Qt.callLater(root._bumpRegistryTick);
         }
 
+        function onPageBound() {
+            Qt.callLater(root._bumpRegistryTick);
+        }
+
         function onVisibleSetChanged() {
             root._bumpRegistryTick();
-        }
-    }
-
-    Connections {
-        target: titleResolver
-
-        function onRegistryChanged() {
-            Qt.callLater(root._bumpRegistryTick);
         }
     }
 
@@ -94,8 +94,11 @@ RowLayout {
             onClicked: if (root.controller)
                 root.controller.goBack()
 
-            QQC2.ToolTip.visible: backButton.hovered && backButton.enabled
-            QQC2.ToolTip.text: backButton.text
+            Style.ToolTip {
+                parent: backButton
+                visible: backButton.hovered && backButton.enabled
+                text: backButton.text
+            }
         }
 
         IconButton {
@@ -108,8 +111,11 @@ RowLayout {
             onClicked: if (root.controller)
                 root.controller.goForward()
 
-            QQC2.ToolTip.visible: forwardButton.hovered && forwardButton.enabled
-            QQC2.ToolTip.text: forwardButton.text
+            Style.ToolTip {
+                parent: forwardButton
+                visible: forwardButton.hovered && forwardButton.enabled
+                text: forwardButton.text
+            }
         }
     }
 

@@ -2,8 +2,9 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
 import QtQuick
-import QtQuick.Controls as QQC2
+import QtQuick.Templates as T
 import Phosphor.Design
+import Phosphor.Style as Style
 import "SearchAnchorHelpers.js" as SearchAnchors
 
 // Scrollable root container for a settings page with search-anchor registration,
@@ -33,7 +34,7 @@ Flickable {
     topMargin: Metrics.space4
     contentHeight: Math.max(settingsFlickable.naturalContentHeight, settingsFlickable._contentHeightFloor)
 
-    QQC2.ScrollBar.vertical: QQC2.ScrollBar {}
+    T.ScrollBar.vertical: Style.ScrollBar {}
 
     function holdContentHeight() {
         settingsFlickable._contentHeightFloor = settingsFlickable.contentHeight;
