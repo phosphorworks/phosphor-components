@@ -47,12 +47,12 @@ The module gives one appearance and one motion to each Phosphor app.
 | `ReleaseNotes` | The changes of each release of an app, with a search and a filter for the kind of change. Each app shows its release notes with it |
 | `Osd`, `LayoutCard`, `ZoneFrame`, `WindowThumb` | The surfaces of window placement: the on-screen display, one layout in a list, a zone on the screen and a window that the user selects |
 | `NavList`, `ListRow`, `SettingGroup`, `SettingRow`, `Segmented`, `SwatchPicker` | The sidebar list with its headings and lists below a parent, a list row, the settings rows and the small choice controls |
-| `SettingSection`, `ExpandRow`, `ReorderList`, `SearchField`, `ShortcutField`, `ColorButton`, `ColorPicker` | A named part of a settings page, a row that opens and a list that the user orders. Three fields, and the picker that the color button opens |
+| `SettingSection`, `SettingColumnsRow`, `ExpandRow`, `ReorderList`, `SearchField`, `ShortcutField`, `ShortcutTable`, `ConfigFilesList`, `ColorButton`, `ColorPicker` | A named part of a settings page, a multi-mode setting row, a row that opens, a list that the user orders, a shortcut table and a configuration files list. Three fields, and the picker that the color button opens |
 | `InlineMessage`, `EmptyState`, `DropZone`, `Stepper` | A message about the state of a page, a list with no items, an area that takes files and the steps of a task |
 | `CurveEditor` | The curve of an animation as a graph, with two handles for a bezier curve |
 | `ParamRow`, `TriggerList`, `PickerStrip`, `SplitHandle`, `ResizeHandles` | A parameter with a lock, the triggers of an action and a row of pictures to select from. The handle of a divider, and the handles that change the size of an item |
 | `Chip`, `Toast`, `PreviewFrame`, `SummaryTree` | A word on an item, a short message, the frame of a preview and a tree that the user reads |
-| `ScreenMap` | The monitors in their real positions, and the user selects one |
+| `ScreenMap`, `ScreenBar` | The monitors in their real positions, and a selector bar for per-screen settings |
 | `IconButton`, `ControlIcon`, `Badge`, `Avatar`, `Keycap`, `Meter`, `Sparkline`, `Spinner`, `Bars`, `Visualizer` | Small parts that show an action, a state or a value |
 | `Artwork`, `MonthGrid`, `LayoutPreview`, `WindowFrame` | A picture with round corners, one month, the windows of one workspace, and the window of a Phosphor app |
 

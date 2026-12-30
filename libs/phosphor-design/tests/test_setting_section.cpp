@@ -23,6 +23,7 @@ Window {
 
     property bool ready: false
     property string source: "Phosphor"
+    property bool planned: false
     property var names: []
 
     Column {
@@ -33,6 +34,16 @@ Window {
             visible: window.ready
             text: "Later"
             source: window.source
+            planned: window.planned
+
+            SettingGroup {
+                objectName: "laterGroup"
+
+                SettingRow {
+                    objectName: "laterRow"
+                    text: "Option"
+                }
+            }
         }
 
         Repeater {
@@ -99,6 +110,42 @@ private Q_SLOTS:
         QVERIFY(s.root()->setProperty("source", QString()));
         s.settle();
         QCOMPARE(origin(section, QStringLiteral("From ")), nullptr);
+    }
+
+    // A planned section shows its chip beside any source label and disables and dims its body.
+    void plannedShowsChipAndDisablesContent()
+    {
+        QmlScene s;
+        QVERIFY(s.load(scene));
+        QVERIFY(s.root()->setProperty("ready", true));
+        s.settle();
+
+        QQuickItem* const section = s.item(QStringLiteral("later"));
+        QQuickItem* const chip = s.item(QStringLiteral("plannedChip"));
+        QQuickItem* const group = s.item(QStringLiteral("laterGroup"));
+        QVERIFY(section && chip && group);
+
+        QVERIFY(!chip->isVisible());
+        QVERIFY(group->isEnabled());
+        QQuickItem* const body = group->parentItem();
+        QVERIFY(body);
+        QCOMPARE(body->opacity(), 1.0);
+
+        QVERIFY(s.root()->setProperty("planned", true));
+        s.settle();
+
+        QVERIFY(chip->isVisible());
+        QCOMPARE(chip->property("text").toString(), QStringLiteral("Planned"));
+        QVERIFY(origin(section, QStringLiteral("From Phosphor")));
+        QVERIFY(!group->isEnabled());
+        QTRY_VERIFY(body->opacity() < 1.0);
+
+        QVERIFY(s.root()->setProperty("planned", false));
+        s.settle();
+
+        QVERIFY(!chip->isVisible());
+        QVERIFY(group->isEnabled());
+        QTRY_COMPARE(body->opacity(), 1.0);
     }
 };
 

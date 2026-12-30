@@ -21,6 +21,7 @@ foreach(_test
     test_bar_chip
     test_big_slider
     test_color_button
+    test_config_files_list
     test_context_menu
     test_dialog_card
     test_file_conflict
@@ -34,11 +35,14 @@ foreach(_test
     test_path_list
     test_plain_text
     test_release_notes
+    test_screen_bar
     test_screen_map
     test_scrim
     test_segmented
+    test_setting_columns_row
     test_setting_section
     test_shortcut_field
+    test_shortcut_table
     test_status_mark
     test_swatch_picker
     test_tabs
@@ -109,16 +113,18 @@ phosphorcomponents_add_test(test_theme_source Qt6::QuickTest Qt6::Network)
 target_compile_definitions(test_theme_source PRIVATE
     PHOSPHOR_DESIGN_QML_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../qml")
 
-# Each text of the three modules has weight 500 or 600.
+# Each text of the four modules has weight 500 or 600.
 include(${CMAKE_CURRENT_SOURCE_DIR}/TextWeightTest.cmake)
 phosphor_add_text_weight_test(test_text_weight
     ${CMAKE_CURRENT_SOURCE_DIR}/../qml
     ${CMAKE_CURRENT_SOURCE_DIR}/../../phosphor-components/qml
+    ${CMAKE_CURRENT_SOURCE_DIR}/../../phosphor-settings/qml
     ${CMAKE_CURRENT_SOURCE_DIR}/../../phosphor-style/qml)
 
-# Each control of the three modules shows the pointer.
+# Each control of the four modules shows the pointer.
 include(${CMAKE_CURRENT_SOURCE_DIR}/HoverTest.cmake)
 phosphor_add_hover_test(test_hover
     ${CMAKE_CURRENT_SOURCE_DIR}/../qml
     ${CMAKE_CURRENT_SOURCE_DIR}/../../phosphor-components/qml
+    ${CMAKE_CURRENT_SOURCE_DIR}/../../phosphor-settings/qml
     ${CMAKE_CURRENT_SOURCE_DIR}/../../phosphor-style/qml)

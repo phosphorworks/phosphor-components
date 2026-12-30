@@ -18,6 +18,7 @@ BigSlider 1.0 BigSlider.qml
 Chip 1.0 Chip.qml
 ColorButton 1.0 ColorButton.qml
 ColorPicker 1.0 ColorPicker.qml
+ConfigFilesList 1.0 ConfigFilesList.qml
 ContextMenu 1.0 ContextMenu.qml
 ControlIcon 1.0 ControlIcon.qml
 CurveEditor 1.0 CurveEditor.qml
@@ -62,15 +63,18 @@ PushButton 1.0 PushButton.qml
 ReleaseNotes 1.0 ReleaseNotes.qml
 ReorderList 1.0 ReorderList.qml
 ResizeHandles 1.0 ResizeHandles.qml
+ScreenBar 1.0 ScreenBar.qml
 ScreenMap 1.0 ScreenMap.qml
 Scrim 1.0 Scrim.qml
 SearchField 1.0 SearchField.qml
 Segmented 1.0 Segmented.qml
+SettingColumnsRow 1.0 SettingColumnsRow.qml
 SettingGroup 1.0 SettingGroup.qml
 SettingRow 1.0 SettingRow.qml
 SettingSection 1.0 SettingSection.qml
 ShellBody 1.0 ShellBody.qml
 ShortcutField 1.0 ShortcutField.qml
+ShortcutTable 1.0 ShortcutTable.qml
 SnapSpring 1.0 SnapSpring.qml
 Sparkline 1.0 Sparkline.qml
 Spinner 1.0 Spinner.qml

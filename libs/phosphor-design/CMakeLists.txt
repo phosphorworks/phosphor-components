@@ -62,6 +62,7 @@ set(_phosphor_design_qml
     qml/Phosphor/Design/Chip.qml
     qml/Phosphor/Design/ColorButton.qml
     qml/Phosphor/Design/ColorPicker.qml
+    qml/Phosphor/Design/ConfigFilesList.qml
     qml/Phosphor/Design/ContextMenu.qml
     qml/Phosphor/Design/ControlIcon.qml
     qml/Phosphor/Design/CurveEditor.qml
@@ -109,15 +110,18 @@ set(_phosphor_design_qml
     qml/Phosphor/Design/ReleaseNotes.qml
     qml/Phosphor/Design/ReorderList.qml
     qml/Phosphor/Design/ResizeHandles.qml
+    qml/Phosphor/Design/ScreenBar.qml
     qml/Phosphor/Design/ScreenMap.qml
     qml/Phosphor/Design/Scrim.qml
     qml/Phosphor/Design/SearchField.qml
     qml/Phosphor/Design/Segmented.qml
+    qml/Phosphor/Design/SettingColumnsRow.qml
     qml/Phosphor/Design/SettingGroup.qml
     qml/Phosphor/Design/SettingRow.qml
     qml/Phosphor/Design/SettingSection.qml
     qml/Phosphor/Design/ShellBody.qml
     qml/Phosphor/Design/ShortcutField.qml
+    qml/Phosphor/Design/ShortcutTable.qml
     qml/Phosphor/Design/SnapSpring.qml
     qml/Phosphor/Design/Sparkline.qml
     qml/Phosphor/Design/Spinner.qml

@@ -1,0 +1,297 @@
+// SPDX-FileCopyrightText: 2026 Phosphor Works Team
+// SPDX-License-Identifier: LGPL-2.1-or-later
+
+import QtQuick
+import QtQuick.Controls as QQC2
+import Phosphor.Design
+import "SearchAnchorHelpers.js" as SearchAnchors
+
+// Scrollable root container for a settings page with search-anchor registration,
+// deep-link reveal, model-swap scroll preservation, and centered page metrics.
+Flickable {
+    id: settingsFlickable
+
+    property real pageMargin: Metrics.pageMargin
+    property real maxContentWidth: Metrics.pageWidth
+    readonly property real centeredContentWidth: Math.min(Math.max(0, width - 2 * pageMargin), maxContentWidth)
+    readonly property real centeredContentX: Math.max(pageMargin, Math.round((width - centeredContentWidth) / 2))
+
+    property real naturalContentHeight: 0
+    property real _contentHeightFloor: 0
+
+    property var _searchAnchors: ({})
+    property Item _revealPendingItem: null
+    property var _revealPendingCards: []
+    property string _pendingRevealAnchor: ""
+    property int _revealToken: 0
+    property real _armedContentY: 0
+    property int _pendingExpandDurationMs: Motion.fade
+
+    flickableDirection: Flickable.VerticalFlick
+    boundsBehavior: Flickable.StopAtBounds
+    clip: true
+    topMargin: Metrics.space4
+    contentHeight: Math.max(settingsFlickable.naturalContentHeight, settingsFlickable._contentHeightFloor)
+
+    QQC2.ScrollBar.vertical: QQC2.ScrollBar {}
+
+    function holdContentHeight() {
+        settingsFlickable._contentHeightFloor = settingsFlickable.contentHeight;
+        contentHeightFloorSettle.restart();
+    }
+
+    onNaturalContentHeightChanged: {
+        if (settingsFlickable._contentHeightFloor <= 0)
+            return;
+        if (settingsFlickable.naturalContentHeight >= settingsFlickable._contentHeightFloor) {
+            contentHeightFloorSettle.stop();
+            settingsFlickable._contentHeightFloor = 0;
+            return;
+        }
+        contentHeightFloorSettle.restart();
+    }
+
+    function registerSearchAnchor(anchorId, item) {
+        if (!anchorId || anchorId.length === 0 || !item)
+            return;
+
+        settingsFlickable._searchAnchors[anchorId] = item;
+
+        if (settingsFlickable._pendingRevealAnchor === anchorId) {
+            settingsFlickable._pendingRevealAnchor = "";
+            pendingRevealExpiry.stop();
+            settingsFlickable.revealAnchor(anchorId);
+        }
+    }
+
+    function unregisterSearchAnchor(anchorId, item) {
+        if (!anchorId)
+            return;
+        if (settingsFlickable._searchAnchors[anchorId] === item)
+            delete settingsFlickable._searchAnchors[anchorId];
+    }
+
+    function revealAnchor(anchorId) {
+        const target = settingsFlickable._searchAnchors[anchorId];
+        if (!target) {
+            settingsFlickable._cancelPendingReveal([]);
+            settingsFlickable._pendingRevealAnchor = anchorId;
+            settingsFlickable._armedContentY = settingsFlickable.contentY;
+            pendingRevealExpiry.restart();
+            return;
+        }
+
+        const chain = SearchAnchors.cardChainFor(target);
+        if (SearchAnchors.isCollapsibleCard(target))
+            chain.unshift(target);
+        const collapsibleChain = chain.filter(c => SearchAnchors.isCollapsibleCard(c));
+
+        const carried = settingsFlickable._cancelPendingReveal(collapsibleChain);
+
+        settingsFlickable._pendingRevealAnchor = "";
+        pendingRevealExpiry.stop();
+
+        SearchAnchors.activateTabsFor(target);
+
+        const collapsedChain = collapsibleChain.filter(c => SearchAnchors.isCardCollapsed(c));
+        if (collapsedChain.length > 0) {
+            settingsFlickable._revealPendingItem = target;
+            settingsFlickable._armedContentY = settingsFlickable.contentY;
+            settingsFlickable._revealPendingCards = collapsedChain.concat(carried);
+            let longest = Motion.fade;
+            for (let di = 0; di < collapsedChain.length; ++di) {
+                if (collapsedChain[di] && collapsedChain[di].expandDurationMs > longest)
+                    longest = collapsedChain[di].expandDurationMs;
+            }
+            settingsFlickable._pendingExpandDurationMs = longest;
+            for (let ci = 0; ci < collapsedChain.length; ++ci)
+                SearchAnchors.setCardCollapsed(collapsedChain[ci], false);
+            revealSettleTimer.restart();
+        } else if (!target.visible) {
+            settingsFlickable._revertRevealCards(carried);
+            if (chain.length > 0) {
+                settingsFlickable._scrollToReveal(chain[0]);
+            } else {
+                revealScrollAnim.to = 0;
+                revealScrollAnim.restart();
+            }
+        } else {
+            settingsFlickable._scrollToReveal(target);
+        }
+    }
+
+    function _revertRevealCards(cards) {
+        for (let ri = 0; ri < cards.length; ++ri) {
+            if (cards[ri])
+                SearchAnchors.setCardCollapsed(cards[ri], true);
+        }
+    }
+
+    function _cancelRevealHighlight() {
+        revealPulse.stop();
+        revealHighlight.opacity = 0;
+    }
+
+    function _cancelPendingReveal(keepOpen) {
+        const cards = settingsFlickable._revealPendingCards;
+        settingsFlickable._revealPendingItem = null;
+        settingsFlickable._revealPendingCards = [];
+        const kept = [];
+        const reverted = [];
+        for (let i = 0; i < cards.length; ++i) {
+            if (keepOpen && keepOpen.indexOf(cards[i]) >= 0)
+                kept.push(cards[i]);
+            else
+                reverted.push(cards[i]);
+        }
+        settingsFlickable._revertRevealCards(reverted);
+        settingsFlickable._cancelRevealHighlight();
+        settingsFlickable._revealToken = settingsFlickable._revealToken + 1;
+        revealSettleTimer.stop();
+        return kept;
+    }
+
+    function _scrollToReveal(item) {
+        const token = settingsFlickable._revealToken;
+        Qt.callLater(function () {
+            if (!item || token !== settingsFlickable._revealToken)
+                return;
+
+            const pt = item.mapToItem(settingsFlickable.contentItem, 0, 0);
+            const headroom = Metrics.space16;
+            const maxY = Math.max(0, settingsFlickable.contentHeight - settingsFlickable.height);
+            revealScrollAnim.to = Math.max(0, Math.min(pt.y - headroom, maxY));
+            revealScrollAnim.restart();
+
+            revealHighlight.x = pt.x;
+            revealHighlight.y = pt.y;
+            revealHighlight.width = item.width;
+            revealHighlight.height = item.height;
+            revealPulse.restart();
+        });
+    }
+
+    function _clampArmedContentY() {
+        if (settingsFlickable._pendingRevealAnchor === "" && settingsFlickable._revealPendingItem === null)
+            return;
+        const minY = settingsFlickable.originY - settingsFlickable.topMargin;
+        const maxY = Math.max(minY, settingsFlickable.originY + settingsFlickable.contentHeight + settingsFlickable.bottomMargin - settingsFlickable.height);
+        if (settingsFlickable._armedContentY > maxY)
+            settingsFlickable._armedContentY = maxY;
+    }
+
+    Timer {
+        id: contentHeightFloorSettle
+
+        interval: Motion.fade
+        onTriggered: settingsFlickable._contentHeightFloor = 0
+    }
+
+    Timer {
+        id: revealSettleTimer
+
+        interval: Motion.reduced ? 0 : settingsFlickable._pendingExpandDurationMs + Motion.fadeFast
+        onTriggered: {
+            const pending = settingsFlickable._revealPendingItem;
+            const pendingCards = settingsFlickable._revealPendingCards;
+            settingsFlickable._revealPendingItem = null;
+            settingsFlickable._revealPendingCards = [];
+            if (!pending) {
+                settingsFlickable._revertRevealCards(pendingCards);
+                return;
+            }
+            if (!pending.visible) {
+                settingsFlickable._revertRevealCards(pendingCards);
+                settingsFlickable._cancelRevealHighlight();
+                const settleChain = SearchAnchors.cardChainFor(pending);
+                if (SearchAnchors.isCollapsibleCard(pending))
+                    settleChain.unshift(pending);
+                if (settleChain.length > 0) {
+                    settingsFlickable._scrollToReveal(settleChain[0]);
+                } else {
+                    revealScrollAnim.to = 0;
+                    revealScrollAnim.restart();
+                }
+                return;
+            }
+            settingsFlickable._scrollToReveal(pending);
+        }
+    }
+
+    Connections {
+        target: settingsFlickable
+
+        function onContentHeightChanged() {
+            settingsFlickable._clampArmedContentY();
+        }
+
+        function onContentYChanged() {
+            if (revealScrollAnim.running)
+                return;
+            if (settingsFlickable._pendingRevealAnchor === "" && settingsFlickable._revealPendingItem === null)
+                return;
+            settingsFlickable._clampArmedContentY();
+            if (Math.abs(settingsFlickable.contentY - settingsFlickable._armedContentY) < Metrics.space16)
+                return;
+            pendingRevealExpiry.stop();
+            settingsFlickable._pendingRevealAnchor = "";
+            settingsFlickable._cancelPendingReveal();
+        }
+    }
+
+    Timer {
+        id: pendingRevealExpiry
+
+        interval: Motion.fade * 4
+        onTriggered: {
+            settingsFlickable._pendingRevealAnchor = "";
+            settingsFlickable._cancelRevealHighlight();
+            revealScrollAnim.to = 0;
+            revealScrollAnim.restart();
+        }
+    }
+
+    NumberAnimation {
+        id: revealScrollAnim
+
+        target: settingsFlickable
+        properties: "contentY"
+        duration: Motion.reduced ? 0 : Motion.fade
+        easing.type: Easing.OutCubic
+    }
+
+    Rectangle {
+        id: revealHighlight
+
+        z: 100
+        radius: Metrics.radiusControl
+        color: "transparent"
+        border.width: Metrics.focusWidth
+        border.color: Theme.focus
+        opacity: 0
+        visible: opacity > 0
+
+        SequentialAnimation {
+            id: revealPulse
+
+            Fade {
+                target: revealHighlight
+                property: "opacity"
+                from: 0
+                to: 1
+                duration: Motion.fadeFast
+            }
+
+            PauseAnimation {
+                duration: Motion.reduced ? 0 : Motion.glowFade
+            }
+
+            Fade {
+                target: revealHighlight
+                property: "opacity"
+                to: 0
+                duration: Motion.fade
+            }
+        }
+    }
+}

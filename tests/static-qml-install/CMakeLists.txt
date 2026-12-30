@@ -1,9 +1,10 @@
 # SPDX-FileCopyrightText: 2026 Phosphor Works Team
 # SPDX-License-Identifier: LGPL-2.1-or-later
 #
-# Checks that an installed phosphor-components tree exports PhosphorDesign and
-# PhosphorStyle as usable STATIC QML CMake packages. Skips when install dirs
-# are absolute (such as in Nix builds, where DESTDIR cannot relocate them).
+# Checks that an installed phosphor-components tree exports PhosphorDesign,
+# PhosphorStyle and PhosphorSettings as usable STATIC QML CMake packages. Skips
+# when install dirs are absolute (such as in Nix builds, where DESTDIR cannot
+# relocate them).
 # It also configures a project that builds phosphor-design from source with an
 # installed phosphor-libs, and that finds PhosphorIpc in another directory.
 

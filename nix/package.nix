@@ -1,7 +1,8 @@
 # SPDX-FileCopyrightText: 2026 Phosphor Works Team
 # SPDX-License-Identifier: LGPL-2.1-or-later
 #
-# The phosphor-components package: the three QML modules and the catalogs.
+# The phosphor-components package: PhosphorDesign, PhosphorStyle,
+# PhosphorComponents, PhosphorSettings and the catalogs.
 # It builds with the phosphor-libs commit that
 # cmake/PhosphorComponentsDependencies.cmake pins, which nix/phosphor-libs.nix
 # builds as a derivation of its own (passthru.phosphorLibs), and propagates it.
@@ -42,11 +43,11 @@ let
   # it. CMake checks each against the pin's hash again before unpacking it.
   # fetchurl, not fetchFromGitHub: the pin hashes the archive file itself.
   phosphorLibsArchive = {
-    name = "phosphor-libs-2b4c74c412bc151456dc69c29584447af07eebd1.tar.gz";
+    name = "phosphor-libs-5e1233b827158d54da6a1216a23a3a6d37343bed.tar.gz";
     path = fetchurl {
-      url = "https://github.com/phosphorworks/phosphor-libs/archive/2b4c74c412bc151456dc69c29584447af07eebd1.tar.gz";
-      # sha256 2c58d6502baca912069e85e47d1fe8254bfbebe6cbfdbaa3abeb49595172b8c6
-      hash = "sha256-LFjWUCusqRIGnoXkfR/oJUv76+bL/bqjq+tJWVFyuMY=";
+      url = "https://github.com/phosphorworks/phosphor-libs/archive/5e1233b827158d54da6a1216a23a3a6d37343bed.tar.gz";
+      # sha256 a846ecf72984c151c4db2c1add1026c6d2154d449cb884be53ec012e1937cc17
+      hash = "sha256-qEbs9ymEwVHE2ywa3RAmxtIVTUScuIS+U+wBLhk3zBc=";
     };
   };
   # The Luau and jsoncons archives of the pinned phosphor-libs commit, which

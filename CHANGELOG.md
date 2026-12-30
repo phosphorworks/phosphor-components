@@ -12,6 +12,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
 
 ### Added
 
+- `Phosphor.Design` adds `ScreenBar`, `SettingColumnsRow`, `ShortcutTable`, `ConfigFilesList` and
+  `SettingSection.planned` for settings pages. `ScreenBar` selects one screen or all screens, and `SettingColumnsRow`
+  shows controls across modes. `ShortcutTable` filters and edits grouped shortcuts, `ConfigFilesList` lists
+  configuration files with error banners, and `SettingSection.planned` marks a planned section.
+- The `phosphor-settings` library provides the Kirigami-free `Phosphor.Settings` QML module (`PhosphorSettingsQml` and
+  `PhosphorSettingsQmlShared`) built on `Phosphor.Design`, `Phosphor.Style` and the C++ foreign types of
+  `PhosphorControl`. It adds `SettingsAppWindow`, `SettingsSidebar`, `SettingsBreadcrumbs`, `PageHost`,
+  `UnsavedChangesFooter`, `DiscardChangesDialog`, `ModulePage`, `AboutPage`, `ExtensionSlot`, `ExtensionFrame`,
+  `TabExtensionSlot`, `ColumnExtensionSlot`, `SettingsFlickable`, `ShortcutTablePage` and `ConfigFilesSection`.
 - `TextMenu` is the menu of a text field: Undo, Redo, Cut, Copy, Paste, Delete and Select all, with their keys. In a
   password field, Cut and Copy stay dim. `FieldMenu` gives this menu to a field. `InputField`, `SearchField`, the value
   field of `ColorPicker` and the `TextField` and `SpinBox` of `Phosphor.Style` have it. Before, they had no menu.
