@@ -85,7 +85,11 @@ Item {
         width: parent.width
         height: Metrics.lineWidth
         color: Theme.line
-        visible: root.parent !== null && root.parent.children[0] !== root
+        visible: {
+            // A new order of the rows changes the position, but it gives no signal for `children`.
+            void root.y;
+            return root.parent !== null && root.parent.children[0] !== root;
+        }
     }
 
     Loader {

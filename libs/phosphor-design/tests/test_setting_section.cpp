@@ -147,6 +147,54 @@ private Q_SLOTS:
         QVERIFY(group->isEnabled());
         QTRY_COMPARE(body->opacity(), 1.0);
     }
+
+    // The first row of a group has no line above it, and each other row has one, also after the rows change.
+    void aLineSeparatesTheRows_data()
+    {
+        QTest::addColumn<QByteArray>("type");
+        QTest::newRow("row") << QByteArray("SettingRow");
+        QTest::newRow("row that opens") << QByteArray("ExpandRow");
+        QTest::newRow("row with columns") << QByteArray("SettingColumnsRow");
+    }
+    void aLineSeparatesTheRows()
+    {
+        QFETCH(const QByteArray, type);
+        QmlScene s;
+        QVERIFY(
+            s.load("import QtQuick\n"
+                   "import Phosphor.Design\n"
+                   "Window {\n"
+                   "    width: 700; height: 600\n"
+                   "    function moveUp() { names.move(1, 0, 1); }\n"
+                   "    function add() { names.insert(0, { name: \"d\" }); }\n"
+                   "    ListModel { id: names; ListElement { name: \"a\" } ListElement { name: \"b\" }"
+                   " ListElement { name: \"c\" } }\n"
+                   "    SettingGroup { width: 640\n"
+                   "        Repeater { model: names\n"
+                   "            "
+                   + type
+                   + " { required property string name; objectName: name; text: name; width: 600 } } }\n"
+                     "}\n"));
+        s.settle();
+        // The names of the rows with a line. The line is the first part of a row.
+        const auto lines = [&s] {
+            QString names;
+            for (const char* const name : {"a", "b", "c", "d"}) {
+                const QQuickItem* const row = s.item(QString::fromLatin1(name));
+                if (row && row->childItems().constFirst()->isVisible()) {
+                    names += row->objectName();
+                }
+            }
+            return names;
+        };
+        QCOMPARE(lines(), QStringLiteral("bc"));
+        QVERIFY(QMetaObject::invokeMethod(s.root(), "moveUp"));
+        s.settle();
+        QCOMPARE(lines(), QStringLiteral("ac"));
+        QVERIFY(QMetaObject::invokeMethod(s.root(), "add"));
+        s.settle();
+        QCOMPARE(lines(), QStringLiteral("abc"));
+    }
 };
 
 QTEST_MAIN(TestSettingSection)
