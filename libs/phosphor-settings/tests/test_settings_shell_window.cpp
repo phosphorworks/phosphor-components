@@ -24,6 +24,7 @@
 #include <QQmlComponent>
 #include <QQmlContext>
 #include <QQmlEngine>
+#include <QQmlIncubationController>
 #include <QQuickItem>
 #include <QQuickStyle>
 #include <QQuickWindow>
@@ -32,6 +33,7 @@
 #include <QTest>
 #include <QtQml/QQmlExtensionPlugin>
 
+#include <atomic>
 #include <memory>
 
 Q_IMPORT_QML_PLUGIN(Phosphor_SettingsPlugin)
@@ -796,6 +798,99 @@ private Q_SLOTS:
             object.reset();
         }
         QTRY_VERIFY(!page);
+    }
+
+    // PageHost loads a page asynchronously. Qt can then stop after each part of the page, and it finishes the tabs in
+    // any order. The page opens on the tab that it names, or on the first one that the user can open. No other tab
+    // opens before it.
+    void aPageOpensOnItsFirstTab_data()
+    {
+        QTest::addColumn<QString>("named");
+        QTest::addColumn<QByteArray>("lastTab");
+        QTest::addColumn<QString>("expected");
+        const QString one = QStringLiteral("one");
+        const QString three = QStringLiteral("three");
+        QTest::newRow("no name") << QString() << QByteArray() << one;
+        QTest::newRow("a tab that is there") << three << QByteArray() << three;
+        QTest::newRow("a tab that is gone") << QStringLiteral("gone") << QByteArray() << one;
+        QTest::newRow("a hidden tab") << three << QByteArray("visible: false,") << one;
+        QTest::newRow("a disabled tab") << three << QByteArray("enabled: false,") << one;
+    }
+    void aPageOpensOnItsFirstTab()
+    {
+        QFETCH(const QString, named);
+        QFETCH(const QByteArray, lastTab);
+        QFETCH(const QString, expected);
+        const int shown = lastTab.contains("visible") ? 2 : 3;
+        PhosphorControl::ApplicationController app;
+        app.registerPage(new TestPageController(QStringLiteral("page-a"), &app), {}, QStringLiteral("Alpha"),
+                         QUrl(QStringLiteral("qrc:/a.qml")));
+        QQmlIncubationController slices;
+        QmlScene scene;
+        scene.engine().setIncubationController(&slices);
+        scene.engine().rootContext()->setContextProperty(QStringLiteral("testApp"), &app);
+        QVERIFY(
+            scene.load("import QtQuick\n"
+                       "import Phosphor.Settings\n"
+                       "Window { width: 600; height: 400\n"
+                       "Loader {\n"
+                       "    id: host\n"
+                       "    property var opened: []\n"
+                       "    objectName: \"host\"\n"
+                       "    anchors.fill: parent\n"
+                       "    asynchronous: true\n"
+                       "    active: false\n"
+                       "    sourceComponent: TabExtensionSlot {\n"
+                       "        settingsApp: testApp\n"
+                       "        pageId: \"page-a\"\n"
+                       "        currentTabId: \""
+                       + named.toUtf8()
+                       + "\"\n"
+                         "        onCurrentTabIdChanged: host.opened = host.opened.concat([currentTabId])\n"
+                         "        builtInTabs: [\n"
+                         "            { tabId: \"one\", title: \"One\", order: 0, tabComponent: body },\n"
+                         "            { tabId: \"two\", title: \"Two\", order: 1, tabComponent: body },\n"
+                         "            { "
+                       + lastTab
+                       + " tabId: \"three\", title: \"Three\", order: 2, tabComponent: body }\n"
+                         "        ]\n"
+                         "    }\n"
+                         "    Component { id: body; Text { text: \"Body\" } }\n"
+                         "}\n"
+                         "}\n"));
+        QQuickItem* const host = scene.item(QStringLiteral("host"));
+        QVERIFY(host);
+        // Each round stops after one more part, and then loads the rest without a stop.
+        constexpr int maxStops = 2000;
+        int stops = 0;
+        for (bool loadedInStops = false; !loadedInStops; ++stops) {
+            QVERIFY(stops < maxStops);
+            host->setProperty("opened", QVariantList{});
+            host->setProperty("active", true);
+            for (int i = 0; i < stops && slices.incubatingObjectCount() > 0; ++i) {
+                std::atomic<bool> goOn = false;
+                slices.incubateWhile(&goOn);
+            }
+            loadedInStops = slices.incubatingObjectCount() == 0;
+            std::atomic<bool> goOn = true;
+            slices.incubateWhile(&goOn);
+            const QObject* const slot = host->property("item").value<QObject*>();
+            QVERIFY(slot);
+            QStringList opened = host->property("opened").toStringList();
+            // The name that the page gave is no tab that opened.
+            if (!opened.isEmpty() && opened.first() == named) {
+                opened.removeFirst();
+            }
+            const QByteArray round =
+                QStringLiteral("stops: %1, opened: %2").arg(QString::number(stops), opened.join(u' ')).toUtf8();
+            QVERIFY2(slot->property("shownCount").toInt() == shown, round.constData());
+            QVERIFY2(slot->property("currentTabId").toString() == expected, round.constData());
+            QVERIFY2(opened == (named == expected ? QStringList() : QStringList{expected}), round.constData());
+            host->setProperty("active", false);
+            QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+        }
+        QVERIFY(stops > 3);
+        scene.engine().setIncubationController(nullptr);
     }
 
     void modulePageAboutShortcutsAndConfigFiles()

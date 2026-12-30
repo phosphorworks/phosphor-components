@@ -230,6 +230,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
 
 ### Fixed
 
+- A page with a `TabExtensionSlot` opens on its first tab. Before, the page could open on its last tab, because the tabs
+  of a page that loads asynchronously get ready in any order.
 - `ExtensionSlot`, `TabExtensionSlot` and `ColumnExtensionSlot` no longer call a function of a page that is already
   closing. Before, QML wrote "attempted to evaluate a function in an invalid context" to the log.
 - Return and Enter press each button that has the keyboard, as Space does: `IconButton`, `PushButton`, `ListRow`, `Tile`

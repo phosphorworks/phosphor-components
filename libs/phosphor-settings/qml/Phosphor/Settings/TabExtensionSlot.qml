@@ -106,9 +106,12 @@ ColumnLayout {
         let firstShownId = "";
         let firstEnabledIndex = -1;
         let firstEnabledId = "";
+        let allReady = paneRepeater.count === tabModel.count;
 
         for (let i = 0; i < paneRepeater.count; ++i) {
             const pane = paneRepeater.itemAt(i);
+            if (pane === null || !pane._complete)
+                allReady = false;
             if (pane === null)
                 continue;
             const rowIndex = pane.index;
@@ -136,7 +139,8 @@ ColumnLayout {
             }
         }
 
-        const waitingForCurrentPane = root.currentTabId.length > 0 && (paneRepeater.count < tabModel.count || (tabModel.hasTab(root.currentTabId) && !seenCurrentInRepeater));
+        // A page that loads asynchronously gets its panes in any order. The first tab is known when each pane is there.
+        const waitingForCurrentPane = !allReady || (root.currentTabId.length > 0 && tabModel.hasTab(root.currentTabId) && !seenCurrentInRepeater);
 
         root._shownByTabId = shownMap;
         root._shownCount = shown;
