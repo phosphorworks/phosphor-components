@@ -12,6 +12,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
 
 ### Added
 
+- `Slider.formatIsNumber` of `Phosphor.Style` tells that the text of `format` is only a number. Then `suffix` shows after
+  it in the quiet color of a unit, as it does after each other number.
 - `AnswerButton` is a `PushButton` that gives an answer or starts something. Return and Enter take it too, and it gives
   `taken`. `DialogCard` and `FilePicker` use it.
 - `HeldKeys` is the rule for the keys of a button. Return and Enter press it as Space does, and one press is one click,
@@ -233,6 +235,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
   only a few of them took these keys. The click comes when the user releases the key. A held key is one click, and a
   button with `autoRepeat` goes on. In a `DialogCard`, Return on a button presses that button and gives no answer to the
   card. A check box, a radio button and a switch take only Space, as before.
+- An open `ExpandRow` no longer cuts off the focus ring of a control at its edge. It cuts its rows off only while it opens
+  or closes.
 - `CurveEditorPanel` no longer rounds the value of a point when the user only visits its field.
 - The value field of `ColorPicker` no longer keeps its error mark when a bar or a swatch gives a new color. It also
   shows a new color of the app while it has the focus and the user does not type.

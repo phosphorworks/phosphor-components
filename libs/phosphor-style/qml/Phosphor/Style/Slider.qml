@@ -11,8 +11,9 @@ import Phosphor.Design
 // The number of the value is at the right of the track, in the mono font. `suffix` is the unit, for
 // example "px". A "%" has no gap before it, unless the locale writes one. `decimals` is the number of
 // digits after the decimal point. For other text, set `format` to a function that gets the value and
-// returns the text. Set `valueVisible` to false for a slider that has its value in a different
-// location. A vertical slider does not show the number.
+// returns the text. This text shows with no unit after it. When it is only a number in another scale,
+// set `formatIsNumber`, and `suffix` shows after it as after each number. Set `valueVisible` to false
+// for a slider that has its value in a different location. A vertical slider does not show the number.
 //
 // In a SettingGroup, all the sliders keep the room of the widest value. Thus their tracks line up.
 T.Slider {
@@ -21,6 +22,7 @@ T.Slider {
     property string suffix
     property int decimals: 0
     property var format: null
+    property bool formatIsNumber: false
     property bool valueVisible: true
 
     // Qt calls these two for the actions of a screen reader. Its own step changes the value and sends no
@@ -55,7 +57,7 @@ T.Slider {
     readonly property real _unitGap: Metrics.unitGap(suffix, locale.name)
 
     readonly property bool _shown: valueVisible && horizontal
-    readonly property bool _hasUnit: suffix !== "" && !format
+    readonly property bool _hasUnit: suffix !== "" && (!format || formatIsNumber)
 
     // The fill shows at each value above the lowest one, and the grip is on it at each of these values.
     readonly property bool _filled: position > 0

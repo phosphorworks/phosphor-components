@@ -113,6 +113,49 @@ private Q_SLOTS:
         const qreal end = (input->width() - rightPadding + input->property("contentWidth").toReal()) / 2;
         QCOMPARE(spinUnit->x() - end, gap);
     }
+
+    // A number that `format` writes has its unit after it, as each other number has.
+    void aFormattedNumberHasItsUnit()
+    {
+        QmlScene scene;
+        QVERIFY(scene.load(R"(
+            import QtQuick
+            import Phosphor.Style as Style
+            Window {
+                width: 400
+                height: 100
+                Style.Slider {
+                    objectName: "number"
+                    width: 300
+                    to: 240
+                    value: 1.5
+                    suffix: "s"
+                    format: minutes => String(Math.round(minutes * 60))
+                    formatIsNumber: true
+                }
+                Style.Slider {
+                    objectName: "text"
+                    y: 40
+                    width: 300
+                    to: 240
+                    suffix: "s"
+                    format: () => "Never"
+                }
+            }
+        )"));
+        scene.settle();
+
+        QQuickItem* const number = scene.item(QStringLiteral("number"));
+        QQuickItem* const unit = unitOf(number, QStringLiteral("s"));
+        QVERIFY(unit && unit->isVisible());
+        QVERIFY(unitOf(number, QStringLiteral("90")));
+        QCOMPARE(unit->mapToItem(number, QPointF(unit->width(), 0)).x(), number->width());
+
+        QQuickItem* const text = scene.item(QStringLiteral("text"));
+        QVERIFY(unitOf(text, QStringLiteral("Never")));
+        QQuickItem* const hidden = unitOf(text, QStringLiteral("s"));
+        QVERIFY(!hidden || !hidden->isVisible());
+    }
 };
 
 QTEST_MAIN(TestUnitGap)
