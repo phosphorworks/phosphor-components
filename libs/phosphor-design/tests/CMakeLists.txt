@@ -26,6 +26,7 @@ foreach(_test
     test_dialog_card
     test_file_conflict
     test_file_picker
+    test_held_keys
     test_input_field
     test_layout_card
     test_list_popup

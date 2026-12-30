@@ -642,6 +642,11 @@ Rectangle {
     function _handleViewKey(event: var, grid: bool) {
         if ((event.modifiers & (Qt.AltModifier | Qt.ControlModifier | Qt.MetaModifier)) !== 0)
             return;
+        // A held key that opens a folder must not also choose that folder.
+        if (event.isAutoRepeat && (event.key === Qt.Key_Space || event.key === Qt.Key_Return || event.key === Qt.Key_Enter)) {
+            event.accepted = true;
+            return;
+        }
         if (event.key === Qt.Key_Down) {
             _moveFocus(grid ? _gridColumns : 1);
             event.accepted = true;
@@ -748,10 +753,12 @@ Rectangle {
 
     Keys.onPressed: event => {
         if (event.key === Qt.Key_Escape) {
-            if (_creatingFolder) {
-                _closeNewFolder();
-            } else {
-                cancelled();
+            // A held key that closes the bar for a new folder must not also cancel the picker.
+            if (!event.isAutoRepeat) {
+                if (_creatingFolder)
+                    _closeNewFolder();
+                else
+                    cancelled();
             }
             event.accepted = true;
         } else if (event.key === Qt.Key_F && (event.modifiers & Qt.ControlModifier)) {
@@ -761,7 +768,8 @@ Rectangle {
             _navigateUp();
             event.accepted = true;
         } else if ((event.key === Qt.Key_Return || event.key === Qt.Key_Enter) && root.activeFocus && !root._creatingFolder && (root._savingFiles || root._folderMode) && root._acceptable) {
-            _accept();
+            if (!event.isAutoRepeat)
+                _accept();
             event.accepted = true;
         }
     }
@@ -1228,6 +1236,9 @@ Rectangle {
             visible: root._creatingFolder
             width: parent.width
             height: visible ? Math.max(newFolderField.implicitHeight, newFolderActions.implicitHeight) : 0
+            // The field passes Return on after `accepted`. The picker can then have the focus, and must not accept.
+            Keys.onReturnPressed: event => event.accepted = true
+            Keys.onEnterPressed: event => event.accepted = true
 
             InputField {
                 id: newFolderField
@@ -1243,8 +1254,12 @@ Rectangle {
                 onTextEdited: if (root._newFolderError !== "")
                     root._newFolderError = ""
                 onAccepted: root._submitNewFolder()
+                // The field gives `accepted` for each repeat of a held key.
+                Keys.onReturnPressed: event => event.accepted = event.isAutoRepeat
+                Keys.onEnterPressed: event => event.accepted = event.isAutoRepeat
                 Keys.onEscapePressed: event => {
-                    root._closeNewFolder();
+                    if (!event.isAutoRepeat)
+                        root._closeNewFolder();
                     event.accepted = true;
                 }
             }
@@ -1256,25 +1271,19 @@ Rectangle {
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: Metrics.gap
 
-                PushButton {
+                AnswerButton {
                     objectName: "newFolderCancel"
                     flat: true
                     text: qsTr("Cancel")
-                    onClicked: root._closeNewFolder()
-                    Keys.onReturnPressed: root._closeNewFolder()
-                    Keys.onEnterPressed: root._closeNewFolder()
+                    onTaken: root._closeNewFolder()
                 }
 
-                PushButton {
+                AnswerButton {
                     objectName: "newFolderCreate"
                     highlighted: true
                     enabled: newFolderField.text.trim() !== ""
                     text: qsTr("Create")
-                    onClicked: root._submitNewFolder()
-                    Keys.onReturnPressed: if (enabled)
-                        root._submitNewFolder()
-                    Keys.onEnterPressed: if (enabled)
-                        root._submitNewFolder()
+                    onTaken: root._submitNewFolder()
                 }
             }
         }
@@ -1727,15 +1736,28 @@ Rectangle {
                         T.AbstractButton {
                             id: choiceButton
 
+                            function _toggle(): void {
+                                if (choicePopup.visible)
+                                    choicePopup.close();
+                                else
+                                    choicePopup.open();
+                            }
+
                             objectName: choiceItem.choiceId !== "" ? ("choiceMenu_" + choiceItem.choiceId) : ""
                             anchors.verticalCenter: parent.verticalCenter
                             width: Math.min(root._choiceMenuMaxWidth, Math.max(120, choiceTextMetrics.advanceWidth + Metrics.space12 + Metrics.space6 + Metrics.iconSmall + Metrics.space10 + Metrics.space12))
                             implicitHeight: Math.max(Metrics.targetMin, Metrics.controlHeight)
                             hoverEnabled: true
                             text: choiceItem.selectedOptionText
-                            onClicked: choicePopup.visible ? choicePopup.close() : choicePopup.open()
-                            Keys.onReturnPressed: choicePopup.visible ? choicePopup.close() : choicePopup.open()
-                            Keys.onEnterPressed: choicePopup.visible ? choicePopup.close() : choicePopup.open()
+                            onClicked: _toggle()
+                            Keys.onReturnPressed: event => {
+                                if (!event.isAutoRepeat)
+                                    _toggle();
+                            }
+                            Keys.onEnterPressed: event => {
+                                if (!event.isAutoRepeat)
+                                    _toggle();
+                            }
                             Keys.onDownPressed: if (!choicePopup.visible)
                                 choicePopup.open()
 
@@ -1949,10 +1971,20 @@ Rectangle {
                         root.fileName = text;
                 }
                 onAccepted: root._accept()
+                // The field gives `accepted` for each repeat of a held key.
+                Keys.onReturnPressed: event => event.accepted = event.isAutoRepeat
+                Keys.onEnterPressed: event => event.accepted = event.isAutoRepeat
             }
 
             T.AbstractButton {
                 id: filterButton
+
+                function _toggle(): void {
+                    if (filterPopup.visible)
+                        filterPopup.close();
+                    else
+                        filterPopup.open();
+                }
 
                 objectName: "filterButton"
                 anchors.left: root._saving ? undefined : parent.left
@@ -1964,9 +1996,15 @@ Rectangle {
                 implicitHeight: Math.max(Metrics.targetMin, Metrics.controlHeight)
                 hoverEnabled: true
                 text: root._activeFilterText
-                onClicked: filterPopup.visible ? filterPopup.close() : filterPopup.open()
-                Keys.onReturnPressed: filterPopup.visible ? filterPopup.close() : filterPopup.open()
-                Keys.onEnterPressed: filterPopup.visible ? filterPopup.close() : filterPopup.open()
+                onClicked: _toggle()
+                Keys.onReturnPressed: event => {
+                    if (!event.isAutoRepeat)
+                        _toggle();
+                }
+                Keys.onEnterPressed: event => {
+                    if (!event.isAutoRepeat)
+                        _toggle();
+                }
                 Keys.onDownPressed: if (!filterPopup.visible)
                     filterPopup.open()
 
@@ -2084,29 +2122,23 @@ Rectangle {
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: Metrics.gap
 
-                PushButton {
+                AnswerButton {
                     id: cancelButton
 
                     objectName: "cancelButton"
                     flat: true
                     text: qsTr("Cancel")
-                    onClicked: root.cancelled()
-                    Keys.onReturnPressed: root.cancelled()
-                    Keys.onEnterPressed: root.cancelled()
+                    onTaken: root.cancelled()
                 }
 
-                PushButton {
+                AnswerButton {
                     id: acceptButton
 
                     objectName: "acceptButton"
                     highlighted: true
                     enabled: root._acceptable
                     text: root._acceptText
-                    onClicked: root._accept()
-                    Keys.onReturnPressed: if (enabled)
-                        root._accept()
-                    Keys.onEnterPressed: if (enabled)
-                        root._accept()
+                    onTaken: root._accept()
                 }
             }
         }

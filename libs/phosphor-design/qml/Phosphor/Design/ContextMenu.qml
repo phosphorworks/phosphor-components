@@ -471,6 +471,11 @@ Item {
                 _closeSubmenu();
             event.accepted = true;
         } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Space) {
+            // A held key that opens a submenu must not start its first entry.
+            if (event.isAutoRepeat) {
+                event.accepted = true;
+                return;
+            }
             if (_submenuFocused) {
                 if (_isActionable(_submenuItems, _submenuCurrentIndex))
                     _activate(_submenuItems[_submenuCurrentIndex]);
@@ -482,7 +487,8 @@ Item {
             }
             event.accepted = true;
         } else if (event.key === Qt.Key_Escape) {
-            close();
+            if (!event.isAutoRepeat)
+                close();
             event.accepted = true;
         }
     }

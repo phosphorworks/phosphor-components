@@ -11,6 +11,7 @@
 #include <QColor>
 #include <QGuiApplication>
 #include <QMetaObject>
+#include <QRegularExpression>
 #include <QVariantList>
 #include <QVariantMap>
 #include <QtQml/QQmlExtensionPlugin>
@@ -63,6 +64,55 @@ class TestPlacementComponents : public QObject
     Q_OBJECT
 
 private Q_SLOTS:
+    /// A key that the user holds since it picked an entry does not open the menu again.
+    void categoryMenuOpensOnAPressOnly_data()
+    {
+        QTest::addColumn<Qt::Key>("key");
+        QTest::newRow("Return") << Qt::Key_Return;
+        QTest::newRow("Enter") << Qt::Key_Enter;
+        QTest::newRow("Space") << Qt::Key_Space;
+    }
+
+    void categoryMenuOpensOnAPressOnly()
+    {
+        QFETCH(const Qt::Key, key);
+        QmlScene s;
+        QVERIFY(s.load(R"QML(
+import QtQuick
+import Phosphor.Components
+
+Window {
+    width: 400
+    height: 300
+
+    CategoryMenuButton {
+        objectName: "button"
+        items: [{ id: "a", name: "A" }, { id: "b", name: "B" }]
+    }
+}
+)QML"));
+        QQuickItem* const button = s.item(QStringLiteral("button"));
+        QVERIFY(button);
+        const auto menuShows = [button] {
+            return std::ranges::any_of(button->findChildren<QObject*>(), [](const QObject* child) {
+                return child->inherits("QQuickMenu") && child->property("visible").toBool();
+            });
+        };
+        button->forceActiveFocus(Qt::TabFocusReason);
+        for (int i = 0; i < 3; ++i) {
+            QKeyEvent event(QEvent::KeyPress, key, Qt::NoModifier, QString(), true);
+            QCoreApplication::sendEvent(s.window(), &event);
+            QCoreApplication::processEvents();
+        }
+        QVERIFY(!menuShows());
+        // The menu makes its entries with no parent item and places them after that.
+        for (int i = 0; i < 2; ++i) {
+            QTest::ignoreMessage(QtWarningMsg, QRegularExpression(QStringLiteral("not placed in the graphics scene")));
+        }
+        s.key(key);
+        QTRY_VERIFY(menuShows());
+    }
+
     /// The card is opaque until its host draws a blur behind it.
     void popupFrameIsGlassOnlyOverABlur()
     {

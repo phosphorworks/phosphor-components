@@ -354,17 +354,21 @@ ComboBox {
     // Keyboard activation — the default ComboBox path opens its (suppressed)
     // popup on Space / Return / Enter; without an explicit handler, keyboard
     // users would focus the picker but be unable to open it. Mirror the
-    // mouse path through `_requestOpenMenu`.
+    // mouse path through `_requestOpenMenu`. A key that the user holds since it
+    // picked an entry does not open the menu again.
     Keys.onSpacePressed: function (event) {
-        _requestOpenMenu();
+        if (!event.isAutoRepeat)
+            _requestOpenMenu();
         event.accepted = true;
     }
     Keys.onReturnPressed: function (event) {
-        _requestOpenMenu();
+        if (!event.isAutoRepeat)
+            _requestOpenMenu();
         event.accepted = true;
     }
     Keys.onEnterPressed: function (event) {
-        _requestOpenMenu();
+        if (!event.isAutoRepeat)
+            _requestOpenMenu();
         event.accepted = true;
     }
     // Force rebuild on items change (registry reload) — _built guard would

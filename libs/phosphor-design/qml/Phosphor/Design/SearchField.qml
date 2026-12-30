@@ -39,8 +39,10 @@ T.TextField {
     }
 
     Keys.onEscapePressed: event => {
-        event.accepted = text !== "";
-        control.clear();
+        // A held key must not also close what the field is in.
+        event.accepted = text !== "" || event.isAutoRepeat;
+        if (!event.isAutoRepeat)
+            control.clear();
     }
 
     Icon {

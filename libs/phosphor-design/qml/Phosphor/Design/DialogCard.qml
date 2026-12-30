@@ -113,31 +113,14 @@ Rectangle {
             _answer();
     }
     Keys.onEscapePressed: event => {
-        if (rejectText !== "") {
+        const isReject = rejectText !== "";
+        event.accepted = isReject || (!_rejectFirst && _canAccept);
+        if (!event.accepted || event.isAutoRepeat)
+            return;
+        if (isReject)
             rejected();
-            event.accepted = true;
-        } else if (!_rejectFirst && _canAccept) {
+        else
             accepted();
-            event.accepted = true;
-        } else {
-            event.accepted = false;
-        }
-    }
-
-    // A key that the user holds is one answer. A T.Button takes each repeat of Space as a click.
-    component AnswerButton: PushButton {
-        signal taken
-
-        onClicked: taken()
-        Keys.onPressed: event => {
-            const isReturn = event.key === Qt.Key_Return || event.key === Qt.Key_Enter;
-            event.accepted = isReturn || (event.isAutoRepeat && event.key === Qt.Key_Space);
-            if (isReturn && !event.isAutoRepeat)
-                taken();
-        }
-        Keys.onReleased: event => {
-            event.accepted = event.isAutoRepeat && event.key === Qt.Key_Space;
-        }
     }
 
     MouseArea {

@@ -47,9 +47,13 @@ Rectangle {
         x: Metrics.space6
         y: Metrics.space6
         width: tools.x - x - Metrics.space8
+        // Return is a step through the matches, so a held key goes on.
         Keys.onReturnPressed: event => (event.modifiers & Qt.ShiftModifier) ? root.previous() : root.next()
         Keys.onEnterPressed: event => (event.modifiers & Qt.ShiftModifier) ? root.previous() : root.next()
-        Keys.onEscapePressed: root.closed()
+        Keys.onEscapePressed: event => {
+            if (!event.isAutoRepeat)
+                root.closed();
+        }
     }
 
     Row {

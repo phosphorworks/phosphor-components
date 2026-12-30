@@ -46,7 +46,7 @@ Rectangle {
 
     Keys.onEscapePressed: event => {
         event.accepted = root.shown && root.dismissOnEscape;
-        if (event.accepted)
+        if (event.accepted && !event.isAutoRepeat)
             root.dismissed();
     }
 

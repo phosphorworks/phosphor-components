@@ -7,6 +7,7 @@ singleton Metrics 1.0 Metrics.qml
 singleton Motion 1.0 Motion.qml
 singleton Icons 1.0 Icons.qml
 singleton TextMenus 1.0 TextMenus.qml
+AnswerButton 1.0 AnswerButton.qml
 AppButton 1.0 AppButton.qml
 AppStrip 1.0 AppStrip.qml
 Artwork 1.0 Artwork.qml

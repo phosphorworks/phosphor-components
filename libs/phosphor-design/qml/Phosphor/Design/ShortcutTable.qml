@@ -231,8 +231,14 @@ Column {
             opacity: Theme.disabledOpacity(subjectButton)
             scale: down ? Metrics.pressScale : 1
             onClicked: _toggleSubjectPopup()
-            Keys.onReturnPressed: _toggleSubjectPopup()
-            Keys.onEnterPressed: _toggleSubjectPopup()
+            Keys.onReturnPressed: event => {
+                if (!event.isAutoRepeat)
+                    _toggleSubjectPopup();
+            }
+            Keys.onEnterPressed: event => {
+                if (!event.isAutoRepeat)
+                    _toggleSubjectPopup();
+            }
             Keys.onDownPressed: {
                 if (!subjectPopup.visible) {
                     subjectPopup.current = root._selectedSubjectIndex;
