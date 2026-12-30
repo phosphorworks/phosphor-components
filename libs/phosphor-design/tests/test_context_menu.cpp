@@ -6,6 +6,7 @@
 
 #include "QmlScene.h"
 
+#include <QSignalSpy>
 #include <QtGui/QAccessible>
 #include <QtGui/QColor>
 #include <QtQml/QQmlExtensionPlugin>
@@ -31,6 +32,9 @@ Window {
 
     function setReduced(value) {
         Motion.reduced = value;
+    }
+    function setSlow(value) {
+        Motion.slow = value;
     }
 
     ContextMenu {
@@ -480,6 +484,90 @@ private Q_SLOTS:
         QCOMPARE(menu->property("submenuCurrentIndex").toInt(), -1);
         s.key(Qt::Key_Right);
         QCOMPARE(menu->property("submenuCurrentIndex").toInt(), 0);
+    }
+
+    void aSubmenuFadesOutAtItsPlace_data()
+    {
+        QTest::addColumn<int>("scroll");
+        QTest::addColumn<QString>("end");
+        QTest::newRow("no scroll, key") << 0 << "key";
+        QTest::newRow("no scroll, a key scrolls the menu") << 0 << "end key";
+        QTest::newRow("scrolled, key") << 30 << "key";
+        QTest::newRow("scrolled, pointer on a row at the edge") << -20 << "pointer";
+        QTest::newRow("scrolled, menu closes") << 30 << "menu";
+        QTest::newRow("scrolled, menu opens at another place") << 30 << "open";
+        QTest::newRow("scrolled, entry goes away") << 30 << "entry";
+    }
+
+    /// The submenu fades out where it is, also when the menu scrolls, moves or gets another width.
+    void aSubmenuFadesOutAtItsPlace()
+    {
+        QFETCH(const int, scroll);
+        QFETCH(const QString, end);
+        QmlScene s;
+        QVERIFY(s.load(kScene));
+        QQuickItem* menu = s.item(QStringLiteral("menu"));
+        QQuickItem* flick = s.item(QStringLiteral("menuFlick"));
+        QQuickItem* mainPanel = s.item(QStringLiteral("menuPanel"));
+        QQuickItem* subPanel = s.item(QStringLiteral("submenuPanel"));
+        QVERIFY(menu && flick && mainPanel && subPanel);
+        menu->setProperty("maxHeight", 150);
+        // The entry with the submenu is the widest one.
+        QVariantList items = menu->property("items").toList();
+        QVariantMap view = items.at(4).toMap();
+        view.insert(QStringLiteral("label"), QStringLiteral("View with a label that makes the menu wide"));
+        items[4] = view;
+        QVERIFY(openMenu(menu, 20, 20, items));
+        s.settle();
+        QVERIFY(QMetaObject::invokeMethod(menu, "openSubmenu", Q_ARG(int, 4)));
+        s.settle();
+        const qreal opened = subPanel->y();
+        const qreal from = flick->property("contentY").toReal();
+        flick->setProperty("contentY", from - scroll);
+        s.settle();
+        QCOMPARE(flick->property("contentY").toReal(), from - scroll);
+        // An open submenu follows its entry.
+        QCOMPARE(subPanel->y(), opened + scroll);
+        QTRY_COMPARE(subPanel->opacity(), 1.0);
+        QTRY_COMPARE(mainPanel->scale(), 1.0);
+        // The checks below must come before the end of the fade, also on a slow machine.
+        QVERIFY(QMetaObject::invokeMethod(s.root(), "setSlow", Q_ARG(QVariant, 5)));
+
+        const QRectF anchor = menu->property("submenuAnchor").toRectF();
+        const QPointF place = subPanel->position();
+        const qreal width = mainPanel->width();
+        const qreal shown = flick->property("contentY").toReal();
+        if (end == QLatin1String("key")) {
+            s.key(Qt::Key_Left);
+        } else if (end == QLatin1String("end key")) {
+            s.key(Qt::Key_End);
+            QVERIFY(flick->property("contentY").toReal() > shown);
+        } else if (end == QLatin1String("pointer")) {
+            // The last row is only partly in view.
+            const QPointF edge = flick->mapToScene(QPointF(30, flick->height() - 5));
+            QTest::mouseMove(s.window(), edge.toPoint() - QPoint(0, 40));
+            QTest::mouseMove(s.window(), edge.toPoint());
+            QTRY_COMPARE(menu->property("currentIndex").toInt(), 5);
+            QVERIFY(flick->property("contentY").toReal() > shown);
+        } else if (end == QLatin1String("menu")) {
+            QVERIFY(QMetaObject::invokeMethod(menu, "close"));
+        } else if (end == QLatin1String("open")) {
+            QVERIFY(openMenu(menu, 60, 90));
+            QCOMPARE(mainPanel->position(), QPointF(60, 90));
+        } else {
+            menu->setProperty("items", QVariantList{items.last()});
+            QVERIFY(mainPanel->width() < width);
+        }
+        QCOMPARE(menu->property("openSubmenuIndex").toInt(), -1);
+        // The fade starts from here.
+        QVERIFY(subPanel->isVisible());
+        QCOMPARE(subPanel->position(), place);
+        QCOMPARE(menu->property("submenuAnchor").toRectF(), anchor);
+        const QSignalSpy movedX(subPanel, &QQuickItem::xChanged);
+        const QSignalSpy movedY(subPanel, &QQuickItem::yChanged);
+        QTRY_VERIFY(!subPanel->isVisible());
+        QCOMPARE(movedX.count(), 0);
+        QCOMPARE(movedY.count(), 0);
     }
 
     /// The submenu can show in another window. The menu keeps the state and the keys.

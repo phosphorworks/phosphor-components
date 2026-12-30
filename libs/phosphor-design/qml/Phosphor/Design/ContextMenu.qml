@@ -54,8 +54,9 @@ Item {
     readonly property int openSubmenuIndex: _openSubmenuIndex
     readonly property int submenuCurrentIndex: _submenuCurrentIndex
     // The area in the menu that the submenu goes beside, at the top right corner. A submenu that does not fit there
-    // goes to the left side of the area, or puts its bottom edge on the bottom edge of the area.
-    readonly property rect submenuAnchor: Qt.rect(_mainX + Metrics.space4, _subAnchorY - _panelPadding, Math.max(0, _mainWidth - 2 * Metrics.space4), _rowHeight + 2 * _panelPadding)
+    // goes to the left side of the area, or puts its bottom edge on the bottom edge of the area. The area keeps
+    // its last place after the submenu closed, because the submenu fades out there.
+    readonly property rect submenuAnchor: Qt.rect(_subAnchor.x + Metrics.space4, _subAnchorY - _panelPadding, Math.max(0, _subAnchor.width - 2 * Metrics.space4), _rowHeight + 2 * _panelPadding)
     readonly property size submenuSize: Qt.size(_subWidth, _subHeight)
     // Also true while the submenu fades out. It does not wait for the panel, which is not visible while its host has no
     // window: this property asks the host for the window.
@@ -70,7 +71,7 @@ Item {
     property bool _submenuFocused: false
     property var _lastSubmenuItems: []
     property string _lastSubmenuName
-    property real _lastSubAnchorY: 0
+    property rect _lastSubAnchor
 
     readonly property var _items: items && items.length !== undefined ? Array.from(items) : []
     readonly property var _submenuItems: {
@@ -110,14 +111,16 @@ Item {
 
     readonly property real _subWidth: _renderedSubmenuItems.length > 0 ? _measurePanelWidth(_renderedSubmenuItems) : 0
     readonly property real _subHeight: _renderedSubmenuItems.length > 0 ? _measurePanelHeight(_renderedSubmenuItems) : 0
-    readonly property real _subAnchorY: _openSubmenuIndex >= 0 ? _mainY + _panelPadding + _itemOffsetY(_items, _openSubmenuIndex) - mainPanel.scrollY : _lastSubAnchorY
-    readonly property bool _subFlippedX: _boundsW > 0 && (_mainX + _mainWidth - Metrics.space4 + _subWidth > _boundsW - _margin)
+    // The entry with the open submenu, as wide as the menu. A submenu that closed keeps the last place.
+    readonly property rect _subAnchor: _openSubmenuIndex >= 0 ? Qt.rect(_mainX, _mainY + _panelPadding + _itemOffsetY(_items, _openSubmenuIndex) - mainPanel.scrollY, _mainWidth, _rowHeight) : _lastSubAnchor
+    readonly property real _subAnchorY: _subAnchor.y
+    readonly property bool _subFlippedX: _boundsW > 0 && (_subAnchor.x + _subAnchor.width - Metrics.space4 + _subWidth > _boundsW - _margin)
     readonly property bool _subFlippedY: _boundsH > 0 && (_subAnchorY - _panelPadding + _subHeight > _boundsH - _margin)
     readonly property real _subX: {
-        const rightX = _mainX + _mainWidth - Metrics.space4;
+        const rightX = _subAnchor.x + _subAnchor.width - Metrics.space4;
         if (_boundsW <= 0)
             return rightX;
-        const raw = _subFlippedX ? _mainX - _subWidth + Metrics.space4 : rightX;
+        const raw = _subFlippedX ? _subAnchor.x - _subWidth + Metrics.space4 : rightX;
         return Math.max(_margin, Math.min(raw, _boundsW - _subWidth - _margin));
     }
     readonly property real _subY: {
@@ -129,14 +132,13 @@ Item {
     }
 
     function open(ax: real, ay: real, newItems) {
+        // First, so that a submenu fades out at the old place.
+        _closeSubmenu();
         if (newItems !== undefined && newItems !== null)
             items = newItems;
         anchorX = ax;
         anchorY = ay;
         currentIndex = -1;
-        _openSubmenuIndex = -1;
-        _submenuCurrentIndex = -1;
-        _submenuFocused = false;
         mainPanel.resetScroll();
         shown = true;
         forceActiveFocus();
@@ -358,7 +360,6 @@ Item {
         _openSubmenuIndex = index;
         _lastSubmenuItems = _submenuItems;
         _lastSubmenuName = _itemLabel(_items[index]);
-        _lastSubAnchorY = _mainY + _panelPadding + _itemOffsetY(_items, index) - mainPanel.scrollY;
         subPanel.resetScroll();
         _submenuFocused = focusFirst;
         _submenuCurrentIndex = focusFirst ? _firstActionable(_submenuItems) : -1;
@@ -368,6 +369,13 @@ Item {
         _openSubmenuIndex = -1;
         _submenuCurrentIndex = -1;
         _submenuFocused = false;
+    }
+
+    // The submenu of another entry closes first: the new current entry can scroll the menu.
+    function _moveTo(index: int) {
+        if (_openSubmenuIndex !== index)
+            _closeSubmenu();
+        currentIndex = index;
     }
 
     function _activate(entry) {
@@ -384,6 +392,13 @@ Item {
     Component.onCompleted: {
         if (shown)
             forceActiveFocus();
+    }
+
+    // The submenu fades out at its last place, also when the menu scrolled since the submenu opened. An entry that a
+    // change of the items takes away gives no place.
+    on_SubAnchorChanged: {
+        if (_isActionable(_items, _openSubmenuIndex) && _hasSubmenu(_items[_openSubmenuIndex]))
+            _lastSubAnchor = _subAnchor;
     }
 
     onShownChanged: {
@@ -423,36 +438,28 @@ Item {
             if (_submenuFocused) {
                 _submenuCurrentIndex = _nextActionable(_submenuItems, _submenuCurrentIndex, 1);
             } else {
-                currentIndex = _nextActionable(_items, currentIndex, 1);
-                if (_openSubmenuIndex !== currentIndex)
-                    _closeSubmenu();
+                _moveTo(_nextActionable(_items, currentIndex, 1));
             }
             event.accepted = true;
         } else if (event.key === Qt.Key_Up) {
             if (_submenuFocused) {
                 _submenuCurrentIndex = _nextActionable(_submenuItems, _submenuCurrentIndex, -1);
             } else {
-                currentIndex = _nextActionable(_items, currentIndex, -1);
-                if (_openSubmenuIndex !== currentIndex)
-                    _closeSubmenu();
+                _moveTo(_nextActionable(_items, currentIndex, -1));
             }
             event.accepted = true;
         } else if (event.key === Qt.Key_Home) {
             if (_submenuFocused) {
                 _submenuCurrentIndex = _firstActionable(_submenuItems);
             } else {
-                currentIndex = _firstActionable(_items);
-                if (_openSubmenuIndex !== currentIndex)
-                    _closeSubmenu();
+                _moveTo(_firstActionable(_items));
             }
             event.accepted = true;
         } else if (event.key === Qt.Key_End) {
             if (_submenuFocused) {
                 _submenuCurrentIndex = _lastActionable(_submenuItems);
             } else {
-                currentIndex = _lastActionable(_items);
-                if (_openSubmenuIndex !== currentIndex)
-                    _closeSubmenu();
+                _moveTo(_lastActionable(_items));
             }
             event.accepted = true;
         } else if (event.key === openKey) {
@@ -808,6 +815,9 @@ Item {
         transformOrigin: root._mainFlippedY ? (root._mainFlippedX ? Item.BottomRight : Item.BottomLeft) : (root._mainFlippedX ? Item.TopRight : Item.TopLeft)
 
         onItemHovered: index => {
+            // Before the new current entry can scroll the menu.
+            if (!root._hasSubmenu(root._items[index]))
+                root._closeSubmenu();
             root.currentIndex = index;
             root._submenuFocused = false;
             if (root._hasSubmenu(root._items[index])) {
@@ -815,8 +825,6 @@ Item {
                     root._openSubmenu(index, false);
                 else
                     root._submenuCurrentIndex = -1;
-            } else {
-                root._closeSubmenu();
             }
         }
 
