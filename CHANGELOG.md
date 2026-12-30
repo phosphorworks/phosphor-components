@@ -223,6 +223,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
   the parts of the picker lay on each other with no width. A second click on the button closes the picker.
 - A drag that starts beside an open `ContextMenu` only closes it, and a drag on its panel does nothing. Before, a
   `DragHandler` below the menu took the drag, so it could select items.
+- The submenu of a `ContextMenu` fades out at its place, also when the menu scrolls, moves or gets another width. Before,
+  it jumped during the fade. `submenuAnchor` keeps its place in the same way.
 - A right-click outside an open `ContextMenu` closes it and also goes to the item below, so the menu opens at the new
   place. Before, the first click only closed the menu.
 - A left click outside an open `ContextMenu` only closes it. Before, a `TapHandler` below it also got the click, so the
