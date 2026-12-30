@@ -681,6 +681,9 @@ private Q_SLOTS:
         QCOMPARE(colSlot->property("count").toInt(), 2);
         QCOMPARE(colSlot->property("failedCount").toInt(), 1);
         QTRY_VERIFY(scene.item(QStringLiteral("colExtControl")) != nullptr);
+        // The slot is below another item, so it has the line of a row.
+        QTRY_VERIFY(colSlot->y() > 0);
+        QVERIFY(scene.item(QStringLiteral("columnExtensionLine"))->isVisible());
         QQuickItem* colCtrl = scene.item(QStringLiteral("colExtControl"));
         QVERIFY(colCtrl->isVisible());
         QQuickItem* colError = scene.item(QStringLiteral("column-extension-error:mod-c:col-fail"));

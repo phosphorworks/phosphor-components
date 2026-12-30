@@ -63,13 +63,16 @@ endif()
 
 set(_phosphor_settings_qml
     qml/Phosphor/Settings/AboutPage.qml
+    qml/Phosphor/Settings/ChipList.qml
     qml/Phosphor/Settings/ColumnExtensionSlot.qml
     qml/Phosphor/Settings/ConfigFilesSection.qml
     qml/Phosphor/Settings/DiscardChangesDialog.qml
     qml/Phosphor/Settings/ExtensionFrame.qml
     qml/Phosphor/Settings/ExtensionSlot.qml
     qml/Phosphor/Settings/ModulePage.qml
+    qml/Phosphor/Settings/OwnValueList.qml
     qml/Phosphor/Settings/PageHost.qml
+    qml/Phosphor/Settings/PairList.qml
     qml/Phosphor/Settings/SettingsAppWindow.qml
     qml/Phosphor/Settings/SettingsBreadcrumbs.qml
     qml/Phosphor/Settings/SettingsFlickable.qml

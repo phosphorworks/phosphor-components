@@ -10,6 +10,8 @@
 #include <QtQml/QQmlExtensionPlugin>
 #include <QtQml/QQmlProperty>
 
+#include <algorithm>
+
 Q_IMPORT_QML_PLUGIN(Phosphor_DesignPlugin)
 
 namespace {
@@ -84,6 +86,59 @@ private Q_SLOTS:
         // Typing reopens the completion list.
         QTest::keyClick(s.window(), 'a');
         QTRY_VERIFY(popup->property("opened").toBool());
+    }
+
+    // The ligature of the font shows "--" as one dash, and a command then looks wrong.
+    void twoHyphensStayTwo()
+    {
+        QmlScene s;
+        QVERIFY(s.load(R"(
+import QtQuick
+import Phosphor.Design
+
+Window {
+    id: win
+
+    width: 480
+    height: 360
+
+    property string word: "-"
+
+    InputField {
+        objectName: "input"
+        text: win.word
+    }
+    Chip {
+        objectName: "chip"
+        text: win.word
+    }
+    SettingRow {
+        objectName: "row"
+        width: 400
+        text: win.word
+    }
+}
+)"));
+        for (const char* name : {"input", "chip", "row"}) {
+            // The item that draws the text: the field itself, or the label in the part.
+            QQuickItem* label = s.item(QLatin1String(name));
+            QVERIFY(label);
+            if (!label->property("contentWidth").isValid()) {
+                const auto items = label->findChildren<QQuickItem*>();
+                const auto drawn = std::ranges::find_if(items, [](const QQuickItem* item) {
+                    return item->property("contentWidth").isValid()
+                        && item->property("text").toString() == QLatin1String("-");
+                });
+                QVERIFY2(drawn != items.end(), name);
+                label = *drawn;
+            }
+            s.root()->setProperty("word", QStringLiteral("-"));
+            const qreal one = label->property("contentWidth").toReal();
+            QVERIFY(one > 0);
+            s.root()->setProperty("word", QStringLiteral("--"));
+            QVERIFY2(label->property("contentWidth").toReal() > 1.8 * one, name);
+            s.root()->setProperty("word", QStringLiteral("-"));
+        }
     }
 
     void errorState()
