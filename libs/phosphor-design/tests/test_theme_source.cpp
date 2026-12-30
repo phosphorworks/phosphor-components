@@ -69,6 +69,42 @@ private Q_SLOTS:
         QCOMPARE(scene.root()->property("accent").value<QColor>(), scene.root()->property("brandBlue").value<QColor>());
         QVERIFY(!server.hasPendingConnections());
     }
+
+    /// ReturnKey is not there either. A button then takes Space, and Return goes on.
+    void aButtonLoadsFromSourceWithoutReturnKey()
+    {
+        QTest::failOnWarning();
+        QmlScene scene;
+        scene.engine().addImportPath(QStringLiteral(PHOSPHOR_DESIGN_QML_SOURCE_DIR));
+        QVERIFY(scene.load(R"QML(
+import QtQuick
+import Phosphor.Design
+
+Window {
+    width: 200
+    height: 120
+
+    property int count: 0
+    property int behind: 0
+
+    Item {
+        Keys.onReturnPressed: Window.window.behind += 1
+
+        PushButton {
+            objectName: "target"
+            text: "a"
+            onClicked: Window.window.count += 1
+        }
+    }
+}
+)QML"));
+        scene.item(QStringLiteral("target"))->forceActiveFocus(Qt::TabFocusReason);
+        scene.key(Qt::Key_Space);
+        QCOMPARE(scene.value("count").toInt(), 1);
+        scene.key(Qt::Key_Return);
+        QCOMPARE(scene.value("count").toInt(), 1);
+        QCOMPARE(scene.value("behind").toInt(), 1);
+    }
 };
 
 QTEST_MAIN(TestThemeSource)

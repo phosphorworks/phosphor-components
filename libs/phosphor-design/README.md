@@ -18,8 +18,9 @@ The module gives one appearance and one motion to each Phosphor app.
 - **Data in, signals out.** A component takes plain values and reports the actions of the user as signals. It
   reads no application state.
 - **Only Qt in the QML files.** The files import no phosphor library and no KDE Framework, so a tool can load them
-  from the source tree with only Qt. The module has two C++ types that QML registers. `DesktopAppearance` links
-  phosphor-ipc, and `DesignFonts` has the fonts. `Theme` and `Metrics` load them only when they are there.
+  from the source tree with only Qt. The module has three C++ types that QML registers. `DesktopAppearance` links
+  phosphor-ipc, `DesignFonts` has the fonts, and `ReturnKey` lets Return press a button. `Theme`, `Metrics` and
+  `HeldKeys` load them only when they are there.
 
 ## Key types
 
@@ -28,6 +29,7 @@ The module gives one appearance and one motion to each Phosphor app.
 | `Theme` | A singleton with the colors: the dark, light and system schemes, the roles, the state colors, the accent and the material of the shell. It follows the desktop shell when `followDesktop` is true |
 | `DesktopAppearance` | The reader of the appearance that the desktop shell publishes. `Theme` owns one. An app does not use it directly |
 | `Metrics` | A singleton with space, size, shape and type: the space ramp, the radii, the heights, the type scale and the fonts |
+| `ReturnKey` | The part of `HeldKeys` that gives Return to a button. An app does not use it directly |
 | `DesignFonts` | The faces and the weights of the fonts. `Metrics` owns one. An app does not use it directly |
 | `Motion` | A singleton with the values of the springs and the fades |
 | `SnapSpring`, `FlowSpring`, `TrailSpring`, `Fade`, `Tint` | The motion types. A component puts one in a `Behavior` |
@@ -38,7 +40,7 @@ The module gives one appearance and one motion to each Phosphor app.
 | `AppButton`, `AppStrip`, `Dock` | The apps that the user pinned and the apps that run: one app, the row of apps for the bar, and the dock |
 | `Palette`, `FindBar`, `StatusMark` | The list of commands of an app, the bar that finds text and the mark for the state of a task. The list supports groups, query or range match highlights, a description of the current item and optional footer key hints |
 | `TabStrip`, `WindowTab`, `WindowRow` | The tabs of a window, one tab, and the row below the title bar. The row holds one or two strips and the controls of the app. The user can drag a tab to another strip |
-| `DialogCard`, `FileConflict`, `PushButton`, `AnswerButton`, `HeldKeys`, `Scrim`, `ContextMenu` | A question as an item in a pane, with the accent on the safe answer. `FileConflict` shows the files of a question about a name that is not free. `PushButton` is the button of the card and of the `Button` of `Phosphor.Style`. `AnswerButton` is a `PushButton` that Return and Enter take too. `HeldKeys` is the rule that a held key is one click of a button. `Scrim` is a translucent overlay backdrop that blocks input and dismisses on click or Escape. `ContextMenu` is an in-scene context menu with edge flipping, scrolling and single-level submenus. A host can show the menu and its submenu each in a popup window |
+| `DialogCard`, `FileConflict`, `PushButton`, `AnswerButton`, `HeldKeys`, `Scrim`, `ContextMenu` | A question as an item in a pane, with the accent on the safe answer. `FileConflict` shows the files of a question about a name that is not free. `PushButton` is the button of the card and of the `Button` of `Phosphor.Style`. `AnswerButton` is a `PushButton` that gives `taken`. `HeldKeys` is the rule for the keys of a button: Return and Enter press it as Space does, and a held key is one click. `Scrim` is a translucent overlay backdrop that blocks input and dismisses on click or Escape. `ContextMenu` is an in-scene context menu with edge flipping, scrolling and single-level submenus. A host can show the menu and its submenu each in a popup window |
 | `TaskRow`, `PathList` | One task or transfer, as a queue row or a card. A list of paths that the user reads before an answer |
 | `TextMenu`, `FieldMenu`, `TextMenus` | The menu of a text field, and the part that opens it with the right button or the menu key. `TextMenus` closes the open menu when the panel of its field starts to close |
 | `MenuPanel`, `MenuEntry`, `MenuDivider` | The panel, the entry and the line of a menu in a popup. `TextMenu` and the `Menu` of `Phosphor.Style` consist of them, and `ContextMenu` has the same look |

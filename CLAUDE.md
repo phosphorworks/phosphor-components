@@ -66,9 +66,9 @@ apps and shell libraries use `Phosphor.Design` and `Phosphor.Style`.
 
 The only public header is `<PhosphorDesign/Fonts.h>` of `Phosphor.Design`. Its functions have the export macro
 `PHOSPHORDESIGN_EXPORT`, which that header defines.
-`Phosphor.Components` and `Phosphor.Style` have QML files only. `Phosphor.Design` also has `DesktopAppearance` and
-`DesignFonts` (`libs/phosphor-design/src/`, namespace `PhosphorDesign`), which QML registers, and
-`DesktopAppearanceSource`. The headers of these three are private to the module and its tests.
+`Phosphor.Components` and `Phosphor.Style` have QML files only. `Phosphor.Design` also has `DesktopAppearance`,
+`DesignFonts` and `ReturnKey` (`libs/phosphor-design/src/`, namespace `PhosphorDesign`), which QML registers, and
+`DesktopAppearanceSource`. The headers of these four are private to the module and its tests.
 
 ## Build and test
 
@@ -115,11 +115,12 @@ repository (`cpp-ci.yml`): the `dev` preset on Arch and on Fedora 44, with `QT_Q
 - **The QML files of `Phosphor.Design` and `Phosphor.Style` use only Qt.** A file there imports `QtQuick`,
   `QtQuick.Templates`, `QtQuick.Shapes`, `QtQuick.Effects`, `QtQuick.Controls.impl` and these two modules. It does not
   import a phosphor library, Kirigami or a KDE Framework. Thus the storybook can load the two modules with only Qt.
-- **`Phosphor.Design` has two C++ types that QML registers, `DesktopAppearance` and `DesignFonts`.** `DesignFonts` gives
-  `Metrics` the faces and weights of the fonts, and `PhosphorDesign/Fonts.h` is the one owner of that choice.
+- **`Phosphor.Design` has three C++ types that QML registers, `DesktopAppearance`, `DesignFonts` and `ReturnKey`.**
+  `ReturnKey` lets Return press a button, for `HeldKeys`. `DesignFonts` gives `Metrics` the faces and weights of the
+  fonts, and `PhosphorDesign/Fonts.h` is the one owner of that choice.
   `DesktopAppearance` reads the appearance of the desktop shell over phosphor-ipc. `DesktopAppearanceSource` holds the
   one connection of the process. It names no app: the socket is `IpcRouter::socketPathForApp("phosphor-appearance")`. A
-  QML file never names one of the two types in a declaration. `Theme` and `Metrics` create them with
+  QML file never names one of these types in a declaration. `Theme`, `Metrics` and `HeldKeys` create them with
   `Qt.createComponent` and keep their own values when the type is not there, so the module still loads from its source
   files. `test_theme_source` checks this. Add another C++ type only for what QML cannot do.
 - **`Phosphor.Design` does not import `QtQuick.Controls`.** Controls loads the style, and the style imports
