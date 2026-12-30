@@ -6,6 +6,7 @@ import QtQuick.Layouts
 import Phosphor.Design
 import org.phosphor.control as PhosphorControl
 import "LoaderHelpers.js" as PhosphorLoaderHelpers
+import "SearchAnchorHelpers.js" as SearchAnchors
 
 // One section another module adds to a page, as ExtensionSlot lists it.
 // Preserves the exact objectName contract (`module-extension:<id>`,
@@ -49,8 +50,7 @@ ColumnLayout {
     }
 
     function _unregisterSearchAnchor() {
-        if (root._anchorRegistry !== null && typeof root._anchorRegistry.unregisterSearchAnchor === "function")
-            root._anchorRegistry.unregisterSearchAnchor(root._registeredAnchor, root);
+        SearchAnchors.unregisterAnchor(root._anchorRegistry, root._registeredAnchor, root);
         root._anchorRegistry = null;
         root._registeredAnchor = "";
     }

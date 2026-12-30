@@ -6,6 +6,7 @@ import Phosphor.Design
 import Phosphor.Style as Style
 import org.phosphor.control as PhosphorControl
 import "LoaderHelpers.js" as PhosphorLoaderHelpers
+import "SearchAnchorHelpers.js" as SearchAnchors
 
 // Feeds ExtensionSlotModel entries (one per active mode or module) into
 // Phosphor.Design.SettingColumnsRow. A failed or unavailable column renders a
@@ -205,8 +206,7 @@ Item {
             }
 
             function _unregisterSearchAnchor() {
-                if (cellHost._anchorRegistry !== null && typeof cellHost._anchorRegistry.unregisterSearchAnchor === "function")
-                    cellHost._anchorRegistry.unregisterSearchAnchor(cellHost._registeredAnchor, cellHost);
+                SearchAnchors.unregisterAnchor(cellHost._anchorRegistry, cellHost._registeredAnchor, cellHost);
                 cellHost._anchorRegistry = null;
                 cellHost._registeredAnchor = "";
             }
