@@ -576,6 +576,65 @@ Window {
         }
     }
 
+    void aHeldKeyOnAButtonIsOneAnswer_data()
+    {
+        QTest::addColumn<QString>("button");
+        QTest::addColumn<Qt::Key>("key");
+        for (const char* button : {"accept", "reject", "extra"}) {
+            QTest::addRow("%s, Return", button) << QString::fromLatin1(button) << Qt::Key_Return;
+            QTest::addRow("%s, Enter", button) << QString::fromLatin1(button) << Qt::Key_Enter;
+            QTest::addRow("%s, Space", button) << QString::fromLatin1(button) << Qt::Key_Space;
+        }
+    }
+
+    // The app can keep the card open, for example while a third action shows a list of folders.
+    void aHeldKeyOnAButtonIsOneAnswer()
+    {
+        QFETCH(const QString, button);
+        QFETCH(const Qt::Key, key);
+        QmlScene s;
+        QVERIFY(s.load(scene("accept", "Save as")));
+        QQuickItem* item = shownButtons(s.item(QStringLiteral("card"))).first();
+        if (button != QLatin1String("extra")) {
+            item = s.item(button);
+        }
+        QCOMPARE(item->property("text").toString(),
+                 button == QLatin1String("extra")        ? QStringLiteral("Save as")
+                     : button == QLatin1String("accept") ? QStringLiteral("Save to Downloads")
+                                                         : QStringLiteral("Deny"));
+        item->forceActiveFocus(Qt::TabFocusReason);
+        QVERIFY(item->hasActiveFocus());
+        const auto answers = [&] {
+            return QList<int>{s.value("accepted").toInt(), s.value("rejected").toInt(), s.value("extra").toInt()};
+        };
+        const auto times = [&](int count) {
+            return QList<int>{button == QLatin1String("accept") ? count : 0,
+                              button == QLatin1String("reject") ? count : 0,
+                              button == QLatin1String("extra") ? count : 0};
+        };
+        const QString text = key == Qt::Key_Space ? QStringLiteral(" ") : QStringLiteral("\r");
+        const auto send = [&](QEvent::Type type, bool isRepeat) {
+            QKeyEvent event(type, key, Qt::NoModifier, text, isRepeat);
+            QCoreApplication::sendEvent(s.window(), &event);
+        };
+        for (const int press : {1, 2}) {
+            // Qt sends a release and a press for each repeat of a held key.
+            send(QEvent::KeyPress, false);
+            for (int i = 0; i < 3; ++i) {
+                send(QEvent::KeyRelease, true);
+                send(QEvent::KeyPress, true);
+            }
+            send(QEvent::KeyRelease, false);
+            QCOMPARE(answers(), times(press));
+            QVERIFY(!item->property("down").toBool());
+        }
+        // A key that the user holds since before the button had the keyboard is no answer.
+        send(QEvent::KeyRelease, true);
+        send(QEvent::KeyPress, true);
+        send(QEvent::KeyRelease, false);
+        QCOMPARE(answers(), times(2));
+    }
+
     void acceptIsOffFromTheStart()
     {
         QmlScene s;
