@@ -4,15 +4,15 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
-import QtQuick.Controls as QQC2
 import QtQuick.Layouts
 import Phosphor.Design
+import Phosphor.Style as Style
 import org.phosphor.control as PhosphorControl
 import "LoaderHelpers.js" as PhosphorLoaderHelpers
 
 // Tabbed container combining optional built-in tabs with module-contributed
-// extension tabs via TabExtensionModel. Uses QQC2.TabBar and TabButton (styled
-// by Phosphor.Style) and wraps extension bodies in ExtensionFrame.
+// extension tabs via TabExtensionModel. Uses Style.TabBar and Style.TabButton
+// and wraps extension bodies in ExtensionFrame.
 ColumnLayout {
     id: root
 
@@ -275,7 +275,7 @@ ColumnLayout {
         visible: root.tabBarVisible
         spacing: Metrics.space8
 
-        QQC2.TabBar {
+        Style.TabBar {
             id: tabBar
 
             Layout.fillWidth: true
@@ -297,7 +297,7 @@ ColumnLayout {
                     }
                 }
 
-                delegate: QQC2.TabButton {
+                delegate: Style.TabButton {
                     id: tabButton
 
                     required property int index

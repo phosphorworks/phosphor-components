@@ -11,7 +11,7 @@ The `Phosphor.Settings` QML module provides the Kirigami-free settings applicati
 The module holds the window chrome, navigation, page hosting, extension slots, module placeholder pages and shared
 settings pages for settings applications in the suite.
 
-- **No Kirigami dependency.** Every component uses Qt Quick, Qt Quick Controls styled with `Phosphor.Style`, and
+- **No Kirigami dependency.** Every component uses Qt Quick, QtQuick.Templates, `Phosphor.Style` and
   `Phosphor.Design`. It imports `org.phosphor.control` only for its C++ foreign types.
 - **Preserves host contracts.** Extension frames keep the `module-extension:<id>`, `module-extension-caption`,
   `module-extension-section` and `module-extension-error` object names. `PageHost` keeps lazy-build caching,
@@ -40,13 +40,14 @@ settings pages for settings applications in the suite.
 ## Use
 
 An app that links static QML modules links `PhosphorSettings::PhosphorSettingsQml` and imports its plugin together with
-`Phosphor.Design` and `org.phosphor.control`:
+`Phosphor.Design`, `Phosphor.Style` and `org.phosphor.control`:
 
 ```cmake
 target_link_libraries(myapp PRIVATE
     PhosphorSettings::PhosphorSettingsQml
     PhosphorSettingsQmlplugin
     PhosphorDesignQmlplugin
+    PhosphorStyleQmlplugin
     PhosphorControlQmlplugin
 )
 ```
@@ -54,6 +55,7 @@ target_link_libraries(myapp PRIVATE
 ```cpp
 Q_IMPORT_QML_PLUGIN(Phosphor_SettingsPlugin)
 Q_IMPORT_QML_PLUGIN(Phosphor_DesignPlugin)
+Q_IMPORT_QML_PLUGIN(Phosphor_StylePlugin)
 Q_IMPORT_QML_PLUGIN(org_phosphor_controlPlugin)
 ```
 
@@ -66,6 +68,6 @@ phosphor_install_embedded(FOR myapp QML_MODULES Phosphor.Settings Phosphor.Desig
 ## Dependencies
 
 - `QtCore`, `QtQml`, `QtQuick`, `QtQuickControls2`, `PhosphorDesign::PhosphorDesignQml`,
-  `PhosphorControl::PhosphorControlQml` and optional Qt Linguist tools
-- At run time: `Phosphor.Design`, `Phosphor.Style`, QtQuick.Controls, QtQuick.Layouts, QtQuick.Templates and
+  `PhosphorStyle::PhosphorStyleQml`, `PhosphorControl::PhosphorControlQml` and optional Qt Linguist tools
+- At run time: `Phosphor.Design`, `Phosphor.Style`, QtQuick.Layouts, QtQuick.Templates and
   `org.phosphor.control` (C++ foreign types)

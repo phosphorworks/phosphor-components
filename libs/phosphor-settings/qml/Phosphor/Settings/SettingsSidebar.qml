@@ -2,9 +2,10 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
 import QtQuick
-import QtQuick.Controls as QQC2
 import QtQuick.Layouts
+import QtQuick.Templates as T
 import Phosphor.Design
+import Phosphor.Style as Style
 import org.phosphor.control as PhosphorControl
 import "LoaderHelpers.js" as PhosphorLoaderHelpers
 
@@ -196,7 +197,9 @@ Rectangle {
         navList.toggle(key !== "" ? key : id);
     }
 
-    function _refreshNavModel(): void {
+    function _refreshNavModel(preserveScroll = false): void {
+        if (preserveScroll && root._initialScopeSynced)
+            listView.holdContentHeight();
         const next = rowBuilder.navModel(root.flattenTree, root.flatTitleOverrides, root.badgeCounts);
         const scopeMap = {};
         const reverseScopeMap = {};
@@ -215,7 +218,12 @@ Rectangle {
                 if (initialScope !== null && initialScope.length > 0)
                     navList.scope = initialScope;
             }
+            listView.requestReveal();
         }
+    }
+
+    function _refreshNavModelPreservingScroll(): void {
+        root._refreshNavModel(true);
     }
 
     function _loadHeader(): void {
@@ -241,21 +249,24 @@ Rectangle {
     implicitWidth: root.compact ? Metrics.navRowHeight + Metrics.space12 + 2 * Metrics.space8 : Metrics.sidebarWidth
 
     onHeaderContentChanged: root._loadHeader()
+    onCompactChanged: listView.requestReveal()
+    onSearchTextChanged: listView.requestReveal()
     onFlattenTreeChanged: {
         if (root.flattenTree)
             navList.scope = "";
-        root._refreshNavModel();
+        listView.requestReveal();
+        root._refreshNavModel(false);
     }
     onFlatTitleOverridesChanged: {
         if (root.flattenTree)
-            root._refreshNavModel();
+            root._refreshNavModel(true);
     }
-    onBadgeCountsChanged: root._refreshNavModel()
-    onDirtyBadgesChanged: root._refreshNavModel()
+    onBadgeCountsChanged: root._refreshNavModel(true)
+    onDirtyBadgesChanged: root._refreshNavModel(true)
 
     Component.onCompleted: {
         root._loadHeader();
-        root._refreshNavModel();
+        root._refreshNavModel(false);
     }
 
     PhosphorControl.SidebarRows {
@@ -269,11 +280,11 @@ Rectangle {
         target: rowBuilder
 
         function onRegistryChanged() {
-            Qt.callLater(root._refreshNavModel);
+            Qt.callLater(root._refreshNavModelPreservingScroll);
         }
 
         function onControllerChanged() {
-            Qt.callLater(root._refreshNavModel);
+            Qt.callLater(root._refreshNavModelPreservingScroll);
         }
     }
 
@@ -281,19 +292,23 @@ Rectangle {
         target: root.controller ? root.controller.registry : null
 
         function onPageRegistered() {
-            Qt.callLater(root._refreshNavModel);
+            Qt.callLater(root._refreshNavModelPreservingScroll);
         }
 
         function onVisibleSetChanged() {
-            root._refreshNavModel();
+            root._refreshNavModel(true);
         }
     }
 
     Connections {
         target: root.controller
 
+        function onCurrentPageIdChanged() {
+            listView.requestReveal();
+        }
+
         function onDirtyPagesChanged() {
-            root._refreshNavModel();
+            root._refreshNavModel(true);
         }
 
         function onPageTogglesChanged() {
@@ -373,16 +388,74 @@ Rectangle {
         Flickable {
             id: listView
 
-            function reveal() {
+            property bool _revealPending: true
+            property real _contentHeightFloor: 0
+
+            function holdContentHeight(): void {
+                if (_revealPending)
+                    return;
+                const currentHeight = Math.max(contentHeight, navList.implicitHeight);
+                if (currentHeight <= 0)
+                    return;
+                _contentHeightFloor = currentHeight;
+                contentHeightFloorSettle.restart();
+            }
+
+            function releaseContentHeightFloor(): void {
+                contentHeightFloorSettle.stop();
+                _contentHeightFloor = 0;
+            }
+
+            function clampScroll(): void {
+                if (_contentHeightFloor > 0 || height <= 0)
+                    return;
+                const maxY = Math.max(0, contentHeight - height);
+                if (contentY > maxY)
+                    contentY = maxY;
+                else if (contentY < 0)
+                    contentY = 0;
+            }
+
+            function requestReveal(): void {
+                releaseContentHeightFloor();
+                _revealPending = true;
+                Qt.callLater(listView.reveal);
+            }
+
+            function reveal(): void {
+                if (!_revealPending) {
+                    clampScroll();
+                    return;
+                }
+                if (height <= 0)
+                    return;
+                if (navList.shownScope !== navList.scope)
+                    return;
+                if (navList.implicitHeight <= 0) {
+                    if (root._navEntries.length === 0) {
+                        if (contentY !== 0)
+                            contentY = 0;
+                        _revealPending = false;
+                    }
+                    return;
+                }
                 if (contentHeight <= height) {
                     if (contentY !== 0)
                         contentY = 0;
+                    _revealPending = false;
                     return;
                 }
                 const maxY = contentHeight - height;
                 const row = navList.currentItem;
                 if (!row) {
-                    returnToBounds();
+                    const currentId = root.controller ? root.controller.currentPageId : "";
+                    if (root._findDrillScopeForPage(root._navEntries, currentId, "") !== navList.scope || (navList.scope !== "" && root.currentParentId === currentId)) {
+                        if (contentY !== 0)
+                            contentY = 0;
+                        _revealPending = false;
+                    } else {
+                        clampScroll();
+                    }
                     return;
                 }
                 const top = row.mapToItem(navList, 0, 0).y;
@@ -392,6 +465,7 @@ Rectangle {
                     contentY = Math.min(maxY, top + row.height - height + Metrics.space24);
                 else if (contentY > maxY)
                     contentY = maxY;
+                _revealPending = false;
             }
 
             objectName: "sidebarFlickable"
@@ -402,12 +476,22 @@ Rectangle {
             Layout.topMargin: searchField.visible ? 0 : Metrics.space8
             Layout.bottomMargin: Metrics.space8
             contentWidth: width
-            contentHeight: navList.implicitHeight
+            contentHeight: Math.max(navList.implicitHeight, listView._contentHeightFloor)
             clip: true
             boundsBehavior: Flickable.StopAtBounds
             onHeightChanged: Qt.callLater(listView.reveal)
 
-            QQC2.ScrollBar.vertical: QQC2.ScrollBar {}
+            T.ScrollBar.vertical: Style.ScrollBar {}
+
+            Timer {
+                id: contentHeightFloorSettle
+
+                interval: Motion.fade
+                onTriggered: {
+                    listView._contentHeightFloor = 0;
+                    listView.clampScroll();
+                }
+            }
 
             NavList {
                 id: navList
@@ -422,8 +506,29 @@ Rectangle {
                     if (root.controller)
                         root.controller.currentPageId = id;
                 }
-                onCurrentItemChanged: Qt.callLater(listView.reveal)
-                onHeightChanged: Qt.callLater(listView.reveal)
+                onScopeChanged: {
+                    listView.releaseContentHeightFloor();
+                    listView._revealPending = true;
+                    if (navList.shownScope === navList.scope)
+                        Qt.callLater(listView.reveal);
+                }
+                onShownScopeChanged: {
+                    if (listView._revealPending && navList.shownScope === navList.scope)
+                        Qt.callLater(listView.reveal);
+                }
+                onCurrentItemChanged: {
+                    if (listView._revealPending)
+                        Qt.callLater(listView.reveal);
+                }
+                onImplicitHeightChanged: {
+                    if (listView._contentHeightFloor > 0) {
+                        if (navList.implicitHeight >= listView._contentHeightFloor)
+                            listView.releaseContentHeightFloor();
+                        else
+                            contentHeightFloorSettle.restart();
+                    }
+                    Qt.callLater(listView.reveal);
+                }
             }
         }
 

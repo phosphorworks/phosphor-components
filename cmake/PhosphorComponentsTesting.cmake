@@ -41,8 +41,13 @@ else()
     # nothing listens, as the module does: a test that loads Theme never
     # follows the desktop shell of the machine.
     function(phosphor_apply_test_isolation _target)
-        set_property(TEST ${_target} APPEND PROPERTY ENVIRONMENT
-            "PHOSPHOR_APPEARANCE_SOCKET=${CMAKE_CURRENT_BINARY_DIR}/${_target}-appearance.sock")
+        cmake_parse_arguments(_pati "" "" "SOCKET_VARIABLES" ${ARGN})
+        set(_test_name "${_target}")
+        if(_pati_UNPARSED_ARGUMENTS)
+            list(GET _pati_UNPARSED_ARGUMENTS 0 _test_name)
+        endif()
+        set_property(TEST ${_test_name} APPEND PROPERTY ENVIRONMENT
+            "PHOSPHOR_APPEARANCE_SOCKET=${CMAKE_CURRENT_BINARY_DIR}/${_test_name}-appearance.sock")
     endfunction()
     function(phosphor_append_test_environment _test_name)
         set_property(TEST ${_test_name} APPEND PROPERTY ENVIRONMENT ${ARGN})

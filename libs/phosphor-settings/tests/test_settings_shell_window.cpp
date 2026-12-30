@@ -295,7 +295,9 @@ class TestSettingsShellWindow : public QObject
 private Q_SLOTS:
     void initTestCase()
     {
-        QQuickStyle::setStyle(QStringLiteral("Phosphor.Style"));
+        if (qEnvironmentVariableIsEmpty("QT_QUICK_CONTROLS_STYLE")) {
+            QQuickStyle::setStyle(QStringLiteral("Phosphor.Style"));
+        }
     }
 
     void windowNavigationHistoryAndCloseFlow()
@@ -866,6 +868,398 @@ private Q_SLOTS:
                                   Q_ARG(QString, QStringLiteral("https://example.org/evil")));
         QVERIFY(!opened);
         QCOMPARE(scene.value("lastRejectedFile").toString(), QStringLiteral("https://example.org/evil"));
+    }
+
+    void breadcrumbsFlattenTreeInitialAndAsyncRegistration()
+    {
+        QTemporaryDir tempDir;
+        QVERIFY(tempDir.isValid());
+
+        const QUrl leafUrl = writeTempQml(tempDir, QStringLiteral("Leaf.qml"),
+                                          "import QtQuick\n"
+                                          "Item { property QtObject controller; property QtObject settingsApp }\n");
+        QVERIFY(leafUrl.isValid());
+
+        // Regression test: opening SettingsAppWindow directly in Simple mode
+        // (`flattenTree: true`) with `currentPageId` already set must show the
+        // first page's breadcrumb title immediately instead of empty `< >`.
+        {
+            PhosphorControl::ApplicationController app;
+            auto* categoryCtrl = new TestPageController(QStringLiteral("@category/general"), &app);
+            auto* groupCtrl = new TestPageController(QStringLiteral("group-a"), &app);
+            auto* pageACtrl = new TestPageController(QStringLiteral("page-a"), &app);
+
+            app.registerPage(categoryCtrl, {}, QStringLiteral("General"), {});
+            app.registerPage(groupCtrl, QStringLiteral("@category/general"), QStringLiteral("Display"), {},
+                             QStringLiteral("screen"));
+            app.registerPage(pageACtrl, QStringLiteral("group-a"), QStringLiteral("Alpha"), leafUrl,
+                             QStringLiteral("tune"));
+            app.registry()->setShowAdvanced(false);
+            app.setCurrentPageId(QStringLiteral("page-a"));
+
+            QmlScene scene;
+            scene.engine().rootContext()->setContextProperty(QStringLiteral("testApp"), &app);
+            QVERIFY(
+                scene.load("import QtQuick\n"
+                           "import Phosphor.Settings\n"
+                           "SettingsAppWindow {\n"
+                           "    controller: testApp\n"
+                           "    width: 900\n"
+                           "    height: 600\n"
+                           "    sidebar.flattenTree: !controller.registry.showAdvanced\n"
+                           "    sidebar.flatTitleOverrides: ({ \"page-a\": \"Alpha Flat\" })\n"
+                           "}\n"));
+
+            QTRY_VERIFY(scene.item(QStringLiteral("breadcrumbCurrent")) != nullptr);
+            QQuickItem* currentCrumb = scene.item(QStringLiteral("breadcrumbCurrent"));
+            QVERIFY(currentCrumb->isVisible());
+            QCOMPARE(currentCrumb->property("text").toString(), QStringLiteral("Alpha Flat"));
+        }
+
+        // Regression test: pages registered asynchronously after SettingsBreadcrumbs
+        // is instantiated in `flattenTree: true` mode populate the title once registered.
+        {
+            PhosphorControl::ApplicationController app;
+            app.registry()->setShowAdvanced(false);
+
+            QmlScene scene;
+            scene.engine().rootContext()->setContextProperty(QStringLiteral("testApp"), &app);
+            QVERIFY(
+                scene.load("import QtQuick\n"
+                           "import Phosphor.Settings\n"
+                           "Window {\n"
+                           "    width: 600\n"
+                           "    height: 120\n"
+                           "    SettingsBreadcrumbs {\n"
+                           "        id: crumbs\n"
+                           "        objectName: \"testBreadcrumbs\"\n"
+                           "        anchors.left: parent.left\n"
+                           "        anchors.right: parent.right\n"
+                           "        controller: testApp\n"
+                           "        flattenTree: true\n"
+                           "        flatTitleOverrides: ({ \"late-page\": \"Late Override\" })\n"
+                           "    }\n"
+                           "}\n"));
+
+            QCOMPARE(scene.item(QStringLiteral("breadcrumbCurrent")), nullptr);
+
+            auto* lateCtrl = new TestPageController(QStringLiteral("late-page"), &app);
+            app.registerPage(lateCtrl, {}, QStringLiteral("Late Raw"), leafUrl);
+            app.setCurrentPageId(QStringLiteral("late-page"));
+
+            QTRY_VERIFY(scene.item(QStringLiteral("breadcrumbCurrent")) != nullptr);
+            QQuickItem* currentCrumb = scene.item(QStringLiteral("breadcrumbCurrent"));
+            QVERIFY(currentCrumb->isVisible());
+            QCOMPARE(currentCrumb->property("text").toString(), QStringLiteral("Late Override"));
+        }
+    }
+
+    void sidebarPreservesScrollOnDirtyUpdates()
+    {
+        QTemporaryDir tempDir;
+        QVERIFY(tempDir.isValid());
+
+        const QUrl leafUrl = writeTempQml(tempDir, QStringLiteral("ScrollLeaf.qml"),
+                                          "import QtQuick\n"
+                                          "Item { property QtObject controller; property QtObject settingsApp }\n");
+        QVERIFY(leafUrl.isValid());
+
+        PhosphorControl::ApplicationController app;
+        QList<TestPageController*> leaves;
+        auto* catCtrl = new TestPageController(QStringLiteral("@category/all"), &app);
+        app.registerPage(catCtrl, {}, QStringLiteral("Pages"), {});
+
+        auto* groupCtrl = new TestPageController(QStringLiteral("group-scroll"), &app);
+        app.registerPage(groupCtrl, QStringLiteral("@category/all"), QStringLiteral("Section"), {}, {}, true);
+
+        auto* drillCtrl = new TestPageController(QStringLiteral("group-drill"), &app);
+        app.registerPage(drillCtrl, QStringLiteral("@category/all"), QStringLiteral("Drill Section"), {}, {}, false);
+
+        for (int i = 0; i < 24; ++i) {
+            const QString id = QStringLiteral("page-%1").arg(i);
+            auto* ctrl = new TestPageController(id, &app);
+            const QString parentId = i < 6 ? QStringLiteral("group-scroll")
+                                           : (i < 12 ? QStringLiteral("group-drill") : QStringLiteral("@category/all"));
+            app.registerPage(ctrl, parentId, QStringLiteral("Page %1").arg(i), leafUrl);
+            leaves.append(ctrl);
+        }
+        app.setCurrentPageId(QStringLiteral("page-0"));
+
+        QmlScene scene;
+        scene.engine().rootContext()->setContextProperty(QStringLiteral("testApp"), &app);
+        QVERIFY(
+            scene.load("import QtQuick\n"
+                       "import Phosphor.Settings\n"
+                       "Window {\n"
+                       "    width: 300\n"
+                       "    height: 240\n"
+                       "    SettingsSidebar {\n"
+                       "        id: sidebar\n"
+                       "        objectName: \"testSidebar\"\n"
+                       "        anchors.fill: parent\n"
+                       "        controller: testApp\n"
+                       "        searchEnabled: false\n"
+                       "        dirtyBadges: true\n"
+                       "    }\n"
+                       "}\n"));
+
+        QQuickItem* flick = scene.item(QStringLiteral("sidebarFlickable"));
+        QVERIFY(flick != nullptr);
+        QTRY_VERIFY(flick->property("contentHeight").toReal() > flick->height() + 200.0);
+        // Let initial startup reveal settle before scrolling manually.
+        QTest::qWait(50);
+
+        // Scroll away from currentPageId ("page-0" at y == 0).
+        const qreal targetY = 180.0;
+        QVERIFY(flick->setProperty("contentY", targetY));
+        QCOMPARE(flick->property("contentY").toReal(), targetY);
+
+        // Marking a page dirty triggers dirtyPagesChanged -> _refreshNavModel();
+        // sidebar scroll position must NOT snap back to 0.
+        QSignalSpy dirtySpy(&app, &PhosphorControl::ApplicationController::dirtyPagesChanged);
+        QVERIFY(dirtySpy.isValid());
+        leaves.at(12)->setDirty(true);
+        QTRY_VERIFY(dirtySpy.count() >= 1);
+        QTest::qWait(250);
+        QCOMPARE(flick->property("contentY").toReal(), targetY);
+
+        // Marking the page clean again (Apply/Discard) must also preserve contentY.
+        const int beforeClean = dirtySpy.count();
+        leaves.at(12)->setDirty(false);
+        QTRY_VERIFY(dirtySpy.count() > beforeClean);
+        QTest::qWait(250);
+        QCOMPARE(flick->property("contentY").toReal(), targetY);
+
+        // Real navigation to a page outside the viewport must still reveal it.
+        app.setCurrentPageId(QStringLiteral("page-23"));
+        QTRY_VERIFY(flick->property("contentY").toReal() > targetY + 50.0);
+        const qreal bottomY = flick->property("contentY").toReal();
+
+        // Dirty update while scrolled near the bottom must preserve bottomY.
+        const int beforeBottomDirty = dirtySpy.count();
+        leaves.at(23)->setDirty(true);
+        QTRY_VERIFY(dirtySpy.count() > beforeBottomDirty);
+        QTest::qWait(250);
+        QCOMPARE(flick->property("contentY").toReal(), bottomY);
+
+        // Navigating back to the first page reveals the top again.
+        app.setCurrentPageId(QStringLiteral("page-0"));
+        QTRY_VERIFY(flick->property("contentY").toReal() < targetY);
+
+        // Repeat in flattened (Simple) mode with a multi-leaf drill parent
+        // rendered as an inline category.
+        QObject* sidebarObj = scene.item(QStringLiteral("testSidebar"));
+        QVERIFY(sidebarObj != nullptr);
+        QVERIFY(sidebarObj->setProperty("flattenTree", true));
+        QTRY_VERIFY(flick->property("contentHeight").toReal() > flick->height() + 200.0);
+        QTest::qWait(50);
+
+        QVERIFY(flick->setProperty("contentY", targetY));
+        QCOMPARE(flick->property("contentY").toReal(), targetY);
+
+        const int beforeFlatDirty = dirtySpy.count();
+        leaves.at(12)->setDirty(true);
+        QTRY_VERIFY(dirtySpy.count() > beforeFlatDirty);
+        QTest::qWait(350);
+        QCOMPARE(flick->property("contentY").toReal(), targetY);
+
+        const int beforeFlatClean = dirtySpy.count();
+        leaves.at(12)->setDirty(false);
+        QTRY_VERIFY(dirtySpy.count() > beforeFlatClean);
+        QTest::qWait(350);
+        QCOMPARE(flick->property("contentY").toReal(), targetY);
+    }
+
+    void sidebarCrossScopeDrillFlattenAndAsyncReveal()
+    {
+        QTemporaryDir tempDir;
+        QVERIFY(tempDir.isValid());
+
+        const QUrl leafUrl = writeTempQml(tempDir, QStringLiteral("RevealLeaf.qml"),
+                                          "import QtQuick\n"
+                                          "Item { property QtObject controller; property QtObject settingsApp }\n");
+        QVERIFY(leafUrl.isValid());
+
+        // Findings 1, 2, 4, 5: cross-scope reveal across the 110ms NavList swap,
+        // virtual drill parent without currentPageId, flattenTree inline category
+        // sizing without FlowSpring drift, and simultaneous showAdvancedChanged +
+        // visibleSetChanged.
+        {
+            PhosphorControl::ApplicationController app;
+            auto* catCtrl = new TestPageController(QStringLiteral("@category/all"), &app);
+            app.registerPage(catCtrl, {}, QStringLiteral("Pages"), {});
+
+            auto* inlineCtrl = new TestPageController(QStringLiteral("group-inline"), &app);
+            app.registerPage(inlineCtrl, QStringLiteral("@category/all"), QStringLiteral("Inline Group"), {}, {}, true);
+            for (int i = 0; i < 6; ++i) {
+                auto* ctrl = new TestPageController(QStringLiteral("inline-%1").arg(i), &app);
+                app.registerPage(ctrl, QStringLiteral("group-inline"), QStringLiteral("Inline %1").arg(i), leafUrl);
+            }
+
+            // Short drill parent (2 leaves < 240px viewport) reproduces the cross-scope race
+            // where contentHeight <= height used to clear _revealPending before the 110ms swap.
+            auto* shortDrillCtrl = new TestPageController(QStringLiteral("group-short-drill"), &app);
+            app.registerPage(shortDrillCtrl, QStringLiteral("@category/all"), QStringLiteral("Short Drill"), {}, {},
+                             false);
+            for (int i = 0; i < 2; ++i) {
+                auto* ctrl = new TestPageController(QStringLiteral("sdrill-%1").arg(i), &app);
+                app.registerPage(ctrl, QStringLiteral("group-short-drill"), QStringLiteral("Short %1").arg(i), leafUrl);
+            }
+
+            // Tall virtual drill parent (12 leaves > 240px viewport) does not contain top-* pages.
+            auto* tallDrillCtrl = new TestPageController(QStringLiteral("group-tall-drill"), &app);
+            app.registerPage(tallDrillCtrl, QStringLiteral("@category/all"), QStringLiteral("Tall Drill"), {}, {},
+                             false);
+            for (int i = 0; i < 12; ++i) {
+                auto* ctrl = new TestPageController(QStringLiteral("tdrill-%1").arg(i), &app);
+                app.registerPage(ctrl, QStringLiteral("group-tall-drill"), QStringLiteral("Tall %1").arg(i), leafUrl);
+            }
+
+            // Bottom top-level pages below the inline category and drill parents.
+            for (int i = 0; i < 16; ++i) {
+                auto* ctrl = new TestPageController(QStringLiteral("top-%1").arg(i), &app);
+                app.registerPage(ctrl, QStringLiteral("@category/all"), QStringLiteral("Top %1").arg(i), leafUrl);
+            }
+            app.setCurrentPageId(QStringLiteral("inline-0"));
+
+            QmlScene scene;
+            scene.engine().rootContext()->setContextProperty(QStringLiteral("testApp"), &app);
+            QVERIFY(
+                scene.load("import QtQuick\n"
+                           "import Phosphor.Settings\n"
+                           "Window {\n"
+                           "    width: 300\n"
+                           "    height: 240\n"
+                           "    SettingsSidebar {\n"
+                           "        id: sidebar\n"
+                           "        objectName: \"testSidebar\"\n"
+                           "        anchors.fill: parent\n"
+                           "        controller: testApp\n"
+                           "        searchEnabled: false\n"
+                           "        flattenTree: !controller.registry.showAdvanced\n"
+                           "    }\n"
+                           "}\n"));
+
+            QQuickItem* sidebar = scene.item(QStringLiteral("testSidebar"));
+            QQuickItem* flick = scene.item(QStringLiteral("sidebarFlickable"));
+            QQuickItem* navList = scene.item(QStringLiteral("sidebarNavList"));
+            QVERIFY(sidebar != nullptr);
+            QVERIFY(flick != nullptr);
+            QVERIFY(navList != nullptr);
+
+            auto isCurrentRowInViewport = [&]() -> bool {
+                QQuickItem* row = navList->property("currentItem").value<QQuickItem*>();
+                if (!row || row->height() <= 0.0) {
+                    return false;
+                }
+                const qreal top = row->mapToItem(navList, QPointF(0.0, 0.0)).y();
+                const qreal bottom = top + row->height();
+                const qreal viewTop = flick->property("contentY").toReal();
+                const qreal viewBottom = viewTop + flick->height();
+                return top >= viewTop && bottom <= viewBottom;
+            };
+
+            QTRY_VERIFY(flick->property("contentHeight").toReal() > flick->height() + 200.0);
+            QTRY_VERIFY(!flick->property("_revealPending").toBool());
+
+            // 1. Navigate into the short drill scope, wait for the 110ms swap to finish.
+            app.setCurrentPageId(QStringLiteral("sdrill-0"));
+            QTRY_COMPARE(navList->property("shownScope").toString(), QStringLiteral("Short Drill"));
+            QTRY_VERIFY(flick->property("contentHeight").toReal() <= flick->height());
+            QTRY_VERIFY(!flick->property("_revealPending").toBool());
+
+            // Navigate directly back out to the bottom top-level page; reveal must wait for
+            // shownScope === scope after the 110ms fade-out and scroll the item into view.
+            app.setCurrentPageId(QStringLiteral("top-15"));
+            QTRY_COMPARE(navList->property("shownScope").toString(), QString());
+            QTRY_VERIFY(!flick->property("_revealPending").toBool());
+            QVERIFY(flick->property("contentY").toReal() > 100.0);
+            QVERIFY(isCurrentRowInViewport());
+
+            // 4. Drilling into a tall virtual drill parent that does not contain currentPageId
+            // must reset contentY to 0 and clear _revealPending after the swap.
+            QMetaObject::invokeMethod(sidebar, "drillInto", Q_ARG(QString, QStringLiteral("group-tall-drill")));
+            QTRY_COMPARE(navList->property("shownScope").toString(), QStringLiteral("Tall Drill"));
+            QTRY_VERIFY(flick->property("contentHeight").toReal() > flick->height());
+            QTRY_VERIFY(!flick->property("_revealPending").toBool());
+            QCOMPARE(flick->property("contentY").toReal(), 0.0);
+
+            // Leave the drill scope back to top-level so top-15 is revealed below inline categories.
+            QMetaObject::invokeMethod(sidebar, "drillOut");
+            QTRY_COMPARE(navList->property("shownScope").toString(), QString());
+            QTRY_VERIFY(!flick->property("_revealPending").toBool());
+            QVERIFY(flick->property("contentY").toReal() > 100.0);
+            QVERIFY(isCurrentRowInViewport());
+
+            // 2 & 5. Toggle flattenTree via setShowAdvanced(false) (emitting showAdvancedChanged +
+            // visibleSetChanged together) while currentPageId sits below inline categories.
+            // Fresh inline category delegates must size immediately instead of springing from 0
+            // over 350ms, and holdContentHeight() must not fight the in-flight reveal.
+            app.registry()->setShowAdvanced(false);
+            QTRY_COMPARE(sidebar->property("flattenTree").toBool(), true);
+            QTest::qWait(450);
+            QCOMPARE(flick->property("_contentHeightFloor").toReal(), 0.0);
+            QCOMPARE(flick->property("_revealPending").toBool(), false);
+            QVERIFY(flick->property("contentY").toReal() > 100.0);
+            QVERIFY(isCurrentRowInViewport());
+
+            // Direct flattenTree toggle back and forth also keeps the current row in view.
+            app.registry()->setShowAdvanced(true);
+            QTRY_COMPARE(sidebar->property("flattenTree").toBool(), false);
+            QTest::qWait(450);
+            QVERIFY(isCurrentRowInViewport());
+        }
+
+        // Finding 3: pages registered asynchronously after an initially empty SettingsSidebar
+        // must still trigger the startup reveal for the initial currentPageId.
+        {
+            PhosphorControl::ApplicationController app;
+
+            QmlScene scene;
+            scene.engine().rootContext()->setContextProperty(QStringLiteral("testApp"), &app);
+            QVERIFY(
+                scene.load("import QtQuick\n"
+                           "import Phosphor.Settings\n"
+                           "Window {\n"
+                           "    width: 300\n"
+                           "    height: 240\n"
+                           "    SettingsSidebar {\n"
+                           "        id: sidebar\n"
+                           "        objectName: \"asyncSidebar\"\n"
+                           "        anchors.fill: parent\n"
+                           "        controller: testApp\n"
+                           "        searchEnabled: false\n"
+                           "    }\n"
+                           "}\n"));
+
+            QQuickItem* flick = scene.item(QStringLiteral("sidebarFlickable"));
+            QQuickItem* navList = scene.item(QStringLiteral("sidebarNavList"));
+            QVERIFY(flick != nullptr);
+            QVERIFY(navList != nullptr);
+
+            // Let initial empty-model reveal clear _revealPending before pages arrive.
+            QTRY_VERIFY(!flick->property("_revealPending").toBool());
+            QTest::qWait(50);
+
+            auto* catCtrl = new TestPageController(QStringLiteral("@category/async"), &app);
+            app.registerPage(catCtrl, {}, QStringLiteral("Async"), {});
+            for (int i = 0; i < 20; ++i) {
+                auto* ctrl = new TestPageController(QStringLiteral("async-%1").arg(i), &app);
+                app.registerPage(ctrl, QStringLiteral("@category/async"), QStringLiteral("Async %1").arg(i), leafUrl);
+            }
+            app.setCurrentPageId(QStringLiteral("async-19"));
+
+            QTRY_VERIFY(flick->property("contentHeight").toReal() > flick->height() + 200.0);
+            QTRY_VERIFY(!flick->property("_revealPending").toBool());
+            QVERIFY(flick->property("contentY").toReal() > 100.0);
+
+            QQuickItem* row = navList->property("currentItem").value<QQuickItem*>();
+            QVERIFY(row != nullptr);
+            const qreal top = row->mapToItem(navList, QPointF(0.0, 0.0)).y();
+            const qreal viewTop = flick->property("contentY").toReal();
+            QVERIFY(top >= viewTop);
+            QVERIFY(top + row->height() <= viewTop + flick->height());
+        }
     }
 };
 

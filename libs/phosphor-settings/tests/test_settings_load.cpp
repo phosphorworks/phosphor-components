@@ -73,7 +73,9 @@ class TestSettingsLoad : public QObject
 private Q_SLOTS:
     void initTestCase()
     {
-        QQuickStyle::setStyle(QStringLiteral("Phosphor.Style"));
+        if (qEnvironmentVariableIsEmpty("QT_QUICK_CONTROLS_STYLE")) {
+            QQuickStyle::setStyle(QStringLiteral("Phosphor.Style"));
+        }
     }
 
     void load_data()
@@ -163,6 +165,8 @@ private Q_SLOTS:
                      qPrintable(relPath + QStringLiteral(" references Kirigami")));
             QVERIFY2(!content.contains(QLatin1String("org.phosphor.animation")),
                      qPrintable(relPath + QStringLiteral(" imports org.phosphor.animation")));
+            QVERIFY2(!content.contains(QLatin1String("QtQuick.Controls")),
+                     qPrintable(relPath + QStringLiteral(" imports QtQuick.Controls instead of Phosphor.Style")));
 
             for (const auto& match : controlImportRe.globalMatch(content)) {
                 QVERIFY2(match.hasCaptured(1) && match.captured(1) == QLatin1String("PhosphorControl"),

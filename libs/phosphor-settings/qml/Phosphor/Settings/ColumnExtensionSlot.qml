@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
 import QtQuick
-import QtQuick.Controls as QQC2
 import Phosphor.Design
+import Phosphor.Style as Style
 import org.phosphor.control as PhosphorControl
 import "LoaderHelpers.js" as PhosphorLoaderHelpers
 
@@ -260,8 +260,11 @@ Item {
                     id: chipHover
                 }
 
-                QQC2.ToolTip.visible: chipHover.hovered && cellHost.entry !== null && cellHost.entry.error.length > 0
-                QQC2.ToolTip.text: cellHost.entry ? cellHost.entry.error : ""
+                Style.ToolTip {
+                    parent: fallbackChip
+                    visible: chipHover.hovered && cellHost.entry !== null && cellHost.entry.error.length > 0
+                    text: cellHost.entry ? cellHost.entry.error : ""
+                }
             }
         }
     }
