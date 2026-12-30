@@ -230,6 +230,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
 
 ### Fixed
 
+- `ExtensionSlot`, `TabExtensionSlot` and `ColumnExtensionSlot` no longer call a function of a page that is already
+  closing. Before, QML wrote "attempted to evaluate a function in an invalid context" to the log.
 - Return and Enter press each button that has the keyboard, as Space does: `IconButton`, `PushButton`, `ListRow`, `Tile`
   and all other buttons of `Phosphor.Design`, `Phosphor.Style`, `Phosphor.Components` and `Phosphor.Settings`. Before,
   only a few of them took these keys. The click comes when the user releases the key. A held key is one click, and a

@@ -65,3 +65,12 @@ function activateTabsFor(item) {
         p = p.parent;
     }
 }
+
+// Takes the anchor of an item that goes out of the page that has it. A page that closes too gets no call: its functions
+// do not work any more.
+function unregisterAnchor(registry, anchorId, item) {
+    if (!registry || registry.searchAnchorsClosed === true)
+        return;
+    if (typeof registry.unregisterSearchAnchor === "function")
+        registry.unregisterSearchAnchor(anchorId, item);
+}

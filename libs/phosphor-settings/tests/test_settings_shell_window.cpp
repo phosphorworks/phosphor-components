@@ -20,7 +20,10 @@
 
 #include <QDir>
 #include <QFile>
+#include <QPointer>
+#include <QQmlComponent>
 #include <QQmlContext>
+#include <QQmlEngine>
 #include <QQuickItem>
 #include <QQuickStyle>
 #include <QQuickWindow>
@@ -696,6 +699,103 @@ private Q_SLOTS:
         // Toggling wide updates targetCellWidth and propagates cellWidth to loaded control.
         QVERIFY(colSlot->setProperty("wide", true));
         QTRY_VERIFY(colCtrl->property("cellWidth").toReal() > 0.0);
+    }
+
+    // A slot takes the anchor of a section out of its page when the section goes. When the page closes with the slot,
+    // the slot calls nothing: the functions of the page do not work any more.
+    void aSlotClosesWithItsPage_data()
+    {
+        QTest::addColumn<QString>("slot");
+        QTest::addColumn<QString>("way");
+        for (const char* const slot : {"ExtensionSlot", "TabExtensionSlot", "ColumnExtensionSlot"}) {
+            for (const char* const way : {"owner", "loader"}) {
+                QTest::addRow("%s, %s", slot, way) << QString::fromLatin1(slot) << QString::fromLatin1(way);
+            }
+        }
+    }
+    void aSlotClosesWithItsPage()
+    {
+        QFETCH(const QString, slot);
+        QFETCH(const QString, way);
+        QTest::failOnWarning();
+
+        QTemporaryDir dir;
+        const QUrl section = writeTempQml(dir, QStringLiteral("Section.qml"),
+                                          "import QtQuick\n"
+                                          "Item { required property QtObject domain; implicitWidth: 40; "
+                                          "implicitHeight: 20 }\n");
+        // A page of a module is a type of its own.
+        writeTempQml(dir, QStringLiteral("SectionsPage.qml"),
+                     "import QtQuick\n"
+                     "import Phosphor.Settings\n"
+                     "SettingsFlickable {\n"
+                     "    default property alias sections: column.data\n"
+                     "    width: 400\n"
+                     "    height: 300\n"
+                     "    Column { id: column; width: parent.width }\n"
+                     "}\n");
+        const QUrl pageUrl = writeTempQml(dir, QStringLiteral("SlotPage.qml"),
+                                          QStringLiteral("import QtQuick\n"
+                                                         "import Phosphor.Settings\n"
+                                                         "SectionsPage {\n"
+                                                         "    %1 { width: 300; settingsApp: testApp; "
+                                                         "pageId: \"mod-a:main\"; slot: \"extra\" }\n"
+                                                         "}\n")
+                                              .arg(slot)
+                                              .toUtf8());
+
+        PhosphorControl::ApplicationController app;
+        auto* const domain = new TestDomain(&app);
+        const QString anchor = QStringLiteral("mod-b:sec");
+        bool isThere = true;
+        QVERIFY(app.setExtensionProvider(&app, [&](const QString&, const QString&) -> QVariantList {
+            if (!isThere) {
+                return {};
+            }
+            return {QVariantMap{{QStringLiteral("id"), anchor},
+                                {QStringLiteral("moduleId"), QStringLiteral("mod-b")},
+                                {QStringLiteral("moduleName"), QStringLiteral("Beta")},
+                                {QStringLiteral("name"), QStringLiteral("Section")},
+                                {QStringLiteral("qmlSource"), section},
+                                {QStringLiteral("domain"), QVariant::fromValue<QObject*>(domain)}}};
+        }));
+
+        QQmlEngine engine;
+        engine.rootContext()->setContextProperty(QStringLiteral("testApp"), &app);
+        engine.rootContext()->setContextProperty(QStringLiteral("testPage"), pageUrl);
+        QQuickWindow window;
+        window.resize(500, 400);
+        QQmlComponent component(&engine);
+        if (way == QLatin1String("loader")) {
+            component.setData("import QtQuick\nLoader { source: testPage }\n", QUrl(QStringLiteral("inline.qml")));
+        } else {
+            component.loadUrl(pageUrl);
+        }
+        QVERIFY2(!component.isError(), qPrintable(component.errorString()));
+        std::unique_ptr<QObject> object(component.create());
+        QVERIFY2(object, qPrintable(component.errorString()));
+        qobject_cast<QQuickItem*>(object.get())->setParentItem(window.contentItem());
+        const QPointer<QObject> page =
+            way == QLatin1String("loader") ? object->property("item").value<QObject*>() : object.get();
+        QVERIFY(page);
+        const auto anchors = [&page] {
+            return page->property("_searchAnchors").toMap().keys();
+        };
+        QTRY_COMPARE(anchors(), QStringList{anchor});
+
+        isThere = false;
+        Q_EMIT app.extensionsChanged(QStringLiteral("mod-a:main"));
+        QTRY_COMPARE(anchors(), QStringList());
+        isThere = true;
+        Q_EMIT app.extensionsChanged(QStringLiteral("mod-a:main"));
+        QTRY_COMPARE(anchors(), QStringList{anchor});
+
+        if (way == QLatin1String("loader")) {
+            QVERIFY(object->setProperty("active", false));
+        } else {
+            object.reset();
+        }
+        QTRY_VERIFY(!page);
     }
 
     void modulePageAboutShortcutsAndConfigFiles()

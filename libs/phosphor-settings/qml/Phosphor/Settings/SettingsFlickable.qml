@@ -20,6 +20,9 @@ Flickable {
     property real naturalContentHeight: 0
     property real _contentHeightFloor: 0
 
+    // The page is closing, and its functions do not work any more. A page is often a type of its own, and QML closes the
+    // contexts of its base types first. The items on the page close after that.
+    property bool searchAnchorsClosed: false
     property var _searchAnchors: ({})
     property Item _revealPendingItem: null
     property var _revealPendingCards: []
@@ -35,6 +38,8 @@ Flickable {
     contentHeight: Math.max(settingsFlickable.naturalContentHeight, settingsFlickable._contentHeightFloor)
 
     T.ScrollBar.vertical: Style.ScrollBar {}
+
+    Component.onDestruction: settingsFlickable.searchAnchorsClosed = true
 
     function holdContentHeight() {
         settingsFlickable._contentHeightFloor = settingsFlickable.contentHeight;
