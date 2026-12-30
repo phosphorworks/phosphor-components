@@ -81,6 +81,8 @@ Item {
             T.AbstractButton {
                 id: day
 
+                Keys.forwardTo: HeldKeys
+
                 required property int index
                 readonly property date date: new Date(root._origin.getFullYear(), root._origin.getMonth(), root._origin.getDate() + index)
                 readonly property bool inMonth: date.getMonth() === root.month

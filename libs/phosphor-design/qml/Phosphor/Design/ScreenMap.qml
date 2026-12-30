@@ -61,6 +61,8 @@ Item {
         T.AbstractButton {
             id: screen
 
+            Keys.forwardTo: HeldKeys
+
             required property var modelData
             readonly property string key: (modelData.id !== undefined && modelData.id !== null && String(modelData.id).length > 0) ? String(modelData.id) : String(modelData.name ?? "")
             readonly property bool on: key !== "" && key === root.current

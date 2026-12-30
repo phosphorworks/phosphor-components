@@ -138,6 +138,8 @@ RowLayout {
             T.AbstractButton {
                 id: ancestorButton
 
+                Keys.forwardTo: HeldKeys
+
                 objectName: !segmentRow.isLast ? "breadcrumbSegment:" + segmentRow.modelData.id : ""
                 visible: !segmentRow.isLast
                 Layout.alignment: Qt.AlignVCenter

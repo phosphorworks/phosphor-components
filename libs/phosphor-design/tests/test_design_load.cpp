@@ -39,9 +39,9 @@ private Q_SLOTS:
         // none where the property is a color, so this test does not find it.
         QTest::failOnWarning(QRegularExpression(QStringLiteral("\\.qml:\\d+")));
 
-        static const QSet<QString> singletons{QStringLiteral("Icons"), QStringLiteral("Metrics"),
-                                              QStringLiteral("Motion"), QStringLiteral("TextMenus"),
-                                              QStringLiteral("Theme")};
+        static const QSet<QString> singletons{QStringLiteral("HeldKeys"),  QStringLiteral("Icons"),
+                                              QStringLiteral("Metrics"),   QStringLiteral("Motion"),
+                                              QStringLiteral("TextMenus"), QStringLiteral("Theme")};
         const QString source = singletons.contains(name)
             ? QStringLiteral("import QtQuick\nimport Phosphor.Design\nQtObject { property var token: %1 }\n").arg(name)
             : QStringLiteral("import QtQuick\nimport Phosphor.Design\n%1 {}\n").arg(name);

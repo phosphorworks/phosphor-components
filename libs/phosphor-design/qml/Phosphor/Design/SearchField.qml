@@ -38,6 +38,10 @@ T.TextField {
         editor: control
     }
 
+    // A held Return gives `accepted` one time. Qt gives it for each repeat.
+    Keys.onPressed: event => {
+        event.accepted = event.isAutoRepeat && (event.key === Qt.Key_Return || event.key === Qt.Key_Enter);
+    }
     Keys.onEscapePressed: event => {
         // A held key must not also close what the field is in.
         event.accepted = text !== "" || event.isAutoRepeat;

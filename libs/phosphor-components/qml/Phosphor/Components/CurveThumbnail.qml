@@ -19,6 +19,8 @@ import "CurveMath.js" as CurveMath
 T.AbstractButton {
     id: root
 
+    Keys.forwardTo: Design.HeldKeys
+
     /// Curve string: "cubic-bezier(...)", "x1,y1,x2,y2", CSS keyword,
     /// named elastic/bounce curve, or "spring:omega,zeta".
     property string curve: "cubic-bezier(0.33, 1.00, 0.68, 1.00)"

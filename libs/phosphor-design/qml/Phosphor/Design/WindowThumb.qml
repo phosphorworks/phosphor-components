@@ -13,6 +13,8 @@ import QtQuick.Templates as T
 T.AbstractButton {
     id: root
 
+    Keys.forwardTo: HeldKeys
+
     property string iconName
     property url picture
 

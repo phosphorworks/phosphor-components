@@ -71,6 +71,8 @@ Rectangle {
         T.AbstractButton {
             id: act
 
+            Keys.forwardTo: HeldKeys
+
             anchors.verticalCenter: parent.verticalCenter
             visible: root.actionText !== ""
             implicitWidth: actLabel.implicitWidth + 2 * Metrics.space8

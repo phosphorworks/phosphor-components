@@ -64,6 +64,8 @@ Item {
                 T.AbstractButton {
                     id: chip
 
+                    Keys.forwardTo: HeldKeys
+
                     implicitWidth: keys.implicitWidth + 2 * Metrics.space8
                     implicitHeight: Metrics.controlHeight
                     onClicked: root.changeRequested(entry.index)

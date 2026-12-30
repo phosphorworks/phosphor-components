@@ -558,6 +558,8 @@ Item {
                                         T.AbstractButton {
                                             id: reference
 
+                                            Keys.forwardTo: HeldKeys
+
                                             objectName: "issueLink"
                                             implicitWidth: number.implicitWidth
                                             implicitHeight: Metrics.lineBody
@@ -565,18 +567,12 @@ Item {
                                             onClicked: root.issueActivated(issueEntry.modelData, release.modelData.name)
                                             Keys.onReturnPressed: event => {
                                                 event.accepted = true;
-                                                if (!event.isAutoRepeat)
-                                                    root.issueActivated(issueEntry.modelData, release.modelData.name);
+                                                root.issueActivated(issueEntry.modelData, release.modelData.name);
                                             }
                                             Keys.onEnterPressed: event => {
                                                 event.accepted = true;
-                                                if (!event.isAutoRepeat)
-                                                    root.issueActivated(issueEntry.modelData, release.modelData.name);
+                                                root.issueActivated(issueEntry.modelData, release.modelData.name);
                                             }
-
-                                            // A button takes each repeat of Space as a click.
-                                            Keys.onSpacePressed: event => event.accepted = event.isAutoRepeat
-                                            Keys.onReleased: event => event.accepted = event.isAutoRepeat && event.key === Qt.Key_Space
 
                                             Accessible.role: Accessible.Link
                                             Accessible.name: qsTr("Issue %1").arg(issueEntry.modelData)

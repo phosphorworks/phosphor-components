@@ -486,6 +486,8 @@ Item {
                 T.AbstractButton {
                     id: swatch
 
+                    Keys.forwardTo: HeldKeys
+
                     required property color modelData
                     readonly property bool current: Qt.colorEqual(Qt.rgba(modelData.r, modelData.g, modelData.b, 1), Qt.rgba(root.color.r, root.color.g, root.color.b, 1))
 

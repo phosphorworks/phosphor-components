@@ -96,6 +96,8 @@ Rectangle {
         T.AbstractButton {
             id: pattern
 
+            Keys.forwardTo: HeldKeys
+
             anchors.verticalCenter: parent.verticalCenter
             visible: root.regexVisible
             implicitWidth: Metrics.controlHeight
@@ -133,6 +135,7 @@ Rectangle {
             enabled: root.count > 0
             iconName: "chevronLeft"
             text: qsTr("Match before")
+            autoRepeat: true
             onClicked: root.previous()
         }
 
@@ -141,6 +144,7 @@ Rectangle {
             enabled: root.count > 0
             iconName: "chevronRight"
             text: qsTr("Match after")
+            autoRepeat: true
             onClicked: root.next()
         }
 

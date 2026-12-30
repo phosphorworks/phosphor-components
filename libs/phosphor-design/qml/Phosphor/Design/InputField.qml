@@ -39,7 +39,7 @@ T.TextField {
 
     // Escape hides the list until the user types again.
     property bool _dismissed: false
-    // Return or Escape gave an answer to the list, and the user can still hold the key.
+    // Escape closed the list, and the user can still hold the key.
     property bool _held: false
     readonly property bool _completing: completions.length > 0 && errorText === "" && !_dismissed
 
@@ -81,10 +81,11 @@ T.TextField {
     Keys.onPressed: event => {
         const isReturn = event.key === Qt.Key_Return || event.key === Qt.Key_Enter;
         const isEscape = event.key === Qt.Key_Escape;
-        if (!event.isAutoRepeat && (isReturn || isEscape))
+        if (!event.isAutoRepeat && isEscape)
             _held = false;
-        // A held key is one answer to the list. It then does not accept the text or close what the field is in.
-        if (event.isAutoRepeat && (isReturn || isEscape) && (_held || (_completing && (isEscape || completionIndex >= 0)))) {
+        // A held key is one answer. Qt gives `accepted` for each repeat of Return. A held Escape that closed the list
+        // must not also close what the field is in.
+        if (event.isAutoRepeat && (isReturn || (isEscape && (_held || _completing)))) {
             event.accepted = true;
             return;
         }
@@ -100,7 +101,6 @@ T.TextField {
             completionPicked(Math.max(0, completionIndex));
             event.accepted = true;
         } else if (isReturn && completionIndex >= 0) {
-            _held = true;
             completionPicked(completionIndex);
             event.accepted = true;
         } else if (isEscape) {

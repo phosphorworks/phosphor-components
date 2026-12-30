@@ -11,6 +11,8 @@ import Phosphor.Design
 T.Switch {
     id: control
 
+    Keys.forwardTo: HeldKeys
+
     // The room that the text leaves for the track.
     readonly property real _trackRoom: control.text && control.indicator ? control.indicator.width + control.spacing : 0
 

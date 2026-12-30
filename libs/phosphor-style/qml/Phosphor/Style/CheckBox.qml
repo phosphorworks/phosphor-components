@@ -8,6 +8,8 @@ import Phosphor.Design
 T.CheckBox {
     id: control
 
+    Keys.forwardTo: HeldKeys
+
     implicitWidth: Math.max(implicitBackgroundWidth + leftInset + rightInset, implicitContentWidth + leftPadding + rightPadding)
     implicitHeight: Math.max(implicitBackgroundHeight + topInset + bottomInset, implicitContentHeight + topPadding + bottomPadding, implicitIndicatorHeight + topPadding + bottomPadding)
     padding: 0

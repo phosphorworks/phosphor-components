@@ -14,6 +14,8 @@ import QtQuick.Templates as T
 T.Button {
     id: control
 
+    Keys.forwardTo: HeldKeys
+
     property color color: Theme.accent
     property bool showValue: true
     property bool picker: true

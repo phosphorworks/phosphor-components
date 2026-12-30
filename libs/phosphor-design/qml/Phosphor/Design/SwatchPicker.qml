@@ -25,6 +25,8 @@ Row {
         delegate: T.AbstractButton {
             id: swatch
 
+            Keys.forwardTo: HeldKeys
+
             required property var modelData
             readonly property bool on: modelData[0] === root.value
 

@@ -336,6 +336,8 @@ Item {
                 delegate: T.AbstractButton {
                     id: presetButton
 
+                    Keys.forwardTo: Design.HeldKeys
+
                     objectName: "curveEditorPresetButton"
                     required property var modelData
                     readonly property bool isCurrent: {

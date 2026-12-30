@@ -448,6 +448,8 @@ Item {
             T.AbstractButton {
                 id: item
 
+                Keys.forwardTo: HeldKeys
+
                 readonly property int index: entry.index
                 readonly property var modelData: entry.modelData
                 readonly property bool isCurrent: index === root.current

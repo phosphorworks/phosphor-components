@@ -16,6 +16,8 @@ import QtQuick.Templates as T
 T.MenuItem {
     id: control
 
+    Keys.forwardTo: HeldKeys
+
     // The plate below the current entry.
     component Plate: Rectangle {
         property bool current: false
