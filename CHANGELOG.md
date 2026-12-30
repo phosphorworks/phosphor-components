@@ -240,6 +240,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
   one. Before, long buttons left the card or covered each other.
 - `PushButton`, and `ToolButton`, `TabButton`, `ItemDelegate` and `MenuItem` of `Phosphor.Style`, have their full
   implicit size while they hide. Before, a hidden control gave its minimum size.
+- A held Return, Enter or Space on a button of a `DialogCard` is one answer. Before, the button gave its signal again for
+  each repeat of the key.
 - `DialogCard` shows a text that comes after the card opened. Before, the text stayed hidden when the card opened without
   one. `AlgorithmPreviewCard` without a title does the same for badges that come later.
 - `PushButton`, and `ToolButton`, `TabButton`, `ItemDelegate` and `MenuItem` of `Phosphor.Style`, make an image item only

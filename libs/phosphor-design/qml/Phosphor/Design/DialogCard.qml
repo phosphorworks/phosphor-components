@@ -35,7 +35,7 @@ import QtQuick
 //
 // The keys reach the card while it or one of its buttons has the keyboard. Call
 // `forceActiveFocus()` when the question shows. Return on a button that has the keyboard takes that
-// button. The buttons are in the order of the screen, also for Tab.
+// button, one time for a key that the user holds. The buttons are in the order of the screen, also for Tab.
 //
 //   DialogCard {
 //       title: qsTr("Save report.pdf?")
@@ -121,6 +121,22 @@ Rectangle {
             event.accepted = true;
         } else {
             event.accepted = false;
+        }
+    }
+
+    // A key that the user holds is one answer. A T.Button takes each repeat of Space as a click.
+    component AnswerButton: PushButton {
+        signal taken
+
+        onClicked: taken()
+        Keys.onPressed: event => {
+            const isReturn = event.key === Qt.Key_Return || event.key === Qt.Key_Enter;
+            event.accepted = isReturn || (event.isAutoRepeat && event.key === Qt.Key_Space);
+            if (isReturn && !event.isAutoRepeat)
+                taken();
+        }
+        Keys.onReleased: event => {
+            event.accepted = event.isAutoRepeat && event.key === Qt.Key_Space;
         }
     }
 
@@ -221,7 +237,7 @@ Rectangle {
                 y: buttons._isSplit ? 0 : buttons._centered(buttons.height, implicitHeight)
                 implicitHeight: _isStacked ? _extraHeight + Metrics.gap + toolSlot.implicitHeight : Math.max(_extraHeight, toolSlot.implicitHeight)
 
-                PushButton {
+                AnswerButton {
                     id: extra
 
                     y: leading._isStacked ? 0 : buttons._centered(leading.implicitHeight, height)
@@ -230,9 +246,7 @@ Rectangle {
                     flat: true
                     text: root.extraText
                     font.pixelSize: root._scaled("textBody")
-                    onClicked: root.extraClicked()
-                    Keys.onReturnPressed: root.extraClicked()
-                    Keys.onEnterPressed: root.extraClicked()
+                    onTaken: root.extraClicked()
                 }
 
                 Row {
@@ -260,18 +274,11 @@ Rectangle {
 
                     model: root._rejectFirst ? ["accept", "reject"] : ["reject", "accept"]
 
-                    PushButton {
+                    AnswerButton {
                         id: answer
 
                         required property string modelData
                         readonly property bool _safe: (modelData === "reject") === root._rejectFirst
-
-                        function _take() {
-                            if (modelData === "accept")
-                                root.accepted();
-                            else
-                                root.rejected();
-                        }
 
                         objectName: modelData
                         width: Math.min(implicitWidth, buttons.width)
@@ -284,9 +291,7 @@ Rectangle {
                         // Dim also in a card that fades out, where the other buttons are not.
                         opacity: modelData === "accept" && !root.acceptEnabled ? Theme.disabled : Theme.disabledOpacity(answer)
                         onEnabledChanged: root._keepKeyboard()
-                        onClicked: _take()
-                        Keys.onReturnPressed: _take()
-                        Keys.onEnterPressed: _take()
+                        onTaken: modelData === "accept" ? root.accepted() : root.rejected()
                     }
                 }
             }
