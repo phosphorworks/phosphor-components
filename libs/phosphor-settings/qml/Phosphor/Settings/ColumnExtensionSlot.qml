@@ -139,6 +139,15 @@ Item {
         }
     }
 
+    // The line above each row, but not above the first row of its group. The row below is always the first in this item.
+    Rectangle {
+        objectName: "columnExtensionLine"
+        width: parent.width
+        height: Metrics.lineWidth
+        color: Theme.line
+        visible: root.y > 0
+    }
+
     SettingColumnsRow {
         id: columnsRow
 

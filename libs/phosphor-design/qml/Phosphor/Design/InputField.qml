@@ -35,6 +35,9 @@ T.TextField {
     property var completions: []
     property int completionIndex: -1
 
+    // The user works in the field. Its menu takes the focus and gives it back, so `activeFocus` alone does not tell it.
+    readonly property bool editing: activeFocus || fieldMenu.isOpen()
+
     signal completionPicked(int index)
 
     // Escape hides the list until the user types again.
@@ -60,6 +63,10 @@ T.TextField {
     font.family: Metrics.fontUi
     font.pixelSize: Metrics.textRow
     font.weight: Metrics.weightBody
+    // The ligatures of the font show "--" as one dash. The user must see the text of a command as it is.
+    font.features: {
+        "liga": 0
+    }
 
     Accessible.description: errorText
 

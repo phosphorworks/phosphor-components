@@ -29,6 +29,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
   `PhosphorControl`. It adds `SettingsAppWindow`, `SettingsSidebar`, `SettingsBreadcrumbs`, `PageHost`,
   `UnsavedChangesFooter`, `DiscardChangesDialog`, `ModulePage`, `AboutPage`, `ExtensionSlot`, `ExtensionFrame`,
   `TabExtensionSlot`, `ColumnExtensionSlot`, `SettingsFlickable`, `ShortcutTablePage` and `ConfigFilesSection`.
+- `Phosphor.Settings` adds `OwnValueList`, `ChipList` and `PairList` for settings pages. `OwnValueList` is a list that
+  also takes a value of the user, `ChipList` is a set of short words, and `PairList` has names with a value. The static
+  module needs `PhosphorStyleQmlplugin` now. (phosphorworks/workspace#28)
+- `InputField` has `editing`, which stays true while the menu of the field is open. (phosphorworks/workspace#28)
 - `TextMenu` is the menu of a text field: Undo, Redo, Cut, Copy, Paste, Delete and Select all, with their keys. In a
   password field, Cut and Copy stay dim. `FieldMenu` gives this menu to a field. `InputField`, `SearchField`, the value
   field of `ColorPicker` and the `TextField` and `SpinBox` of `Phosphor.Style` have it. Before, they had no menu.
@@ -255,6 +259,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
   card. A check box, a radio button and a switch take only Space, as before.
 - An open `ExpandRow` no longer cuts off the focus ring of a control at its edge. It cuts its rows off only while it opens
   or closes.
+- `SettingRow`, `SettingColumnsRow` and `ExpandRow` draw no line above the first row of a group that starts with a
+  hidden row or an empty `Repeater`. (phosphorworks/workspace#28)
+- `InputField`, `Chip` and the name of a `SettingRow` show `--` as two hyphens. Before, the font drew one dash, so a
+  command looked wrong. (phosphorworks/workspace#28)
 - `CurveEditorPanel` no longer rounds the value of a point when the user only visits its field.
 - The value field of `ColorPicker` no longer keeps its error mark when a bar or a swatch gives a new color. It also
   shows a new color of the app while it has the focus and the user does not type.

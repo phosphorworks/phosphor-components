@@ -71,6 +71,10 @@ Rectangle {
             font.family: Metrics.fontUi
             font.pixelSize: Metrics.textCaption
             font.weight: Metrics.weightStrong
+            // A chip can show a value of the user. The ligatures of the font show "--" as one dash.
+            font.features: {
+                "liga": 0
+            }
         }
     }
 }

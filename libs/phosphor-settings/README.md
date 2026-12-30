@@ -34,6 +34,9 @@ settings pages for settings applications in the suite.
 | `TabExtensionSlot` | Merged built-in and extension tab bar using `TabExtensionModel`, keyboard navigation and `activateTabForItem()` |
 | `ColumnExtensionSlot` | Feeds `ExtensionSlotModel` entries into `SettingColumnsRow` with per-column failure fallback |
 | `SettingsFlickable` | Kirigami-free `Flickable` implementing search anchor registration, deep-link reveal and model-swap scroll preservation |
+| `OwnValueList` | List of values that also takes a value of the user in a field below it |
+| `ChipList` | Set of short words with a remove button at each and a field for a new word |
+| `PairList` | Rows of names with a value, and a row that adds a pair |
 | `ShortcutTablePage` | Wrapper connecting `ShortcutTableModel` to `Phosphor.Design.ShortcutTable` |
 | `ConfigFilesSection` | Wrapper connecting `configFiles` to `Phosphor.Design.ConfigFilesList` with validated local file opening |
 

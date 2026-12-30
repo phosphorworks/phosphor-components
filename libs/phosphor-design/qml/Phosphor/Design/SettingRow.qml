@@ -36,11 +36,7 @@ Item {
         width: parent.width
         height: Metrics.lineWidth
         color: Theme.line
-        visible: {
-            // A new order of the rows changes the position, but it gives no signal for `children`.
-            void root.y;
-            return root.parent !== null && root.parent.children[0] !== root;
-        }
+        visible: root.y > 0
     }
 
     Text {
@@ -57,6 +53,10 @@ Item {
         font.family: Metrics.fontUi
         font.pixelSize: Metrics.textBody
         font.weight: Metrics.weightBody
+        // A row can show a value of the user. The ligatures of the font show "--" as one dash.
+        font.features: {
+            "liga": 0
+        }
     }
 
     IconButton {

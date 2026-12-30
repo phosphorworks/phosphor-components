@@ -91,14 +91,43 @@
     </message>
 </context>
 <context>
+    <name>ChipList</name>
+    <message>
+        <location filename="../qml/Phosphor/Settings/ChipList.qml" line="49"/>
+        <source>%1 is in the list</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/Phosphor/Settings/ChipList.qml" line="106"/>
+        <source>Remove %1 from %2</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/Phosphor/Settings/ChipList.qml" line="128"/>
+        <location filename="../qml/Phosphor/Settings/ChipList.qml" line="149"/>
+        <source>Add to %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/Phosphor/Settings/ChipList.qml" line="139"/>
+        <source>Cancel</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/Phosphor/Settings/ChipList.qml" line="148"/>
+        <source>Add</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
     <name>ColumnExtensionSlot</name>
     <message>
-        <location filename="../qml/Phosphor/Settings/ColumnExtensionSlot.qml" line="256"/>
+        <location filename="../qml/Phosphor/Settings/ColumnExtensionSlot.qml" line="265"/>
         <source>Stopped</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/Phosphor/Settings/ColumnExtensionSlot.qml" line="256"/>
+        <location filename="../qml/Phosphor/Settings/ColumnExtensionSlot.qml" line="265"/>
         <source>Unavailable</source>
         <translation type="unfinished"></translation>
     </message>
@@ -242,6 +271,14 @@
     </message>
 </context>
 <context>
+    <name>OwnValueList</name>
+    <message>
+        <location filename="../qml/Phosphor/Settings/OwnValueList.qml" line="33"/>
+        <source>Other…</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
     <name>PageHost</name>
     <message>
         <location filename="../qml/Phosphor/Settings/PageHost.qml" line="282"/>
@@ -256,6 +293,45 @@
     <message>
         <location filename="../qml/Phosphor/Settings/PageHost.qml" line="303"/>
         <source>This page could not be shown</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>PairList</name>
+    <message>
+        <location filename="../qml/Phosphor/Settings/PairList.qml" line="28"/>
+        <location filename="../qml/Phosphor/Settings/PairList.qml" line="144"/>
+        <source>Add</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/Phosphor/Settings/PairList.qml" line="29"/>
+        <source>Name</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/Phosphor/Settings/PairList.qml" line="30"/>
+        <source>Value</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/Phosphor/Settings/PairList.qml" line="40"/>
+        <source>Type a name</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/Phosphor/Settings/PairList.qml" line="40"/>
+        <source>%1 is in the list</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/Phosphor/Settings/PairList.qml" line="85"/>
+        <source>Remove %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/Phosphor/Settings/PairList.qml" line="135"/>
+        <source>Cancel</source>
         <translation type="unfinished"></translation>
     </message>
 </context>

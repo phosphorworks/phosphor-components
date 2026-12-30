@@ -43,3 +43,17 @@ phosphorcomponents_add_test(test_settings_shell_window
 target_include_directories(test_settings_shell_window PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}/../../phosphor-design/tests
 )
+
+phosphorcomponents_add_test(test_value_parts
+    PhosphorSettingsQml
+    PhosphorSettingsQmlplugin
+    PhosphorDesignQmlplugin
+    PhosphorStyleQmlplugin
+    PhosphorControlQmlplugin
+    PhosphorControl::PhosphorControl
+    Qt6::QuickControls2
+    Qt6::QuickTest
+)
+target_include_directories(test_value_parts PRIVATE
+    ${CMAKE_CURRENT_SOURCE_DIR}/../../phosphor-design/tests
+)
