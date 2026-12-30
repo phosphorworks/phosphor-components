@@ -157,11 +157,14 @@ Item {
         y: Metrics.rowHeight
         width: parent.width
         height: root.expanded ? body.implicitHeight : 0
-        clip: true
+        // Only while the row moves: the focus ring of a control is outside the control.
+        clip: !root.expanded || spring.running
         visible: height > 0.5
 
         Behavior on height {
-            FlowSpring {}
+            FlowSpring {
+                id: spring
+            }
         }
 
         Column {

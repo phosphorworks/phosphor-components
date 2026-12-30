@@ -24,6 +24,7 @@ foreach(_test
     test_config_files_list
     test_context_menu
     test_dialog_card
+    test_expand_row
     test_file_conflict
     test_file_picker
     test_held_keys
