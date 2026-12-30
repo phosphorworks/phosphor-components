@@ -95,6 +95,28 @@ private Q_SLOTS:
             width: 400
             model: [{ text: "<b>x</b>", pairs: [{ caption: "<b>x</b>", value: "<b>x</b>" }] }]
         })") << 3;
+        QTest::newRow("ScreenBar") << QByteArray(R"(ScreenBar {
+            screens: [{ id: "dp1", label: "<b>x</b>" }]
+            currentScreen: "dp1"
+        })") << 1;
+        QTest::newRow("SettingColumnsRow") << QByteArray(R"(SettingColumnsRow {
+            width: 560
+            text: "<b>x</b>"
+            description: "<b>x</b>"
+            columns: [
+                { id: "a", label: "<b>x</b>", modified: false },
+                { id: "b", label: "<b>x</b>", modified: false }
+            ]
+        })") << 4;
+        QTest::newRow("ShortcutTable") << QByteArray(R"(ShortcutTable {
+            width: 560
+            model: [{ text: "<b>x</b>", sequence: "Meta+K", subject: "<b>x</b>", source: "" }]
+        })") << 2;
+        QTest::newRow("ConfigFilesList") << QByteArray(R"(ConfigFilesList {
+            width: 560
+            title: "<b>x</b>"
+            files: [{ ownerId: "a", ownerName: "<b>x</b>", filePath: "<b>x</b>", error: "<b>x</b>", hasError: true, canOpen: false }]
+        })") << 4;
     }
 
     void showsMarkupAsText()

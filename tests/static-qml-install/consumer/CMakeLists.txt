@@ -1,8 +1,8 @@
 # SPDX-FileCopyrightText: 2026 Phosphor Works Team
 # SPDX-License-Identifier: LGPL-2.1-or-later
 #
-# External consumer verifying installed PhosphorDesign and PhosphorStyle
-# STATIC QML packages against a DESTDIR prefix.
+# External consumer verifying installed PhosphorDesign, PhosphorStyle and
+# PhosphorSettings STATIC QML packages against a DESTDIR prefix.
 
 cmake_minimum_required(VERSION 3.23)
 project(PhosphorComponentsStaticQmlConsumer LANGUAGES CXX)
@@ -13,11 +13,13 @@ set(CMAKE_AUTOMOC ON)
 
 find_package(Qt6 6.11 REQUIRED COMPONENTS Core Gui Qml Quick QuickControls2)
 
-# Find PhosphorStyle first to also verify its transitive find_dependency(PhosphorDesign).
+# Find PhosphorStyle and PhosphorSettings first to also verify their transitive
+# find_dependency(PhosphorDesign) and find_dependency(PhosphorControl).
 find_package(PhosphorStyle CONFIG REQUIRED)
+find_package(PhosphorSettings CONFIG REQUIRED)
 find_package(PhosphorDesign CONFIG REQUIRED)
 
-foreach(_package IN ITEMS PhosphorDesign PhosphorStyle)
+foreach(_package IN ITEMS PhosphorDesign PhosphorStyle PhosphorSettings)
     cmake_path(IS_PREFIX PHOSPHOR_EXPECTED_PREFIX "${${_package}_DIR}" NORMALIZE _from_prefix)
     if(NOT _from_prefix)
         message(FATAL_ERROR "${_package} came from ${${_package}_DIR}, not from ${PHOSPHOR_EXPECTED_PREFIX}")
@@ -27,11 +29,22 @@ foreach(_package IN ITEMS PhosphorDesign PhosphorStyle)
     endif()
 endforeach()
 
-set(_modules PhosphorDesign::PhosphorDesignQml PhosphorStyle::PhosphorStyleQml)
-set(_plugins PhosphorDesignQmlplugin PhosphorStyleQmlplugin)
+set(_modules
+    PhosphorDesign::PhosphorDesignQml
+    PhosphorStyle::PhosphorStyleQml
+    PhosphorSettings::PhosphorSettingsQml
+)
+set(_plugins
+    PhosphorDesignQmlplugin
+    PhosphorStyleQmlplugin
+    PhosphorSettingsQmlplugin
+    PhosphorControlQmlplugin
+)
 set(_import_paths
     "${PhosphorDesign_STATIC_QML_IMPORT_PATH}"
     "${PhosphorStyle_STATIC_QML_IMPORT_PATH}"
+    "${PhosphorSettings_STATIC_QML_IMPORT_PATH}"
+    "${PhosphorControl_STATIC_QML_IMPORT_PATH}"
 )
 list(REMOVE_DUPLICATES _import_paths)
 

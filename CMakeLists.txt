@@ -86,6 +86,13 @@ add_subdirectory(libs/phosphor-design)     # Phosphor.Design: tokens, motion typ
 add_subdirectory(libs/phosphor-style)      # Phosphor.Style: the Qt Quick Controls style, on Phosphor.Design
 add_subdirectory(libs/phosphor-components) # Phosphor.Components QML module and its catalog
 
+if(NOT TARGET PhosphorControl::PhosphorControl AND PHOSPHOR_LIBS_INSTALLED)
+    find_package(PhosphorControl CONFIG REQUIRED GLOBAL)
+endif()
+if(TARGET PhosphorControl::PhosphorControl)
+    add_subdirectory(libs/phosphor-settings) # Phosphor.Settings: Kirigami-free settings shell on Phosphor.Design and PhosphorControl
+endif()
+
 if(PHOSPHOR_COMPONENTS_TESTS)
     add_subdirectory(tests/static-qml-install)
 endif()

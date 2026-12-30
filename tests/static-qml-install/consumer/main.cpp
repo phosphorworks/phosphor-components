@@ -30,6 +30,7 @@ int main(int argc, char* argv[])
     const QStringList expected{
         QStringLiteral("Phosphor.Design"),
         QStringLiteral("Phosphor.Style"),
+        QStringLiteral("Phosphor.Settings"),
     };
     bool ok = true;
     for (const QString& uri : expected) {

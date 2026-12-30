@@ -3,6 +3,7 @@
 
 import QtQuick
 import Phosphor.Design
+import Phosphor.Settings as Settings
 import Phosphor.Style as Style
 
 Item {
@@ -10,5 +11,10 @@ Item {
 
     Style.Button {
         text: "OK"
+    }
+
+    Settings.SettingsFlickable {
+        width: 100
+        height: 40
     }
 }
