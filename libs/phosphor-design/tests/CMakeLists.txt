@@ -39,6 +39,7 @@ foreach(_test
     test_release_notes
     test_screen_bar
     test_screen_map
+    test_reorder_list
     test_scrim
     test_segmented
     test_setting_columns_row

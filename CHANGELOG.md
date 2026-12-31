@@ -230,6 +230,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
 
 ### Fixed
 
+- `ReorderList` keeps its rows when `model` changes. A row keeps the focus of the keyboard, and a row in a drag stays in
+  the hand of the pointer. When the row with the focus goes away, the next one gets the focus. Before, each change made
+  all rows again, and the keyboard lost its place.
+- `ReorderList`: a row that the user drops at its own position goes back to its place. Before, it stayed where the pointer
+  left it.
 - A page with a `TabExtensionSlot` opens on its first tab. Before, the page could open on its last tab, because the tabs
   of a page that loads asynchronously get ready in any order.
 - `SettingRow`, `ExpandRow` and `SettingColumnsRow` keep the correct lines between them when the rows of a group move, and
