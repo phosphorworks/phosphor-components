@@ -23,6 +23,8 @@ Item {
     property string shortcut: ""
     property bool wide: false
     property bool expanded: true
+    // The line above the row, as in `SettingColumnsRow`.
+    property bool lineAbove: y > 0
     readonly property int count: slotModel.count
     readonly property int failedCount: {
         let n = 0;
@@ -139,19 +141,11 @@ Item {
         }
     }
 
-    // The line above each row, but not above the first row of its group. The row below is always the first in this item.
-    Rectangle {
-        objectName: "columnExtensionLine"
-        width: parent.width
-        height: Metrics.lineWidth
-        color: Theme.line
-        visible: root.y > 0
-    }
-
     SettingColumnsRow {
         id: columnsRow
 
         objectName: "columnExtensionRow"
+        lineAbove: root.lineAbove
         width: parent.width
         text: root.text
         description: root.description

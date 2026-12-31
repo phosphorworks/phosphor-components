@@ -697,7 +697,7 @@ private Q_SLOTS:
         QTRY_VERIFY(scene.item(QStringLiteral("colExtControl")) != nullptr);
         // The slot is below another item, so it has the line of a row.
         QTRY_VERIFY(colSlot->y() > 0);
-        QVERIFY(scene.item(QStringLiteral("columnExtensionLine"))->isVisible());
+        QVERIFY(scene.item(QStringLiteral("columnExtensionRow"))->childItems().constFirst()->isVisible());
         QQuickItem* colCtrl = scene.item(QStringLiteral("colExtControl"));
         QVERIFY(colCtrl->isVisible());
         QQuickItem* colError = scene.item(QStringLiteral("column-extension-error:mod-c:col-fail"));
