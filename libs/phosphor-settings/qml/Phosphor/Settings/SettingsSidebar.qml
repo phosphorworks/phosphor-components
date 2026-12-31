@@ -323,13 +323,17 @@ Rectangle {
         Flickable {
             id: listView
 
+            // The view clips, and the focus ring is outside its row. The list has this space around it for the ring.
+            readonly property real _ringRoom: Metrics.focusOffset
             property bool _revealPending: true
+            // The row with the focus that is, with its ring, below the end of the list while its category opens.
+            property Item _cutRow: null
             property real _contentHeightFloor: 0
 
             function holdContentHeight(): void {
                 if (_revealPending)
                     return;
-                const currentHeight = Math.max(contentHeight, navList.implicitHeight);
+                const currentHeight = Math.max(contentHeight - 2 * _ringRoom, navList.implicitHeight);
                 if (currentHeight <= 0)
                     return;
                 _contentHeightFloor = currentHeight;
@@ -353,13 +357,47 @@ Rectangle {
 
             function requestReveal(): void {
                 releaseContentHeightFloor();
+                _cutRow = null;
                 _revealPending = true;
                 Qt.callLater(listView.reveal);
+            }
+
+            // Moves the view as little as possible to show the row, with a part of the next row.
+            function _showRow(row: Item): void {
+                const maxY = Math.max(0, contentHeight - height);
+                const top = row.mapToItem(contentItem, 0, 0).y;
+                if (top < contentY + Metrics.space24)
+                    contentY = Math.min(maxY, Math.max(0, top - Metrics.space24));
+                else if (top + row.height > contentY + height - Metrics.space24)
+                    contentY = Math.min(maxY, top + row.height - height + Metrics.space24);
+                else if (contentY > maxY)
+                    contentY = maxY;
+            }
+
+            // Shows the row that gets the focus from the keyboard. A click must not move the list below the pointer.
+            function _followFocus(): void {
+                const row = Window.activeFocusItem;
+                _cutRow = null;
+                // The rows of a list that goes away can still get the focus.
+                if (!row || row.visualFocus !== true || navList.shownScope !== navList.scope)
+                    return;
+                let ancestor = row.parent;
+                while (ancestor && ancestor !== navList)
+                    ancestor = ancestor.parent;
+                if (!ancestor)
+                    return;
+                // The user moves in the list now, so a scroll to the current page that still waits must not follow.
+                _revealPending = false;
+                _showRow(row);
+                if (row.mapToItem(listView, 0, row.height).y > height - _ringRoom)
+                    _cutRow = row;
             }
 
             function reveal(): void {
                 if (!_revealPending) {
                     clampScroll();
+                    if (_cutRow)
+                        _followFocus();
                     return;
                 }
                 if (height <= 0)
@@ -380,7 +418,6 @@ Rectangle {
                     _revealPending = false;
                     return;
                 }
-                const maxY = contentHeight - height;
                 const row = navList.currentItem;
                 if (!row) {
                     const currentId = root.controller ? root.controller.currentPageId : "";
@@ -393,30 +430,37 @@ Rectangle {
                     }
                     return;
                 }
-                const top = row.mapToItem(navList, 0, 0).y;
-                if (top < contentY + Metrics.space24)
-                    contentY = Math.min(maxY, Math.max(0, top - Metrics.space24));
-                else if (top + row.height > contentY + height - Metrics.space24)
-                    contentY = Math.min(maxY, top + row.height - height + Metrics.space24);
-                else if (contentY > maxY)
-                    contentY = maxY;
+                _showRow(row);
                 _revealPending = false;
             }
 
             objectName: "sidebarFlickable"
             Layout.fillWidth: true
             Layout.fillHeight: true
-            Layout.leftMargin: Metrics.space8
-            Layout.rightMargin: Metrics.space8
-            Layout.topMargin: searchField.visible ? 0 : Metrics.space8
-            Layout.bottomMargin: Metrics.space8
+            Layout.leftMargin: Metrics.space8 - _ringRoom
+            Layout.rightMargin: Metrics.space8 - _ringRoom
+            Layout.topMargin: (searchField.visible ? 0 : Metrics.space8) - _ringRoom
+            Layout.bottomMargin: Metrics.space8 - _ringRoom
             contentWidth: width
-            contentHeight: Math.max(navList.implicitHeight, listView._contentHeightFloor)
+            contentHeight: Math.max(navList.implicitHeight, listView._contentHeightFloor) + 2 * _ringRoom
             clip: true
             boundsBehavior: Flickable.StopAtBounds
             onHeightChanged: Qt.callLater(listView.reveal)
 
-            T.ScrollBar.vertical: Style.ScrollBar {}
+            T.ScrollBar.vertical: Style.ScrollBar {
+                topPadding: padding + listView._ringRoom
+                leftPadding: padding + (mirrored ? listView._ringRoom : 0)
+                rightPadding: padding + (mirrored ? 0 : listView._ringRoom)
+                bottomPadding: padding + listView._ringRoom
+            }
+
+            Connections {
+                target: listView.Window.window
+
+                function onActiveFocusItemChanged() {
+                    listView._followFocus();
+                }
+            }
 
             Timer {
                 id: contentHeightFloorSettle
@@ -432,7 +476,9 @@ Rectangle {
                 id: navList
 
                 objectName: "sidebarNavList"
-                width: listView.width
+                x: listView._ringRoom
+                y: listView._ringRoom
+                width: listView.width - 2 * listView._ringRoom
                 model: root._navEntries
                 current: root.controller ? root.controller.currentPageId : ""
                 filter: root.searchText
@@ -443,6 +489,7 @@ Rectangle {
                 }
                 onScopeChanged: {
                     listView.releaseContentHeightFloor();
+                    listView._cutRow = null;
                     listView._revealPending = true;
                     if (navList.shownScope === navList.scope)
                         Qt.callLater(listView.reveal);

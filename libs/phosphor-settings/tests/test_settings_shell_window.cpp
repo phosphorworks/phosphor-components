@@ -297,6 +297,53 @@ class TestSettingsShellWindow : public QObject
 {
     Q_OBJECT
 
+private:
+    // Two open categories with six pages each, and twelve pages below them. Gives the 24 pages.
+    static QList<TestPageController*> registerFocusPages(PhosphorControl::ApplicationController& app)
+    {
+        const QString top = QStringLiteral("@category/all");
+        app.registerPage(new TestPageController(top, &app), {}, QStringLiteral("Pages"), {});
+        for (const auto& group : {QStringLiteral("group-a"), QStringLiteral("group-b")}) {
+            app.registerPage(new TestPageController(group, &app), top, group, {}, {}, true);
+        }
+        QList<TestPageController*> pages;
+        for (int i = 0; i < 24; ++i) {
+            const QString id = QStringLiteral("page-%1").arg(i);
+            const QString parent = i < 6 ? QStringLiteral("group-a") : i < 12 ? QStringLiteral("group-b") : top;
+            pages.append(new TestPageController(id, &app));
+            app.registerPage(pages.last(), parent, QStringLiteral("Page %1").arg(i),
+                             QUrl(QStringLiteral("qrc:/no-page.qml")));
+        }
+        app.setCurrentPageId(QStringLiteral("page-0"));
+        return pages;
+    }
+
+    static QQuickItem* sidebarRow(const QmlScene& scene, const QString& text)
+    {
+        for (QQuickItem* item : QmlScene::withProperty(scene.item(QStringLiteral("sidebarNavList")), "isCurrent")) {
+            if (item->isVisible() && item->property("visualFocus").isValid()
+                && item->property("text").toString() == text) {
+                return item;
+            }
+        }
+        return nullptr;
+    }
+
+    static constexpr const char* focusScene =
+        "import QtQuick\n"
+        "import Phosphor.Settings\n"
+        "Window {\n"
+        "    width: 300\n"
+        "    height: 240\n"
+        "    SettingsSidebar {\n"
+        "        objectName: \"testSidebar\"\n"
+        "        anchors.fill: parent\n"
+        "        controller: testApp\n"
+        "        searchEnabled: false\n"
+        "        dirtyBadges: true\n"
+        "    }\n"
+        "}\n";
+
 private Q_SLOTS:
     void initTestCase()
     {
@@ -1389,6 +1436,171 @@ SettingsFlickable {
         QTRY_VERIFY(dirtySpy.count() > beforeFlatClean);
         QTest::qWait(350);
         QCOMPARE(flick->property("contentY").toReal(), targetY);
+    }
+
+    // The list follows the focus of the keyboard. A click keeps the list where it is.
+    void sidebarFollowsTheKeyboardFocus()
+    {
+        PhosphorControl::ApplicationController app;
+        const QList<TestPageController*> pages = registerFocusPages(app);
+        QmlScene scene;
+        scene.engine().rootContext()->setContextProperty(QStringLiteral("testApp"), &app);
+        QVERIFY(scene.load(focusScene));
+        QQuickItem* flick = scene.item(QStringLiteral("sidebarFlickable"));
+        QVERIFY(flick != nullptr);
+        QTRY_VERIFY(flick->property("contentHeight").toReal() > flick->height() + 200.0);
+        // The scroll to the current page at the start must be over.
+        QTest::qWait(50);
+        QCOMPARE(flick->property("contentY").toReal(), 0.0);
+        const auto top = [&](QQuickItem* row) {
+            return row->mapToItem(flick, QPointF()).y();
+        };
+        const auto isInView = [&](QQuickItem* row) {
+            return top(row) >= 0 && top(row) + row->height() <= flick->height();
+        };
+
+        // Goes through the list with the key, up to the row with this text. Gives the first row that is not in view.
+        const auto walk = [&](Qt::Key key, const QString& end) -> QString {
+            for (int step = 0; step < 40; ++step) {
+                QTest::keyClick(scene.window(), key);
+                QQuickItem* const row = scene.window()->activeFocusItem();
+                const QString text = row->property("text").toString();
+                if (!isInView(row)) {
+                    return QStringLiteral("not in view: ") + text;
+                }
+                if (text == end) {
+                    return QString();
+                }
+            }
+            return QStringLiteral("the walk does not come to ") + end;
+        };
+
+        QQuickItem* first = nullptr;
+        QTRY_VERIFY((first = sidebarRow(scene, QStringLiteral("Page 0"))) != nullptr);
+        first->forceActiveFocus(Qt::TabFocusReason);
+        QCOMPARE(walk(Qt::Key_Tab, QStringLiteral("Page 23")), QString());
+        QVERIFY(flick->property("contentY").toReal() > 200.0);
+        // The current page is above the view now. A change of the badges must not bring it back.
+        const qreal bottom = flick->property("contentY").toReal();
+        pages.at(3)->setDirty(true);
+        QTest::qWait(250);
+        QCOMPARE(flick->property("contentY").toReal(), bottom);
+        QQuickItem* last = nullptr;
+        QTRY_VERIFY((last = sidebarRow(scene, QStringLiteral("Page 23"))) != nullptr);
+        // The scroll to a new current page still waits when the user moves in the list. It must not follow.
+        app.setCurrentPageId(QStringLiteral("page-1"));
+        last->forceActiveFocus(Qt::TabFocusReason);
+        QTest::qWait(100);
+        QCOMPARE(flick->property("contentY").toReal(), bottom);
+        QCOMPARE(walk(Qt::Key_Backtab, QStringLiteral("Page 0")), QString());
+
+        // A click on a row that the edge of the view cuts.
+        QQuickItem* const cut = sidebarRow(scene, QStringLiteral("Page 12"));
+        QVERIFY(cut != nullptr);
+        const qreal cutY = flick->property("contentY").toReal() + top(cut) + cut->height() - 6.0;
+        QVERIFY(flick->setProperty("contentY", cutY));
+        cut->forceActiveFocus(Qt::MouseFocusReason);
+        QTest::qWait(50);
+        QCOMPARE(flick->property("contentY").toReal(), cutY);
+
+        // A new current page still comes into the view while the focus is in the list.
+        app.setCurrentPageId(QStringLiteral("page-23"));
+        QTRY_VERIFY(isInView(sidebarRow(scene, QStringLiteral("Page 23"))));
+    }
+
+    // The focus can go to a row of the last category while the category opens. The list is too short for it then.
+    void sidebarFollowsTheFocusIntoAnOpeningCategory()
+    {
+        PhosphorControl::ApplicationController app;
+        const QString top = QStringLiteral("@category/all");
+        const QString group = QStringLiteral("group-z");
+        app.registerPage(new TestPageController(top, &app), {}, QStringLiteral("Pages"), {});
+        for (int i = 0; i < 16; ++i) {
+            if (i == 8) {
+                app.registerPage(new TestPageController(group, &app), top, group, {}, {}, true);
+            }
+            const QString id = QStringLiteral("page-%1").arg(i);
+            app.registerPage(new TestPageController(id, &app), i < 8 ? top : group, QStringLiteral("Page %1").arg(i),
+                             QUrl(QStringLiteral("qrc:/no-page.qml")));
+        }
+        app.setCurrentPageId(QStringLiteral("page-1"));
+        QmlScene scene;
+        scene.engine().rootContext()->setContextProperty(QStringLiteral("testApp"), &app);
+        QVERIFY(scene.load(focusScene));
+        QQuickItem* flick = scene.item(QStringLiteral("sidebarFlickable"));
+        QVERIFY(flick != nullptr);
+        QQuickItem* last = nullptr;
+        QTRY_VERIFY((last = sidebarRow(scene, QStringLiteral("Page 15"))) != nullptr);
+        QQuickItem* const header = sidebarRow(scene, group);
+        QVERIFY(header != nullptr);
+        QTest::qWait(50);
+        const qreal fullHeight = flick->property("contentHeight").toReal();
+        const auto isInView = [&](QQuickItem* row) {
+            const qreal y = row->mapToItem(flick, QPointF()).y();
+            return y >= 0 && y + row->height() <= flick->height();
+        };
+
+        for (const bool changesPage : {false, true}) {
+            header->forceActiveFocus(Qt::TabFocusReason);
+            QVERIFY(QMetaObject::invokeMethod(header, "click"));
+            QTRY_VERIFY(!last->isVisible());
+            QTRY_VERIFY(flick->property("contentHeight").toReal() < fullHeight - 200.0);
+
+            bool wasCut = false;
+            QObject context;
+            connect(
+                last, &QQuickItem::visibleChanged, &context,
+                [&] {
+                    last->forceActiveFocus(Qt::TabFocusReason);
+                    wasCut = !isInView(last);
+                    if (changesPage) {
+                        app.setCurrentPageId(QStringLiteral("page-0"));
+                    }
+                },
+                Qt::QueuedConnection);
+            QVERIFY(QMetaObject::invokeMethod(header, "click"));
+            QTRY_COMPARE(flick->property("contentHeight").toReal(), fullHeight);
+            QTest::qWait(50);
+            QVERIFY(wasCut);
+            QCOMPARE(scene.window()->activeFocusItem(), last);
+            // A new current page goes before the row with the focus.
+            QCOMPARE(isInView(last), !changesPage);
+            if (!changesPage) {
+                // The focus ring needs 4 pixels below the row.
+                QVERIFY(last->mapToItem(flick, QPointF(0, last->height())).y() + 4.0 <= flick->height());
+            }
+            QCOMPARE(isInView(sidebarRow(scene, QStringLiteral("Page 0"))), changesPage);
+        }
+    }
+
+    // The ring is outside its row. No item above it in the tree may cut it.
+    void sidebarShowsTheFullFocusRing()
+    {
+        PhosphorControl::ApplicationController app;
+        registerFocusPages(app);
+        QmlScene scene;
+        scene.engine().rootContext()->setContextProperty(QStringLiteral("testApp"), &app);
+        QVERIFY(scene.load(focusScene));
+        const qreal ringOffset = 4.0;
+        // The name of the item that cuts the ring of the row, or an empty text.
+        const auto cutter = [&](QQuickItem* row) -> QString {
+            const QRectF ring =
+                QRectF(0, 0, row->width(), row->height()).adjusted(-ringOffset, -ringOffset, ringOffset, ringOffset);
+            for (QQuickItem* above = row->parentItem(); above != nullptr; above = above->parentItem()) {
+                if (above->clip()
+                    && !QRectF(0, 0, above->width(), above->height()).contains(row->mapRectToItem(above, ring))) {
+                    return QStringLiteral("cut by ") + QLatin1String(above->metaObject()->className());
+                }
+            }
+            return QString();
+        };
+        for (const int page : {0, 5, 11, 12, 23}) {
+            const QString text = QStringLiteral("Page %1").arg(page);
+            QQuickItem* row = nullptr;
+            QTRY_VERIFY2((row = sidebarRow(scene, text)) != nullptr, qPrintable(text));
+            row->forceActiveFocus(Qt::TabFocusReason);
+            QTRY_COMPARE(cutter(row), QString());
+        }
     }
 
     void sidebarCrossScopeDrillFlattenAndAsyncReveal()

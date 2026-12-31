@@ -532,7 +532,8 @@ Item {
                         width: parent.width
                         height: Math.max(0, extent)
                         visible: entry.isCategory && height > 0
-                        clip: true
+                        // An open category does not clip, because the focus ring is outside its row.
+                        clip: height < pages.height
                         opacity: entry.open ? 1 : 0
                         Component.onCompleted: Qt.callLater(body._markBuilt)
                         // The rows below move with this item, and the selection must move with them.
