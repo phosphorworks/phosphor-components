@@ -248,6 +248,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
 
 ### Fixed
 
+- `SettingsSidebar` scrolls to the row that gets the focus from the keyboard. Before, the focus could go below the edge of
+  the list. The view no longer cuts the focus ring of a row, and an open category of `NavList` does not cut it either.
+  ([workspace#28](https://github.com/phosphorworks/workspace/issues/28))
 - phosphor-design: after a click on the reset button of a `SettingRow`, a `ParamRow`, a `ScreenBar` or a
   `SettingColumnsRow`, the control next to the button gets the keyboard. The hidden button kept it.
   ([workspace#28](https://github.com/phosphorworks/workspace/issues/28))
