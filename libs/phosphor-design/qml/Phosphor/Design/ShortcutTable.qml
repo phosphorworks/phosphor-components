@@ -454,12 +454,11 @@ Column {
             trailing: Row {
                 spacing: Metrics.space8
 
-                IconButton {
+                ResetButton {
                     objectName: "resetButton_" + expand.entry.rowIndex
                     anchors.verticalCenter: parent.verticalCenter
-                    visible: expand.entry.modified
+                    modified: expand.entry.modified
                     enabled: expand.entry.enabled
-                    iconName: "restart"
                     text: qsTr("Reset %1").arg(expand.entry.text)
                     onClicked: root.resetRequested(expand.entry.rowIndex)
                 }

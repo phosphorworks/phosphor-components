@@ -75,13 +75,12 @@ Row {
     Accessible.role: Accessible.Grouping
     Accessible.name: root.label
 
-    IconButton {
+    ResetButton {
         id: resetButton
 
         objectName: "resetScreenButton"
         anchors.verticalCenter: parent.verticalCenter
-        visible: root._currentId !== "" && root.currentScreenModified
-        iconName: "restart"
+        modified: root._currentId !== "" && root.currentScreenModified
         text: qsTr("Reset this screen")
         onClicked: root.resetScreenRequested(root._currentId)
     }

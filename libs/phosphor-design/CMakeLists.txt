@@ -111,6 +111,7 @@ set(_phosphor_design_qml
     qml/Phosphor/Design/PushButton.qml
     qml/Phosphor/Design/ReleaseNotes.qml
     qml/Phosphor/Design/ReorderList.qml
+    qml/Phosphor/Design/ResetButton.qml
     qml/Phosphor/Design/ResizeHandles.qml
     qml/Phosphor/Design/ScreenBar.qml
     qml/Phosphor/Design/ScreenMap.qml
