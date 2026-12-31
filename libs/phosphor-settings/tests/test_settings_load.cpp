@@ -15,12 +15,17 @@
 #include <QQmlComponent>
 #include <QQmlContext>
 #include <QQmlEngine>
+#include <QQuickItem>
 #include <QQuickStyle>
+#include <QQuickWindow>
 #include <QRegularExpression>
 #include <QSet>
 #include <QTest>
 #include <QtQml/QQmlExtensionPlugin>
+#include <QtQuickTest/quicktest.h>
 
+#include <algorithm>
+#include <cmath>
 #include <memory>
 
 Q_IMPORT_QML_PLUGIN(Phosphor_SettingsPlugin)
@@ -130,6 +135,130 @@ private Q_SLOTS:
         QVERIFY2(!component.isError(), qPrintable(component.errorString()));
         std::unique_ptr<QObject> object(component.create());
         QVERIFY2(object, qPrintable(component.errorString()));
+    }
+
+    // The Tab key can go to a control below the edge of a low window.
+    void aPageFollowsTheFocus()
+    {
+        QTest::failOnWarning();
+        QQmlEngine engine;
+        QQmlComponent component(&engine);
+        component.setData(R"(
+            import QtQuick
+            import Phosphor.Settings
+            import Phosphor.Style as Style
+            Window {
+                width: 400
+                height: 100
+                Item {
+                    objectName: "outside"
+                }
+                SettingsFlickable {
+                    objectName: "page"
+                    anchors.fill: parent
+                    naturalContentHeight: rows.height
+                    Style.Popup {
+                        id: popup
+                        objectName: "popup"
+                        focus: true
+                        width: 20
+                        height: 20
+                    }
+                    Column {
+                        id: rows
+                        Repeater {
+                            model: 10
+                            Style.Button {
+                                required property int index
+                                objectName: "button" + index
+                                text: String(index)
+                                onClicked: popup.open()
+                            }
+                        }
+                        Style.SpinBox {
+                            objectName: "number"
+                        }
+                        Item {
+                            objectName: "plain"
+                            activeFocusOnTab: true
+                            width: 20
+                            height: 20
+                        }
+                    }
+                }
+            })",
+                          QUrl());
+        const std::unique_ptr<QObject> root(component.create());
+        QVERIFY2(root, qPrintable(component.errorString()));
+        auto* const window = qobject_cast<QQuickWindow*>(root.get());
+        window->show();
+        QVERIFY(QTest::qWaitForWindowActive(window));
+        auto* const page = window->findChild<QQuickItem*>(QStringLiteral("page"));
+        QVERIFY(QQuickTest::qWaitForPolish(window));
+
+        const auto isInView = [window, page](const char* name) {
+            const QQuickItem* const item = window->activeFocusItem();
+            const QRectF place = item->mapRectToItem(page, QRectF(0, 0, item->width(), item->height()));
+            return item->objectName() == QLatin1String(name) && place.top() >= 0 && place.bottom() <= page->height();
+        };
+        for (int i = 0; i < 10; ++i) {
+            QTest::keyClick(window, Qt::Key_Tab);
+        }
+        QTRY_VERIFY(isInView("button9"));
+        for (int i = 0; i < 9; ++i) {
+            QTest::keyClick(window, Qt::Key_Backtab);
+        }
+        QTRY_VERIFY(isInView("button0"));
+
+        // A press on a button that the lower edge cuts moves nothing, and a window that is active again does not.
+        const QList<QQuickItem*> rows =
+            window->findChild<QQuickItem*>(QStringLiteral("number"))->parentItem()->childItems();
+        const auto button = [&rows](const char* name) {
+            return *std::ranges::find(rows, QLatin1String(name), &QQuickItem::objectName);
+        };
+        const QQuickItem* const cut = button("button4");
+        const double place = std::round(cut->y() + cut->height() / 2 - page->height());
+        QVERIFY(place > 0);
+        page->setProperty("contentY", place);
+        QVERIFY(QQuickTest::qWaitForPolish(window));
+        QTest::mouseClick(window, Qt::LeftButton, {}, {5, 98});
+        QTest::qWait(20);
+        // Its popup has the focus now, and gives it back.
+        const auto* const popup = window->findChild<QObject*>(QStringLiteral("popup"));
+        QTRY_VERIFY(popup->property("opened").toBool());
+        QVERIFY(window->activeFocusItem() != cut);
+        QTest::keyClick(window, Qt::Key_Escape);
+        QTRY_COMPARE(window->activeFocusItem(), cut);
+        QTest::qWait(20);
+        QCOMPARE(page->property("contentY").toReal(), place);
+        // The Tab key from a different part of the window shows the last control again.
+        window->findChild<QQuickItem*>(QStringLiteral("outside"))->forceActiveFocus();
+        const_cast<QQuickItem*>(cut)->forceActiveFocus(Qt::TabFocusReason);
+        QTRY_VERIFY(isInView("button4"));
+
+        // A number field, the text of which has the focus, and an item that is no control
+        for (const char* const name : {"plain", "number"}) {
+            page->setProperty("contentY", 0);
+            auto* const item = window->findChild<QQuickItem*>(QLatin1String(name));
+            item->forceActiveFocus(Qt::TabFocusReason);
+            QTRY_VERIFY(page->property("contentY").toReal() > 100);
+        }
+        page->setProperty("contentY", 0);
+        QWindow other;
+        other.show();
+        other.requestActivate();
+        QVERIFY(QTest::qWaitForWindowActive(&other));
+        window->requestActivate();
+        QVERIFY(QTest::qWaitForWindowActive(window));
+        QTest::qWait(20);
+        QCOMPARE(page->property("contentY").toReal(), 0.0);
+
+        // The search waits for a row that comes later, and the focus does not end its wait.
+        QMetaObject::invokeMethod(page, "revealAnchor", Q_ARG(QVariant, QStringLiteral("late")));
+        button("button9")->forceActiveFocus(Qt::OtherFocusReason);
+        QTest::qWait(20);
+        QCOMPARE(page->property("_pendingRevealAnchor"), QVariant(QStringLiteral("late")));
+        QCOMPARE(page->property("contentY").toReal(), 0.0);
     }
 
     void noKirigamiOrLegacyControlQml()

@@ -11,6 +11,7 @@ phosphorcomponents_add_test(test_settings_load
     PhosphorControlQmlplugin
     PhosphorControl::PhosphorControl
     Qt6::QuickControls2
+    Qt6::QuickTest
 )
 string(JOIN "|" _phosphor_settings_qml_joined ${_phosphor_settings_qml})
 target_compile_definitions(test_settings_load PRIVATE

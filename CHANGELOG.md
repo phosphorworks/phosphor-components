@@ -235,6 +235,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
   all rows again, and the keyboard lost its place.
 - `ReorderList`: a row that the user drops at its own position goes back to its place. Before, it stayed where the pointer
   left it.
+- `SettingsFlickable` keeps the control in view that gets the focus from the Tab key. Before, the focus could go to a
+  control below the edge of the window, and the page did not scroll.
 - A page with a `TabExtensionSlot` opens on its first tab. Before, the page could open on its last tab, because the tabs
   of a page that loads asynchronously get ready in any order.
 - `SettingRow`, `ExpandRow` and `SettingColumnsRow` keep the correct lines between them when the rows of a group move, and
