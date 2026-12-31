@@ -148,11 +148,10 @@ Item {
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: Metrics.space8
 
-                IconButton {
+                ResetButton {
                     objectName: "resetButton_" + (single.hasEntry ? single.entry.id : "")
                     anchors.verticalCenter: parent.verticalCenter
-                    visible: single.hasEntry && root._isColumnModified(single.entry)
-                    iconName: "restart"
+                    modified: single.hasEntry && root._isColumnModified(single.entry)
                     text: qsTr("Reset %1").arg(root.text)
                     onClicked: if (single.hasEntry)
                         root.resetColumn(single.entry.id)
@@ -290,14 +289,13 @@ Item {
                                 font.weight: Metrics.weightBody
                             }
 
-                            IconButton {
+                            ResetButton {
                                 id: cellReset
 
                                 objectName: "resetButton_" + cell.modelData.id
                                 anchors.verticalCenter: parent.verticalCenter
                                 x: grid.stacked ? caption.width + Metrics.space4 : caption.x - width - Metrics.space4
-                                visible: root._isColumnModified(cell.modelData)
-                                iconName: "restart"
+                                modified: root._isColumnModified(cell.modelData)
                                 text: qsTr("Reset %1, %2").arg(root.text).arg(cell.modelData.label)
                                 onClicked: root.resetColumn(cell.modelData.id)
                             }

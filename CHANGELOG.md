@@ -145,6 +145,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
 - `ShellBody`: `follow()` moves an open drawer to its source after the source moved in the bar.
 - `LayoutPreview`: a window with `floating` has an edge in a small picture, so that it stands out from the window below
   it. Its corners are almost square there, so that it looks like a window and not like a circle.
+- phosphor-design: add `ResetButton`, the button before a control that shows while its value is `modified`. After the
+  reset it hides, and the control next to it gets the keyboard.
+  ([workspace#28](https://github.com/phosphorworks/workspace/issues/28))
 
 ### Changed
 
@@ -240,6 +243,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
 
 ### Fixed
 
+- phosphor-design: after a click on the reset button of a `SettingRow`, a `ParamRow`, a `ScreenBar` or a
+  `SettingColumnsRow`, the control next to the button gets the keyboard. The hidden button kept it.
+  ([workspace#28](https://github.com/phosphorworks/workspace/issues/28))
 - `ReorderList` keeps its rows when `model` changes. A row keeps the focus of the keyboard, and a row in a drag stays in
   the hand of the pointer. When the row with the focus goes away, the next one gets the focus. Before, each change made
   all rows again, and the keyboard lost its place.

@@ -43,6 +43,7 @@ foreach(_test
     test_scrim
     test_segmented
     test_setting_columns_row
+    test_setting_row
     test_setting_section
     test_shortcut_field
     test_shortcut_table

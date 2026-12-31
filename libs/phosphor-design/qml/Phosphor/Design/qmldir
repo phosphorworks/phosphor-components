@@ -64,6 +64,7 @@ PreviewFrame 1.0 PreviewFrame.qml
 PushButton 1.0 PushButton.qml
 ReleaseNotes 1.0 ReleaseNotes.qml
 ReorderList 1.0 ReorderList.qml
+ResetButton 1.0 ResetButton.qml
 ResizeHandles 1.0 ResizeHandles.qml
 ScreenBar 1.0 ScreenBar.qml
 ScreenMap 1.0 ScreenMap.qml

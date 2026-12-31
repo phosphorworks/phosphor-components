@@ -62,14 +62,13 @@ Item {
         }
     }
 
-    IconButton {
+    ResetButton {
         id: revert
 
         anchors.right: slot.left
         anchors.rightMargin: Metrics.space8
         anchors.verticalCenter: parent.verticalCenter
-        visible: root.modified
-        iconName: "restart"
+        modified: root.modified
         text: qsTr("Reset %1").arg(root.text)
         Accessible.name: qsTr("Reset %1").arg(root.accessibleName)
         onClicked: root.reset()
