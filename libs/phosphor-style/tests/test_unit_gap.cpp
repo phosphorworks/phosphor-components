@@ -156,6 +156,79 @@ private Q_SLOTS:
         QQuickItem* const hidden = unitOf(text, QStringLiteral("s"));
         QVERIFY(!hidden || !hidden->isVisible());
     }
+
+    // A word in place of the lowest value moves no track. A number that is longer than both ends has its room, but only
+    // after the user let go.
+    void theTrackKeepsItsPlace()
+    {
+        QmlScene scene;
+        QVERIFY(scene.load(R"(
+            import QtQuick
+            import Phosphor.Style as Style
+            Window {
+                width: 400
+                height: 100
+                Style.Slider {
+                    objectName: "word"
+                    width: 300
+                    to: 240
+                    suffix: "min"
+                    format: value => value === 0 ? "Never" : String(value)
+                    formatIsNumber: value => value !== 0
+                }
+                Style.Slider {
+                    objectName: "wordAtTheEnd"
+                    y: 70
+                    width: 300
+                    from: 1
+                    to: 60
+                    stepSize: 1
+                    value: 60
+                    suffix: "min"
+                    format: value => value === 60 ? "Off" : String(value)
+                    formatIsNumber: value => value !== 60
+                }
+                Style.Slider {
+                    objectName: "long"
+                    y: 40
+                    width: 300
+                    from: 50
+                    to: 300
+                    value: 100
+                    suffix: "%"
+                    format: value => String(value)
+                    formatIsNumber: true
+                }
+            }
+        )"));
+        scene.settle();
+        const auto track = [](const QQuickItem* slider) {
+            return slider->property("availableWidth").toReal();
+        };
+
+        QQuickItem* const word = scene.item(QStringLiteral("word"));
+        const qreal withWord = track(word);
+        word->setProperty("value", 5);
+        QCOMPARE(track(word), withWord);
+        QQuickItem* const end = scene.item(QStringLiteral("wordAtTheEnd"));
+        const qreal atTheEnd = track(end);
+        end->setProperty("value", 59);
+        QCOMPARE(track(end), atTheEnd);
+
+        QQuickItem* const longer = scene.item(QStringLiteral("long"));
+        const qreal before = track(longer);
+        const QPoint middle = longer->mapToScene(QPointF(before / 2, longer->height() / 2)).toPoint();
+        QTest::mousePress(scene.window(), Qt::LeftButton, Qt::NoModifier, middle);
+        QVERIFY(longer->property("pressed").toBool());
+        longer->setProperty("value", 112.3456);
+        QCOMPARE(track(longer), before);
+        QTest::mouseRelease(scene.window(), Qt::LeftButton, Qt::NoModifier, middle);
+        longer->setProperty("value", 112.3456);
+        QVERIFY(track(longer) < before);
+        QQuickItem* const number = unitOf(longer, QStringLiteral("112.3456"));
+        QVERIFY(number);
+        QVERIFY(number->property("implicitWidth").toReal() <= number->width());
+    }
 };
 
 QTEST_MAIN(TestUnitGap)

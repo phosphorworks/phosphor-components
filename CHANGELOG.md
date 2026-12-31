@@ -13,7 +13,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
 ### Added
 
 - `Slider.formatIsNumber` of `Phosphor.Style` tells that the text of `format` is only a number. Then `suffix` shows after
-  it in the quiet color of a unit, as it does after each other number.
+  it in the quiet color of a unit, as it does after each other number. It can also be a function of the value, for a
+  slider that has a word such as "Never" for some values. The track keeps its place when the word shows.
 - `AnswerButton` is a `PushButton` that gives an answer or starts something. Return and Enter take it too, and it gives
   `taken`. `DialogCard` and `FilePicker` use it.
 - `HeldKeys` is the rule for the keys of a button. Return and Enter press it as Space does, and one press is one click,
@@ -237,6 +238,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
   left it.
 - `SettingsFlickable` keeps the control in view that gets the focus from the Tab key. Before, the focus could go to a
   control below the edge of the window, and the page did not scroll.
+- A number of a `Slider` that is longer than both ends of the range has its room after the user lets go. Before, it
+  covered the track.
 - A page with a `TabExtensionSlot` opens on its first tab. Before, the page could open on its last tab, because the tabs
   of a page that loads asynchronously get ready in any order.
 - `SettingRow`, `ExpandRow` and `SettingColumnsRow` keep the correct lines between them when the rows of a group move, and
