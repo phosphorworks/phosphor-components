@@ -893,6 +893,115 @@ private Q_SLOTS:
         scene.engine().setIncubationController(nullptr);
     }
 
+    // The distances of the design: 20 from the title to a section, 12 to the tabs, and 20 from the tabs to a section.
+    void aPageIsAsFarFromTheTitleAsInTheDesign()
+    {
+        QTemporaryDir tempDir;
+        QVERIFY(tempDir.isValid());
+        const QByteArray section = "Loader { sourceComponent: body }\n";
+        const QByteArray tabs = R"(TabExtensionSlot {
+            width: parent.width
+            settingsApp: page.settingsApp
+            pageId: "none"
+            hideTabBarWhenSingle: true
+            builtInTabs: [
+                { tabId: "one", title: "One", order: 0, tabComponent: body },
+                { tabId: "two", title: "Two", order: 1, visible: page.hasSecondTab, tabComponent: body }
+            ]
+        }
+)";
+        PhosphorControl::ApplicationController app;
+        const auto addPage = [&](const QString& id, const QByteArray& content) {
+            const QByteArray head = R"(import QtQuick
+import Phosphor.Settings
+SettingsFlickable {
+    id: page
+    required property QtObject controller
+    required property QtObject settingsApp
+    property bool hasSecondTab: true
+    property bool hasSlot: true
+    property bool showsSlot: true
+    pageMargin: 0
+    naturalContentHeight: column.height
+    Component { id: body; Item { objectName: page.objectName + "Section"; implicitWidth: 10; implicitHeight: 40 } }
+    Column { id: column; width: page.width
+)";
+            const QUrl url = writeTempQml(tempDir, id + QStringLiteral(".qml"),
+                                          head + content + "}\nobjectName: \"" + id.toUtf8() + "\"\n}\n");
+            app.registerPage(new TestPageController(id, &app), {}, id, url);
+            app.registry()->setPassesContext(id, true);
+        };
+        addPage(QStringLiteral("plain"), section);
+        addPage(QStringLiteral("tabbed"), tabs);
+        addPage(QStringLiteral("below"), section + tabs);
+        addPage(QStringLiteral("changing"),
+                "Loader { width: parent.width; active: page.hasSlot; visible: page.showsSlot\nsourceComponent: " + tabs
+                    + "}\nItem { objectName: \"changingEnd\"; width: 10; height: 40 }\n");
+        app.setCurrentPageId(QStringLiteral("plain"));
+
+        QmlScene scene;
+        scene.engine().rootContext()->setContextProperty(QStringLiteral("testApp"), &app);
+        QVERIFY(
+            scene.load("import QtQuick\n"
+                       "import Phosphor.Settings\n"
+                       "SettingsAppWindow { controller: testApp; width: 1000; height: 700 }\n"));
+        const auto top = [&](const char* name) {
+            const QQuickItem* const item = scene.item(QLatin1String(name));
+            return item ? item->mapToScene(QPointF()).y() : qQNaN();
+        };
+        const QQuickItem* const title = scene.item(QStringLiteral("windowBreadcrumbs"));
+        QVERIFY(title);
+        const auto titleBottom = [&] {
+            return top("windowBreadcrumbs") + title->height();
+        };
+        QTRY_COMPARE(top("plainSection") - titleBottom(), 20.0);
+
+        app.setCurrentPageId(QStringLiteral("tabbed"));
+        QTRY_VERIFY(scene.item(QStringLiteral("tabbedSection")));
+        const QQuickItem* const bar = scene.item(QStringLiteral("tab-extension-bar"));
+        QVERIFY(bar);
+        QTRY_COMPARE(top("tab-extension-bar") - titleBottom(), 12.0);
+        QTRY_COMPARE(top("tabbedSection") - top("tab-extension-bar") - bar->height(), 20.0);
+
+        // With one tab the bar is hidden, so the page starts with its section.
+        scene.item(QStringLiteral("tabbed"))->setProperty("hasSecondTab", false);
+        QTRY_VERIFY(!bar->isVisible());
+        QTRY_COMPARE(top("tabbedSection") - titleBottom(), 20.0);
+
+        // Tabs below a section do not move the page.
+        app.setCurrentPageId(QStringLiteral("below"));
+        QTRY_COMPARE(top("belowSection") - titleBottom(), 20.0);
+
+        // The page follows a slot that hides or goes.
+        app.setCurrentPageId(QStringLiteral("changing"));
+        const auto endOfChanging = [&] {
+            return top("changingEnd") - titleBottom();
+        };
+        QTRY_VERIFY(endOfChanging() > 20.0);
+        QQuickItem* const changing = scene.item(QStringLiteral("changing"));
+        QTRY_COMPARE(changing->property("startsWithTabs"), QVariant(true));
+        const double withTabs = endOfChanging();
+        changing->setProperty("showsSlot", false);
+        QTRY_COMPARE(endOfChanging(), 20.0);
+        changing->setProperty("showsSlot", true);
+        QTRY_COMPARE(endOfChanging(), withTabs);
+        // An empty Loader keeps its height, so the item below it does not tell.
+        changing->setProperty("hasSlot", false);
+        QTRY_COMPARE(changing->property("startsWithTabs"), QVariant(false));
+        app.setCurrentPageId(QStringLiteral("below"));
+
+        // A message comes between the title and the page.
+        auto* const notice = new PhosphorControl::Notice(&app);
+        QVERIFY(app.addNotice(notice));
+        QTRY_COMPARE(top("belowSection") - titleBottom(), 20.0);
+        notice->setText(QStringLiteral("Service stopped"));
+        const auto messageBottom = [&] {
+            const QQuickItem* const message = scene.item(QStringLiteral("notice"));
+            return message && message->isVisible() ? top("notice") + message->height() : qQNaN();
+        };
+        QTRY_COMPARE(top("belowSection") - messageBottom(), 20.0);
+    }
+
     void modulePageAboutShortcutsAndConfigFiles()
     {
         PhosphorControl::ApplicationController app;

@@ -518,9 +518,13 @@ Style.ApplicationWindow {
                     PageHost {
                         id: pageHostItem
 
+                        readonly property bool _isBelowMessage: root.hostStatusMessage.length > 0 || (root.controller?.notices ?? []).some(notice => notice !== null && notice.text.length > 0)
+
                         objectName: "windowPageHost"
                         Layout.fillWidth: true
                         Layout.fillHeight: true
+                        // A page is as far from a message as from its title.
+                        Layout.topMargin: _isBelowMessage ? Metrics.space8 : 0
                         controller: root.controller
                     }
 
