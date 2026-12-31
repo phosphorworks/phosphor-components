@@ -25,13 +25,10 @@ Rectangle {
     property bool dirtyBadges: true
     property Component headerContent: null
     property Component footerContent: null
-    readonly property string currentParentId: navList.scope === "" ? "" : (root._scopeKeyToPageId[navList.scope] ?? navList.scope)
+    readonly property string currentParentId: navList.scope
     readonly property var navModel: root._navEntries
 
     property var _navEntries: []
-    property var _scopeKeyToPageId: ({})
-    property var _pageIdToScopeKey: ({})
-    property var _categoryIdToTitle: ({})
     property bool _initialScopeSynced: false
     property int _toggleTick: 0
 
@@ -42,69 +39,50 @@ Rectangle {
         return root.controller.pageToggle(root.currentParentId);
     }
 
-    function _firstDescendantId(entries): string {
-        if (!entries)
-            return "";
-        for (let i = 0; i < entries.length; ++i) {
-            const entry = entries[i];
-            if (!entry)
-                continue;
-            if (entry.id !== undefined && String(entry.id).length > 0)
-                return String(entry.id);
-            if (entry.children !== undefined) {
-                const nested = _firstDescendantId(entry.children);
-                if (nested.length > 0)
-                    return nested;
-            }
+    // The name that NavList knows a group by.
+    function _keyOf(entry): string {
+        return String(entry.key ?? entry.id ?? entry.text ?? "");
+    }
+
+    function _firstPageId(entries): string {
+        for (const entry of entries) {
+            const id = String(entry.id ?? "") || (entry.children !== undefined ? root._firstPageId(entry.children) : "");
+            if (id !== "")
+                return id;
         }
         return "";
     }
 
-    function _resolveVirtualDrillId(entry): string {
-        if (!root.controller)
+    // The registry id of a group that has no page of its own. The model gives only its title, and
+    // two groups can have the same one. The group is the first parent of its pages below the group
+    // `above`. A heading is not a group, and the model has the entries of a heading beside it.
+    function _groupId(children, above: string): string {
+        const pageId = root._firstPageId(children);
+        if (pageId === "" || !root.controller)
             return "";
-        const title = String(entry.text ?? "");
-        const leafId = _firstDescendantId(entry.children);
-        if (leafId.length === 0)
-            return "";
-        const chain = root.controller.parentChainFor(leafId);
-        let fallback = "";
-        for (let i = chain.length - 1; i >= 0; --i) {
-            const ancId = String(chain[i]);
-            const data = root.controller.registry.pageData(ancId);
-            if (!data || !data.id)
-                continue;
-            if (String(data.title ?? "") === title) {
-                if (data.hasQmlSource === false)
-                    return ancId;
-                if (fallback.length === 0)
-                    fallback = ancId;
-            }
+        const chain = root.controller.parentChainFor(pageId);
+        for (let i = chain.indexOf(above) + 1; i < chain.length; ++i) {
+            if (!chain[i].startsWith("@category/"))
+                return chain[i];
         }
-        return fallback;
+        return "";
     }
 
-    function _collectNavMaps(entries, scopeMap, reverseScopeMap, categoryMap): void {
-        if (!entries)
-            return;
-        for (let i = 0; i < entries.length; ++i) {
-            const entry = entries[i];
-            if (!entry)
-                continue;
-            if (entry.children !== undefined) {
-                if (entry.drill === true) {
-                    const key = entry.id !== undefined ? String(entry.id) : String(entry.text ?? "");
-                    const pageId = entry.id !== undefined && String(entry.id).length > 0 ? String(entry.id) : root._resolveVirtualDrillId(entry);
-                    if (key.length > 0 && pageId.length > 0) {
-                        scopeMap[key] = pageId;
-                        reverseScopeMap[pageId] = key;
-                    }
-                } else if (entry.id !== undefined && String(entry.id).length > 0) {
-                    categoryMap[String(entry.id)] = String(entry.text ?? "");
-                }
-                _collectNavMaps(entry.children, scopeMap, reverseScopeMap, categoryMap);
+    // The model with a `key` in each group that has no `id`. `above` is the key of the group that
+    // contains the entries.
+    function _withKeys(entries, above: string): var {
+        return entries.map(entry => {
+            if (entry.children === undefined)
+                return entry;
+            const group = Object.assign({}, entry);
+            if (entry.id === undefined) {
+                const key = root._groupId(entry.children, above);
+                if (key !== "")
+                    group.key = key;
             }
-        }
+            group.children = root._withKeys(entry.children, root._keyOf(group));
+            return group;
+        });
     }
 
     function _findDrillScopeForPage(entries, pageId: string, activeDrillKey: string) {
@@ -115,7 +93,7 @@ Rectangle {
             if (!entry)
                 continue;
             const isDrill = entry.drill === true && entry.children !== undefined;
-            const entryKey = entry.id !== undefined ? String(entry.id) : String(entry.text ?? "");
+            const entryKey = root._keyOf(entry);
             if (entry.id !== undefined && String(entry.id) === pageId)
                 return isDrill ? entryKey : activeDrillKey;
             if (entry.children !== undefined) {
@@ -127,25 +105,6 @@ Rectangle {
         return null;
     }
 
-    function _findDrillKey(entries, parentId: string, parentTitle: string): string {
-        for (let i = 0; i < entries.length; ++i) {
-            const entry = entries[i];
-            if (!entry)
-                continue;
-            if (entry.drill === true && entry.children !== undefined) {
-                const key = entry.id !== undefined ? String(entry.id) : String(entry.text ?? "");
-                if (key === parentId || (parentTitle.length > 0 && entry.text === parentTitle))
-                    return key;
-            }
-            if (entry.children !== undefined) {
-                const nested = _findDrillKey(entry.children, parentId, parentTitle);
-                if (nested.length > 0)
-                    return nested;
-            }
-        }
-        return "";
-    }
-
     function _hasDrillKey(entries, key: string): bool {
         if (key === "")
             return false;
@@ -154,7 +113,7 @@ Rectangle {
             if (!entry)
                 continue;
             if (entry.drill === true && entry.children !== undefined) {
-                const entryKey = entry.id !== undefined ? String(entry.id) : String(entry.text ?? "");
+                const entryKey = root._keyOf(entry);
                 if (entryKey === key)
                     return true;
             }
@@ -165,18 +124,8 @@ Rectangle {
     }
 
     function drillInto(parentId: string): void {
-        if (root.flattenTree || parentId === "")
-            return;
-        const mapped = root._pageIdToScopeKey[parentId] ?? "";
-        if (mapped.length > 0) {
-            navList.enter(mapped);
-            return;
-        }
-        const data = root.controller ? root.controller.registry.pageData(parentId) : null;
-        const title = data && data.title ? String(data.title) : "";
-        const resolved = root._findDrillKey(root._navEntries, parentId, title);
-        if (resolved.length > 0)
-            navList.enter(resolved);
+        if (!root.flattenTree && root._hasDrillKey(root._navEntries, parentId))
+            navList.enter(parentId);
     }
 
     function drillOut(): void {
@@ -186,28 +135,14 @@ Rectangle {
     }
 
     function toggleCategory(id: string): void {
-        if (id === "")
-            return;
-        let key = root._categoryIdToTitle[id] ?? "";
-        if (key === "" && root.controller) {
-            const data = root.controller.registry.pageData(id);
-            if (data && data.title)
-                key = String(data.title);
-        }
-        navList.toggle(key !== "" ? key : id);
+        if (id !== "")
+            navList.toggle(id);
     }
 
     function _refreshNavModel(preserveScroll = false): void {
         if (preserveScroll && root._initialScopeSynced)
             listView.holdContentHeight();
-        const next = rowBuilder.navModel(root.flattenTree, root.flatTitleOverrides, root.badgeCounts);
-        const scopeMap = {};
-        const reverseScopeMap = {};
-        const categoryMap = {};
-        root._collectNavMaps(next, scopeMap, reverseScopeMap, categoryMap);
-        root._scopeKeyToPageId = scopeMap;
-        root._pageIdToScopeKey = reverseScopeMap;
-        root._categoryIdToTitle = categoryMap;
+        const next = root._withKeys(rowBuilder.navModel(root.flattenTree, root.flatTitleOverrides, root.badgeCounts), "");
         root._navEntries = next;
         if (navList.scope !== "" && (root.flattenTree || !root._hasDrillKey(next, navList.scope)))
             navList.scope = "";

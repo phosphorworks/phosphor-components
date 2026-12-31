@@ -37,6 +37,9 @@ import QtQuick.Templates as T
 // shows. The list changes `scope` to show the current page. A parent can have an `id`. It is then
 // also a page, and its row opens that page. A filter searches each list at the same time.
 //
+// The list knows an entry with `children` by its `key`, else by its `id`, else by its `text`. Give
+// a `key` to an entry that has no `id` when another entry can have the same `text`.
+//
 //   { text: "Snapping", icon: "zones", drill: true, children: [{ id: "zones", text: "Zones" }] }
 Item {
     id: root
@@ -44,10 +47,9 @@ Item {
     property var model: []
     property string current
     property string filter
-    property var collapsed: [] // the `text` of each closed category
+    property var collapsed: [] // the key of each closed category
     property bool compact: false
-    // The `id` of the drill parent that the list shows, or its `text` when it has no `id`. Empty
-    // shows the top list.
+    // The key of the drill parent that the list shows. Empty shows the top list.
     property string scope
     // The scope that the list shows now. It follows `scope` after the old list fades out.
     readonly property string shownScope: _shown
@@ -80,7 +82,7 @@ Item {
     }
 
     function _key(entry: var): string {
-        return entry.id ?? entry.text ?? "";
+        return entry.key ?? entry.id ?? entry.text ?? "";
     }
 
     function _isDrill(entry: var): bool {
@@ -148,6 +150,7 @@ Item {
                 }
             ] : [];
             out.push({
+                "key": _key(entry),
                 "text": entry.text,
                 "children": own.concat(entry.children.filter(child => child.children === undefined && child.divider !== true && child.heading !== true))
             });
@@ -415,7 +418,7 @@ Item {
                     readonly property bool isHeading: modelData.heading === true
                     readonly property bool isDrill: root._isDrill(modelData)
                     readonly property bool isCategory: modelData.children !== undefined && !isDrill
-                    readonly property bool open: root.compact || root._needle !== "" || root.collapsed.indexOf(modelData.text) < 0
+                    readonly property bool open: root.compact || root._needle !== "" || root.collapsed.indexOf(root._key(modelData)) < 0
                     readonly property bool holdsCurrent: (isCategory || isDrill) && root._holds(modelData, root.current)
                     readonly property bool isCurrent: !isCategory && modelData.id !== undefined && modelData.id === root.current
                     property Item currentPage: null
@@ -504,7 +507,7 @@ Item {
                         isCurrent: entry.isCurrent || (entry.holdsCurrent && (entry.isDrill || !entry.open))
                         onClicked: {
                             if (entry.isCategory) {
-                                root.toggle(entry.modelData.text);
+                                root.toggle(root._key(entry.modelData));
                                 return;
                             }
                             if (entry.isDrill)

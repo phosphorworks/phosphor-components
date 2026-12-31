@@ -1471,7 +1471,7 @@ SettingsFlickable {
 
             // 1. Navigate into the short drill scope, wait for the 110ms swap to finish.
             app.setCurrentPageId(QStringLiteral("sdrill-0"));
-            QTRY_COMPARE(navList->property("shownScope").toString(), QStringLiteral("Short Drill"));
+            QTRY_COMPARE(navList->property("shownScope").toString(), QStringLiteral("group-short-drill"));
             QTRY_VERIFY(flick->property("contentHeight").toReal() <= flick->height());
             QTRY_VERIFY(!flick->property("_revealPending").toBool());
 
@@ -1486,7 +1486,7 @@ SettingsFlickable {
             // 4. Drilling into a tall virtual drill parent that does not contain currentPageId
             // must reset contentY to 0 and clear _revealPending after the swap.
             QMetaObject::invokeMethod(sidebar, "drillInto", Q_ARG(QString, QStringLiteral("group-tall-drill")));
-            QTRY_COMPARE(navList->property("shownScope").toString(), QStringLiteral("Tall Drill"));
+            QTRY_COMPARE(navList->property("shownScope").toString(), QStringLiteral("group-tall-drill"));
             QTRY_VERIFY(flick->property("contentHeight").toReal() > flick->height());
             QTRY_VERIFY(!flick->property("_revealPending").toBool());
             QCOMPARE(flick->property("contentY").toReal(), 0.0);
@@ -1567,6 +1567,126 @@ SettingsFlickable {
             QVERIFY(top >= viewTop);
             QVERIFY(top + row->height() <= viewTop + flick->height());
         }
+    }
+
+    /// Two groups can have the same title. Each one opens its own list, and it closes alone.
+    void groupsWithTheSameTitleStayApart()
+    {
+        QTemporaryDir tempDir;
+        QVERIFY(tempDir.isValid());
+        const QUrl leafUrl = writeTempQml(tempDir, QStringLiteral("SameTitleLeaf.qml"),
+                                          "import QtQuick\n"
+                                          "Item { property QtObject controller; property QtObject settingsApp }\n");
+        QVERIFY(leafUrl.isValid());
+
+        PhosphorControl::ApplicationController app;
+        const auto add = [&app, &leafUrl](const QString& id, const QString& parent, const QString& title,
+                                          bool page = false) {
+            app.registerPage(new TestPageController(id, &app), parent, title, page ? leafUrl : QUrl());
+        };
+        const QString zones = QStringLiteral("Zones");
+        const QString top = QStringLiteral("zones");
+        const QString manager = QStringLiteral("manager");
+        const QString inner = QStringLiteral("manager-zones");
+        const QString innermost = QStringLiteral("manager-zones-zones");
+        add(top, {}, zones);
+        // A heading in a group can have the title of the group too.
+        add(QStringLiteral("@category/zones"), top, zones);
+        add(QStringLiteral("top-a"), QStringLiteral("@category/zones"), QStringLiteral("Top A"), true);
+        add(QStringLiteral("top-b"), QStringLiteral("@category/zones"), QStringLiteral("Top B"), true);
+        add(manager, {}, QStringLiteral("Manager"));
+        add(inner, manager, zones);
+        add(innermost, inner, zones);
+        add(QStringLiteral("inner-a"), innermost, QStringLiteral("Inner A"), true);
+        add(QStringLiteral("inner-b"), innermost, QStringLiteral("Inner B"), true);
+        add(QStringLiteral("inner-c"), inner, QStringLiteral("Inner C"), true);
+        add(QStringLiteral("manager-a"), manager, QStringLiteral("Manager A"), true);
+        const QString other = QStringLiteral("other-zones");
+        add(other, {}, zones);
+        add(QStringLiteral("other-a"), other, QStringLiteral("Other A"), true);
+        add(QStringLiteral("other-b"), other, QStringLiteral("Other B"), true);
+        // The list shows a group with one page as that page, with the title of the group.
+        const QString folded = QStringLiteral("folded-zones");
+        add(folded, {}, zones);
+        add(QStringLiteral("folded-inner"), folded, zones);
+        add(QStringLiteral("folded-a"), QStringLiteral("folded-inner"), QStringLiteral("Folded A"), true);
+        add(QStringLiteral("folded-b"), folded, QStringLiteral("Folded B"), true);
+        app.setCurrentPageId(QStringLiteral("top-a"));
+
+        QmlScene scene;
+        scene.engine().rootContext()->setContextProperty(QStringLiteral("testApp"), &app);
+        QVERIFY(
+            scene.load("import QtQuick\n"
+                       "import Phosphor.Settings\n"
+                       "Window {\n"
+                       "    width: 300\n"
+                       "    height: 600\n"
+                       "    SettingsSidebar {\n"
+                       "        objectName: \"testSidebar\"\n"
+                       "        anchors.fill: parent\n"
+                       "        controller: testApp\n"
+                       "        flattenTree: !controller.registry.showAdvanced\n"
+                       "    }\n"
+                       "}\n"));
+        QQuickItem* const sidebar = scene.item(QStringLiteral("testSidebar"));
+        QQuickItem* const navList = scene.item(QStringLiteral("sidebarNavList"));
+        QVERIFY(sidebar != nullptr);
+        QVERIFY(navList != nullptr);
+        const auto rows = [navList] {
+            QList<QQuickItem*> out = QmlScene::withProperty(navList, "isDrill");
+            out.removeIf([](QQuickItem* row) {
+                return !row->property("text").isValid();
+            });
+            return out;
+        };
+        const auto texts = [&rows] {
+            QStringList out;
+            for (QQuickItem* row : rows()) {
+                out << row->property("text").toString();
+            }
+            return out;
+        };
+        const auto scope = [sidebar] {
+            return sidebar->property("currentParentId").toString();
+        };
+        const auto shown = [navList] {
+            return navList->property("shownScope").toString();
+        };
+
+        QTRY_COMPARE(shown(), top);
+        QCOMPARE(scope(), top);
+        QTRY_COMPARE(texts(), (QStringList{zones, QStringLiteral("Top A"), QStringLiteral("Top B")}));
+
+        // A click on the other group with that title shows its own pages.
+        QVERIFY(QMetaObject::invokeMethod(sidebar, "drillInto", Q_ARG(QString, manager)));
+        QTRY_COMPARE(texts(), (QStringList{QStringLiteral("Manager"), zones, QStringLiteral("Manager A")}));
+        scene.click(rows().at(1));
+        QTRY_COMPARE(texts(), (QStringList{zones, zones, QStringLiteral("Inner C")}));
+        QCOMPARE(scope(), inner);
+        scene.click(rows().at(1));
+        QTRY_COMPARE(texts(), (QStringList{zones, QStringLiteral("Inner A"), QStringLiteral("Inner B")}));
+        QCOMPARE(scope(), innermost);
+        QVERIFY(QMetaObject::invokeMethod(sidebar, "drillOut"));
+        QTRY_COMPARE(shown(), inner);
+        QVERIFY(QMetaObject::invokeMethod(sidebar, "drillOut"));
+        QTRY_COMPARE(shown(), manager);
+
+        // The list goes to the group of the current page.
+        app.setCurrentPageId(QStringLiteral("inner-c"));
+        QTRY_COMPARE(shown(), inner);
+        app.setCurrentPageId(QStringLiteral("top-b"));
+        QTRY_COMPARE(shown(), top);
+        QVERIFY(QMetaObject::invokeMethod(sidebar, "drillInto", Q_ARG(QString, folded)));
+        QTRY_COMPARE(texts(), (QStringList{zones, zones, QStringLiteral("Folded B")}));
+        QCOMPARE(scope(), folded);
+
+        // The flat list has the groups as categories, and one closes alone.
+        app.registry()->setShowAdvanced(false);
+        QTRY_COMPARE(sidebar->property("flattenTree").toBool(), true);
+        QTRY_VERIFY(texts().contains(QStringLiteral("Top A")) && texts().contains(QStringLiteral("Other A")));
+        QVERIFY(QMetaObject::invokeMethod(sidebar, "toggleCategory", Q_ARG(QString, top)));
+        QTRY_VERIFY(!texts().contains(QStringLiteral("Top A")));
+        QVERIFY(texts().contains(QStringLiteral("Other A")));
     }
 };
 
