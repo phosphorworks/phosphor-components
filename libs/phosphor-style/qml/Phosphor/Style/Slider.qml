@@ -12,7 +12,9 @@ import Phosphor.Design
 // example "px". A "%" has no gap before it, unless the locale writes one. `decimals` is the number of
 // digits after the decimal point. For other text, set `format` to a function that gets the value and
 // returns the text. This text shows with no unit after it. When it is only a number in another scale,
-// set `formatIsNumber`, and `suffix` shows after it as after each number. Set `valueVisible` to false
+// set `formatIsNumber`, and `suffix` shows after it as after each number. When only some values have a
+// word, such as "Never", set `formatIsNumber` to a function that gets the value and tells if its text is a
+// number. Then the track keeps its place when the word shows. Set `valueVisible` to false
 // for a slider that has its value in a different location. A vertical slider does not show the number.
 //
 // In a SettingGroup, all the sliders keep the room of the widest value. Thus their tracks line up.
@@ -22,7 +24,7 @@ T.Slider {
     property string suffix
     property int decimals: 0
     property var format: null
-    property bool formatIsNumber: false
+    property var formatIsNumber: false
     property bool valueVisible: true
 
     // Qt calls these two for the actions of a screen reader. Its own step changes the value and sends no
@@ -57,7 +59,13 @@ T.Slider {
     readonly property real _unitGap: Metrics.unitGap(suffix, locale.name)
 
     readonly property bool _shown: valueVisible && horizontal
-    readonly property bool _hasUnit: suffix !== "" && (!format || formatIsNumber)
+    readonly property bool _hasUnit: _unitRoom(value) > 0
+
+    // The room of the unit after the text of a value
+    function _unitRoom(number: real): real {
+        const isNumber = !format || (typeof formatIsNumber === "function" ? formatIsNumber(number) : formatIsNumber);
+        return suffix !== "" && isNumber ? unit.implicitWidth + _unitGap : 0;
+    }
 
     // The fill shows at each value above the lowest one, and the grip is on it at each of these values.
     readonly property bool _filled: position > 0
@@ -73,7 +81,13 @@ T.Slider {
     }
 
     // The width of the number and the unit, and the gap between them and the track.
-    readonly property real implicitReadoutWidth: _shown ? Math.max(low.implicitWidth, high.implicitWidth) + (_hasUnit ? unit.implicitWidth + _unitGap : 0) + Metrics.space12 : 0
+    readonly property real implicitReadoutWidth: _shown ? _textWidth + Metrics.space12 : 0
+    // The wider end of the range, or a value that is longer than both, such as 112.34 between 50 and 300.
+    readonly property real _textWidth: Math.max(low.implicitWidth + _unitRoom(from), high.implicitWidth + _unitRoom(to), _besideWords, _restWidth)
+    readonly property bool _hasWords: _shown && typeof formatIsNumber === "function"
+    readonly property real _besideWords: _hasWords ? Math.max(afterLow.implicitWidth + _unitRoom(from + stepSize), beforeHigh.implicitWidth + _unitRoom(to - stepSize)) : 0
+    // The width of the value when the user last let go.
+    property real _restWidth: 0
     readonly property real _readout: _shown ? Math.max(implicitReadoutWidth, _group?.readoutWidth ?? 0) : 0
 
     // The group that has this slider, at any depth.
@@ -110,8 +124,16 @@ T.Slider {
     font.pixelSize: Metrics.textBody
     font.weight: Metrics.weightBody
 
+    Binding {
+        target: control
+        property: "_restWidth"
+        value: number.implicitWidth + control._unitRoom(control.value)
+        when: !control.pressed
+        restoreMode: Binding.RestoreNone
+    }
+
     // The two ends of the range. The wider one gives the width of the number, so the track keeps
-    // one width for all the values.
+    // one width for the values between them.
     Text {
         id: low
 
@@ -128,6 +150,23 @@ T.Slider {
         text: control._text(control.to)
     }
 
+    // The numbers next to a word at an end of the range
+    Text {
+        id: afterLow
+
+        visible: false
+        text: control._hasWords ? control._text(control.from + control.stepSize) : ""
+        font: control.font
+    }
+
+    Text {
+        id: beforeHigh
+
+        visible: false
+        text: control._hasWords ? control._text(control.to - control.stepSize) : ""
+        font: control.font
+    }
+
     Row {
         x: control.mirrored ? 0 : control.width - width
         anchors.verticalCenter: parent.verticalCenter
@@ -135,7 +174,9 @@ T.Slider {
         spacing: control._unitGap
 
         Text {
-            width: Math.max(low.implicitWidth, high.implicitWidth)
+            id: number
+
+            width: control._textWidth - control._unitRoom(control.value)
             horizontalAlignment: Text.AlignRight
             text: control._text(control.value)
             color: Theme.text
