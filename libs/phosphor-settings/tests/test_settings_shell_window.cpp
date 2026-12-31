@@ -646,20 +646,34 @@ private Q_SLOTS:
         QVERIFY(okCaption->property("text").toString().contains(QLatin1String("Beta")));
         QVERIFY(okSection != nullptr);
         QTRY_VERIFY(okSection->property("item").value<QQuickItem*>() != nullptr);
+        QCOMPARE(okCaption->isVisible(), false);
         QVERIFY(okError != nullptr);
         QCOMPARE(okError->isVisible(), false);
 
-        // Verify failed extension shows error card and Open module page button.
+        // Verify failed extension shows fault caption, error card and Open module page button.
         QQuickItem* failFrame = scene.item(QStringLiteral("module-extension:mod-c:sec-fail"));
         QVERIFY(failFrame != nullptr);
+        QQuickItem* failCaption = nullptr;
         QQuickItem* failError = nullptr;
         for (QQuickItem* child : failFrame->childItems()) {
-            if (child->objectName() == QLatin1String("module-extension-error")) {
+            if (child->objectName() == QLatin1String("module-extension-caption")) {
+                failCaption = child;
+            } else if (child->objectName() == QLatin1String("module-extension-error")) {
                 failError = child;
             }
         }
+        QVERIFY(failCaption != nullptr);
+        QVERIFY(failCaption->property("text").toString().contains(QLatin1String("Gamma")));
+        QCOMPARE(failCaption->isVisible(), true);
         QVERIFY(failError != nullptr);
         QVERIFY(failError->isVisible());
+
+        // Setting showCaption to false hides the fault caption while keeping the error card visible.
+        QVERIFY(failFrame->setProperty("showCaption", false));
+        QCOMPARE(failCaption->isVisible(), false);
+        QCOMPARE(failError->isVisible(), true);
+        QVERIFY(failFrame->setProperty("showCaption", true));
+        QCOMPARE(failCaption->isVisible(), true);
 
         // Verify TabExtensionSlot merged tabs + activateTabForItem().
         QQuickItem* tabSlot = scene.item(QStringLiteral("tabSlot"));

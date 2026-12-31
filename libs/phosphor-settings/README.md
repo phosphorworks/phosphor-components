@@ -30,7 +30,7 @@ settings pages for settings applications in the suite.
 | `DiscardChangesDialog` | Modal confirmation popup hosting `DialogCard` over `Theme.shade`, supporting 2-button and 3-button flows |
 | `ModulePage` | Placeholder page for loading, crashed/stopped, failed or version-mismatched control modules |
 | `AboutPage` | Standard About page with app header, `Modules` section from `ModuleHost.moduleSummaries`, external links and system details |
-| `ExtensionSlot`, `ExtensionFrame` | Module-contributed section slot and framed section with caption, error fallback and search anchor registration |
+| `ExtensionSlot`, `ExtensionFrame` | Module-contributed section slot and framed section with fault caption, error fallback and search anchor registration |
 | `TabExtensionSlot` | Merged built-in and extension tab bar using `TabExtensionModel`, keyboard navigation and `activateTabForItem()` |
 | `ColumnExtensionSlot` | Feeds `ExtensionSlotModel` entries into `SettingColumnsRow` with per-column failure fallback |
 | `SettingsFlickable` | Kirigami-free `Flickable` implementing search anchor registration, deep-link reveal and model-swap scroll preservation |
