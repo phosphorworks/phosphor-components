@@ -151,6 +151,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
 
 ### Changed
 
+- `NavList.collapsed` and `NavList.toggle()` take the key of a category: its `key`, else its `id`, else its `text`.
+  Before, they took the `text`.
 - A page of `Phosphor.Settings` is as near to its title as the design has it: 20 to a section and 12 to a tab bar. Before,
   it was 36 for each page. `TabExtensionSlot` has no line below its tabs, and the content is 20 below them.
 - A held Space gives one click on each button of `Phosphor.Design`, `Phosphor.Style`, `Phosphor.Components` and
@@ -246,6 +248,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
 - phosphor-design: after a click on the reset button of a `SettingRow`, a `ParamRow`, a `ScreenBar` or a
   `SettingColumnsRow`, the control next to the button gets the keyboard. The hidden button kept it.
   ([workspace#28](https://github.com/phosphorworks/workspace/issues/28))
+- `SettingsSidebar`: two groups with the same title stay apart. Before, the second one opened the list of the first one,
+  and both closed together in the flat list. In the model of `NavList`, an entry with `children` can have a `key` for
+  this.
 - `ReorderList` keeps its rows when `model` changes. A row keeps the focus of the keyboard, and a row in a drag stays in
   the hand of the pointer. When the row with the focus goes away, the next one gets the focus. Before, each change made
   all rows again, and the keyboard lost its place.
