@@ -18,6 +18,18 @@ Flickable {
     readonly property real centeredContentWidth: Math.min(Math.max(0, width - 2 * pageMargin), maxContentWidth)
     readonly property real centeredContentX: Math.max(pageMargin, Math.round((width - centeredContentWidth) / 2))
 
+    // The tab bar of a TabExtensionSlot is the first thing that the page shows. The tabs of a page belong to its title,
+    // so they are nearer to it than a section is.
+    readonly property bool startsWithTabs: {
+        let items = contentItem?.children ?? [];
+        while (true) {
+            const first = Array.from(items).find(item => item.visible && item.height > 0 && item !== revealHighlight);
+            if (!first || first.tabBarVisible === true)
+                return first !== undefined;
+            items = first.children;
+        }
+    }
+
     property real naturalContentHeight: 0
     property real _contentHeightFloor: 0
 

@@ -239,7 +239,7 @@ ColumnLayout {
     }
 
     visible: root.shownCount > 0
-    spacing: Metrics.space16
+    spacing: Metrics.space20
     onCurrentTabIdChanged: root._syncTabs()
     onTabBarVisibleChanged: {
         if (!root._complete || root._syncing || root.tabBarVisible)
@@ -271,100 +271,87 @@ ColumnLayout {
         builtInTabs: root.builtInTabs
     }
 
-    ColumnLayout {
-        id: tabBarContainer
+    Style.TabBar {
+        id: tabBar
 
         objectName: "tab-extension-bar"
         Layout.fillWidth: true
         visible: root.tabBarVisible
-        spacing: Metrics.space8
+        Accessible.role: Accessible.PageTabList
+        Accessible.name: root.Accessible.name.length > 0 ? root.Accessible.name : qsTr("Tabs")
+        onCountChanged: Qt.callLater(root._syncTabBarIndex)
 
-        Style.TabBar {
-            id: tabBar
+        Repeater {
+            id: buttonRepeater
 
-            Layout.fillWidth: true
-            Accessible.role: Accessible.PageTabList
-            Accessible.name: root.Accessible.name.length > 0 ? root.Accessible.name : qsTr("Tabs")
-            onCountChanged: Qt.callLater(root._syncTabBarIndex)
+            model: tabModel
+            onItemAdded: Qt.callLater(root._syncTabBarIndex)
+            onItemRemoved: (index, item) => {
+                if (item !== null && (item.activeFocus || item._hadActiveFocus)) {
+                    root._pendingFocusRestore = true;
+                    Qt.callLater(root._syncTabs);
+                } else {
+                    Qt.callLater(root._syncTabBarIndex);
+                }
+            }
 
-            Repeater {
-                id: buttonRepeater
+            delegate: Style.TabButton {
+                id: tabButton
 
-                model: tabModel
-                onItemAdded: Qt.callLater(root._syncTabBarIndex)
-                onItemRemoved: (index, item) => {
-                    if (item !== null && (item.activeFocus || item._hadActiveFocus)) {
-                        root._pendingFocusRestore = true;
-                        Qt.callLater(root._syncTabs);
-                    } else {
-                        Qt.callLater(root._syncTabBarIndex);
+                required property int index
+                required property string tabId
+                required property string title
+                required property string iconName
+                required property bool tabEnabled
+
+                property bool _hadActiveFocus: false
+
+                objectName: "tab-extension-button:" + tabButton.tabId
+                visible: root._shownByTabId[tabButton.tabId] === true
+                width: visible ? implicitWidth : 0
+                enabled: tabButton.tabEnabled
+                text: tabButton.title
+                icon.name: tabButton.iconName
+                checked: root.currentTabId === tabButton.tabId
+                Accessible.role: Accessible.PageTab
+                Accessible.name: tabButton.title
+                Accessible.checked: tabButton.checked
+                Accessible.selectable: true
+                Accessible.selected: tabButton.checked
+
+                onActiveFocusChanged: {
+                    if (tabButton.activeFocus) {
+                        tabButton._hadActiveFocus = true;
+                    } else if (tabButton.enabled && tabButton.visible && tabButton.parent !== null) {
+                        tabButton._hadActiveFocus = false;
                     }
                 }
-
-                delegate: Style.TabButton {
-                    id: tabButton
-
-                    required property int index
-                    required property string tabId
-                    required property string title
-                    required property string iconName
-                    required property bool tabEnabled
-
-                    property bool _hadActiveFocus: false
-
-                    objectName: "tab-extension-button:" + tabButton.tabId
-                    visible: root._shownByTabId[tabButton.tabId] === true
-                    width: visible ? implicitWidth : 0
-                    enabled: tabButton.tabEnabled
-                    text: tabButton.title
-                    icon.name: tabButton.iconName
-                    checked: root.currentTabId === tabButton.tabId
-                    Accessible.role: Accessible.PageTab
-                    Accessible.name: tabButton.title
-                    Accessible.checked: tabButton.checked
-                    Accessible.selectable: true
-                    Accessible.selected: tabButton.checked
-
-                    onActiveFocusChanged: {
-                        if (tabButton.activeFocus) {
-                            tabButton._hadActiveFocus = true;
-                        } else if (tabButton.enabled && tabButton.visible && tabButton.parent !== null) {
-                            tabButton._hadActiveFocus = false;
-                        }
+                onVisibleChanged: {
+                    if (tabButton.visible && !tabButton.activeFocus)
+                        tabButton._hadActiveFocus = false;
+                }
+                onEnabledChanged: {
+                    if (!tabButton.enabled && tabButton._hadActiveFocus) {
+                        tabButton._hadActiveFocus = false;
+                        root._pendingFocusRestore = true;
+                        Qt.callLater(root._syncTabs);
+                    } else if (tabButton.enabled && !tabButton.activeFocus) {
+                        tabButton._hadActiveFocus = false;
                     }
-                    onVisibleChanged: {
-                        if (tabButton.visible && !tabButton.activeFocus)
-                            tabButton._hadActiveFocus = false;
-                    }
-                    onEnabledChanged: {
-                        if (!tabButton.enabled && tabButton._hadActiveFocus) {
-                            tabButton._hadActiveFocus = false;
-                            root._pendingFocusRestore = true;
-                            Qt.callLater(root._syncTabs);
-                        } else if (tabButton.enabled && !tabButton.activeFocus) {
-                            tabButton._hadActiveFocus = false;
-                        }
-                    }
-                    onClicked: root.selectTab(tabButton.tabId)
-                    Keys.onLeftPressed: root._moveFocus(tabButton.index, tabBar.LayoutMirroring.enabled ? 1 : -1)
-                    Keys.onRightPressed: root._moveFocus(tabButton.index, tabBar.LayoutMirroring.enabled ? -1 : 1)
-                    Keys.onPressed: event => {
-                        if (event.key === Qt.Key_Home) {
-                            root._focusEdge(true);
-                            event.accepted = true;
-                        } else if (event.key === Qt.Key_End) {
-                            root._focusEdge(false);
-                            event.accepted = true;
-                        }
+                }
+                onClicked: root.selectTab(tabButton.tabId)
+                Keys.onLeftPressed: root._moveFocus(tabButton.index, tabBar.LayoutMirroring.enabled ? 1 : -1)
+                Keys.onRightPressed: root._moveFocus(tabButton.index, tabBar.LayoutMirroring.enabled ? -1 : 1)
+                Keys.onPressed: event => {
+                    if (event.key === Qt.Key_Home) {
+                        root._focusEdge(true);
+                        event.accepted = true;
+                    } else if (event.key === Qt.Key_End) {
+                        root._focusEdge(false);
+                        event.accepted = true;
                     }
                 }
             }
-        }
-
-        Rectangle {
-            Layout.fillWidth: true
-            implicitHeight: Metrics.lineWidth
-            color: Theme.line
         }
     }
 

@@ -141,6 +141,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
 
 ### Changed
 
+- A page of `Phosphor.Settings` is as near to its title as the design has it: 20 to a section and 12 to a tab bar. Before,
+  it was 36 for each page. `TabExtensionSlot` has no line below its tabs, and the content is 20 below them.
 - A held Space gives one click on each button of `Phosphor.Design`, `Phosphor.Style`, `Phosphor.Components` and
   `Phosphor.Settings`. Before, each repeat of the key was a new click. A button with `autoRepeat: true` goes on: Qt
   repeats its click with a timer while the user holds the key or the pointer. The buttons "Match before" and "Match

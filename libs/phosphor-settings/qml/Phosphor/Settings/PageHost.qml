@@ -16,6 +16,8 @@ Item {
     id: root
 
     required property PhosphorControl.ApplicationController controller
+    // The margin at each side but the top one. The top of a page is as far from the title as the design has it: a section
+    // is 20 below the title, and tabs are 12 below it. The title bar and SettingsFlickable have 12 of that.
     property real contentMargins: Metrics.pageMargin
 
     property int _registryRevision: 0
@@ -99,10 +101,12 @@ Item {
     ColumnLayout {
         anchors.fill: parent
         anchors.margins: root.contentMargins
+        anchors.topMargin: 0
         spacing: Metrics.gapLoose
 
         ExtensionSlot {
             Layout.fillWidth: true
+            Layout.topMargin: Metrics.space12
             settingsApp: root.controller
             pageId: root.controller ? root.controller.currentPageId : ""
             slot: "top"
@@ -177,6 +181,7 @@ Item {
                     }
 
                     anchors.fill: pageLoader.isCurrent ? parent : undefined
+                    anchors.topMargin: (pageLoader.item as SettingsFlickable)?.startsWithTabs ? 0 : Metrics.space8
                     asynchronous: true
                     active: pageLoader.isCurrent || pageLoader._everCurrent
                     visible: pageLoader.isCurrent
