@@ -212,6 +212,85 @@ private Q_SLOTS:
         QVERIFY(s.item(control)->hasActiveFocus());
     }
 
+    void theNameKeepsItsWidthWithAResetPlace_data()
+    {
+        QTest::addColumn<bool>("reserves");
+        QTest::addColumn<double>("textScale");
+        QTest::newRow("default") << false << 1.0;
+        QTest::newRow("reserved") << true << 1.0;
+        QTest::newRow("reserved, large text") << true << 1.5;
+    }
+
+    // Without the property, the button takes its width from the name when it shows.
+    void theNameKeepsItsWidthWithAResetPlace()
+    {
+        QFETCH(bool, reserves);
+        QFETCH(double, textScale);
+        QmlScene s;
+        QVERIFY(s.load(R"QML(
+import QtQuick
+import Phosphor.Design
+
+Window {
+    id: window
+
+    width: 500
+    height: 300
+
+    property bool modified: false
+    property bool reserves: false
+    property real textScale: 1
+
+    onTextScaleChanged: Metrics.textScale = textScale
+
+    SettingGroup {
+        width: 412
+
+        ParamRow {
+            objectName: "row"
+            text: "A name that is too long for its row"
+            modified: window.modified
+            reservesReset: window.reserves
+
+            Item {
+                width: 180
+                height: 20
+            }
+        }
+    }
+}
+)QML"));
+        s.root()->setProperty("textScale", textScale);
+        s.root()->setProperty("reserves", reserves);
+        s.settle();
+        QQuickItem* const row = s.item(QStringLiteral("row"));
+        QQuickItem* label = nullptr;
+        for (QQuickItem* item : QmlScene::withProperty(row, "elide")) {
+            if (item->property("text") == row->property("text")) {
+                label = item;
+            }
+        }
+        QVERIFY(label);
+        QVERIFY(!resetButton(s));
+        const qreal width = label->width();
+        const qreal implicitWidth = row->implicitWidth();
+        const auto endOfName = [&] {
+            return label->mapToItem(row, QPointF(label->width(), 0)).x();
+        };
+
+        s.root()->setProperty("modified", true);
+        s.settle();
+        QQuickItem* const reset = resetButton(s);
+        QVERIFY(reset);
+        QVERIFY(endOfName() <= reset->mapToItem(row, QPointF()).x());
+        QCOMPARE(row->implicitWidth(), implicitWidth);
+        if (reserves) {
+            QCOMPARE(label->width(), width);
+        } else {
+            QVERIFY(label->width() < width);
+        }
+    }
+
     // A change from another place moves no focus.
     void aResetElsewhereLeavesTheKeyboard()
     {
