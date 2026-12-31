@@ -381,6 +381,7 @@ Item {
 
                     objectName: "stackedRow_" + modelData.id
                     text: modelData.label
+                    accessibleName: qsTr("%1, %2").arg(root.text).arg(modelData.label)
                     enabled: modelData.enabled
                     modified: root._isColumnModified(modelData)
                     onReset: root.resetColumn(modelData.id)

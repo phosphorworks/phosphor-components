@@ -32,6 +32,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
 - `Phosphor.Settings` adds `OwnValueList`, `ChipList` and `PairList` for settings pages. `OwnValueList` is a list that
   also takes a value of the user, `ChipList` is a set of short words, and `PairList` has names with a value. The static
   module needs `PhosphorStyleQmlplugin` now. (phosphorworks/workspace#28)
+- `SettingRow.accessibleName` is the name of a row for a screen reader, when its text is clear only with the row above
+  it. The reset button of the row and the lock button of a `ParamRow` say it too. The stacked rows of
+  `SettingColumnsRow` use it. (phosphorworks/workspace#28)
 - `InputField` has `editing`, which stays true while the menu of the field is open. (phosphorworks/workspace#28)
 - `TextMenu` is the menu of a text field: Undo, Redo, Cut, Copy, Paste, Delete and Select all, with their keys. In a
   password field, Cut and Copy stay dim. `FieldMenu` gives this menu to a field. `InputField`, `SearchField`, the value

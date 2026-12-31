@@ -7,6 +7,7 @@
 
 #include "QmlScene.h"
 
+#include <QtGui/QAccessible>
 #include <QtQml/QQmlExtensionPlugin>
 
 Q_IMPORT_QML_PLUGIN(Phosphor_DesignPlugin)
@@ -181,6 +182,9 @@ private Q_SLOTS:
             }
         }
         QVERIFY(resetB);
+        // It says the setting too, as the button of the wide layout does.
+        QCOMPARE(QAccessible::queryAccessibleInterface(resetB)->text(QAccessible::Name),
+                 QStringLiteral("Reset Gap, Mode B"));
         s.click(resetB);
         QCOMPARE(s.value("resetIds").toList(), QVariantList{QStringLiteral("b")});
 

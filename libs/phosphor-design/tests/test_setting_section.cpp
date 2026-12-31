@@ -6,6 +6,7 @@
 
 #include "QmlScene.h"
 
+#include <QtGui/QAccessible>
 #include <QtQml/QQmlExtensionPlugin>
 
 Q_IMPORT_QML_PLUGIN(Phosphor_DesignPlugin)
@@ -42,6 +43,19 @@ Window {
                 SettingRow {
                     objectName: "laterRow"
                     text: "Option"
+                }
+
+                SettingRow {
+                    objectName: "partRow"
+                    text: "On battery"
+                    accessibleName: "Dim screens, On battery"
+                    modified: true
+                }
+
+                ParamRow {
+                    objectName: "lockRow"
+                    text: "Width"
+                    accessibleName: "Border, Width"
                 }
             }
         }
@@ -95,6 +109,43 @@ private Q_SLOTS:
             QVERIFY2(text->width() >= text->implicitWidth(), name);
             QVERIFY2(text->width() > 0, name);
         }
+    }
+
+    // A row that is clear only with the row above it says the whole name, and shows the short one.
+    void aRowSaysMoreThanItShows()
+    {
+        QmlScene s;
+        QVERIFY(s.load(scene));
+        QVERIFY(s.root()->setProperty("ready", true));
+        s.settle();
+        const auto spoken = [](QObject* item) {
+            return QAccessible::queryAccessibleInterface(item)->text(QAccessible::Name);
+        };
+        QQuickItem* const row = s.item(QStringLiteral("partRow"));
+        QVERIFY(row);
+        QCOMPARE(spoken(row), QStringLiteral("Dim screens, On battery"));
+        QVERIFY(row->setProperty("text", QStringLiteral("Battery")));
+        const QList<QQuickItem*> buttons = QmlScene::withProperty(row, "iconName");
+        QVERIFY(!buttons.isEmpty());
+        QCOMPARE(spoken(buttons.first()), QStringLiteral("Reset Dim screens, On battery"));
+        QCOMPARE(buttons.first()->property("text").toString(), QStringLiteral("Reset Battery"));
+        QCOMPARE(spoken(s.item(QStringLiteral("laterRow"))), QStringLiteral("Option"));
+
+        QQuickItem* const lockRow = s.item(QStringLiteral("lockRow"));
+        QVERIFY(lockRow);
+        const auto lock = [lockRow] {
+            for (QQuickItem* const button : QmlScene::withProperty(lockRow, "iconName")) {
+                if (button->property("iconName").toString() == QLatin1String("lock")) {
+                    return button;
+                }
+            }
+            return static_cast<QQuickItem*>(nullptr);
+        }();
+        QVERIFY(lock);
+        QCOMPARE(spoken(lock), QStringLiteral("Lock Border, Width"));
+        QVERIFY(lockRow->setProperty("locked", true));
+        QCOMPARE(spoken(lock), QStringLiteral("Unlock Border, Width"));
+        QCOMPARE(lock->property("text").toString(), QStringLiteral("Unlock Width"));
     }
 
     // The name goes away with the source.
