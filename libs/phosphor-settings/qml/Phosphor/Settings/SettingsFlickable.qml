@@ -8,7 +8,8 @@ import Phosphor.Style as Style
 import "SearchAnchorHelpers.js" as SearchAnchors
 
 // Scrollable root container for a settings page with search-anchor registration,
-// deep-link reveal, model-swap scroll preservation, and centered page metrics.
+// deep-link reveal, model-swap scroll preservation, and centered page metrics. It keeps the control
+// in view that gets the focus from a key.
 Flickable {
     id: settingsFlickable
 
@@ -55,6 +56,51 @@ Flickable {
             return;
         }
         contentHeightFloorSettle.restart();
+    }
+
+    // The last control of this page with the focus. A window that is active again, or a popup that closes, gives the
+    // focus back to it, which moves nothing.
+    property Item _focused: null
+
+    function _followFocus() {
+        const waits = settingsFlickable._pendingRevealAnchor !== "" || settingsFlickable._revealPendingItem !== null;
+        if (settingsFlickable.searchAnchorsClosed || waits || revealScrollAnim.running)
+            return;
+        const control = settingsFlickable._focused;
+        if (!control)
+            return;
+        const top = control.mapToItem(settingsFlickable.contentItem, 0, 0).y - Metrics.space8;
+        const bottom = top + control.height + 2 * Metrics.space8;
+        const viewBottom = settingsFlickable.contentY + settingsFlickable.height;
+        // A press of the pointer must not move the page. An item that does not tell the reason can only have a press
+        // when a part of it is in view.
+        let isFromKey = control.visualFocus ?? (bottom <= settingsFlickable.contentY || top >= viewBottom);
+        if (control.focusReason !== undefined)
+            isFromKey = [Qt.TabFocusReason, Qt.BacktabFocusReason, Qt.OtherFocusReason].includes(control.focusReason);
+        if (!isFromKey)
+            return;
+        const highest = Math.max(0, settingsFlickable.contentHeight - settingsFlickable.height);
+        settingsFlickable.contentY = Math.max(-settingsFlickable.topMargin, Math.min(highest, top, Math.max(settingsFlickable.contentY, bottom - settingsFlickable.height)));
+    }
+
+    Connections {
+        target: settingsFlickable.Window.window
+
+        function onActiveFocusItemChanged() {
+            const item = settingsFlickable.Window.activeFocusItem;
+            // The text of a SpinBox has the focus for its control.
+            const holder = item?.parent ?? null;
+            const control = holder && holder.focusReason !== undefined && holder.contentItem === item ? holder : item;
+            let ancestor = control?.parent ?? null;
+            while (ancestor && ancestor !== settingsFlickable.contentItem)
+                ancestor = ancestor.parent;
+            if (!ancestor)
+                return;
+            if (control === settingsFlickable._focused && ![Qt.TabFocusReason, Qt.BacktabFocusReason].includes(control.focusReason))
+                return;
+            settingsFlickable._focused = control;
+            Qt.callLater(settingsFlickable._followFocus);
+        }
     }
 
     function registerSearchAnchor(anchorId, item) {
