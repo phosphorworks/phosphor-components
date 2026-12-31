@@ -32,6 +32,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
 - `Phosphor.Settings` adds `OwnValueList`, `ChipList` and `PairList` for settings pages. `OwnValueList` is a list that
   also takes a value of the user, `ChipList` is a set of short words, and `PairList` has names with a value. The static
   module needs `PhosphorStyleQmlplugin` now. (phosphorworks/workspace#28)
+- `lineAbove` of `SettingRow`, `ExpandRow`, `SettingColumnsRow` and `ColumnExtensionSlot` tells if the row has a line
+  above it. The default is as before: each row but the first one of its parent. A component that wraps a row sets
+  `lineAbove: wrapper.y > 0` on it, where `wrapper` is the ID of the component. (phosphorworks/workspace#28)
 - `SettingRow.accessibleName` is the name of a row for a screen reader, when its text is clear only with the row above
   it. The reset button of the row and the lock button of a `ParamRow` say it too. The stacked rows of
   `SettingColumnsRow` use it. (phosphorworks/workspace#28)

@@ -23,6 +23,9 @@ Item {
     // with the row above, for example "Dim screens, On battery".
     property string accessibleName: text
     property bool modified: false
+    // The line above the row. The first row of a group has none. A row that is the first item of a wrapper cannot see
+    // its place in the group, so the wrapper gives it: `lineAbove: wrapper.y > 0`.
+    property bool lineAbove: y > 0
     default property alias control: slot.data
 
     signal reset
@@ -34,12 +37,11 @@ Item {
     Accessible.role: Accessible.Grouping
     Accessible.name: accessibleName
 
-    // The line above each row, but not above the first row of its group.
     Rectangle {
         width: parent.width
         height: Metrics.lineWidth
         color: Theme.line
-        visible: root.y > 0
+        visible: root.lineAbove
     }
 
     Text {

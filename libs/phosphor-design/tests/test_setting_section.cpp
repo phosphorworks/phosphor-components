@@ -246,6 +246,43 @@ private Q_SLOTS:
         s.settle();
         QCOMPARE(lines(), QStringLiteral("abc"));
     }
+
+    // A row in a wrapper is always the first item there. The wrapper tells it its place, also after a move.
+    void aWrapperGivesTheLineOfItsRow_data()
+    {
+        aLineSeparatesTheRows_data();
+        QTest::newRow("parameter") << QByteArray("ParamRow");
+    }
+    void aWrapperGivesTheLineOfItsRow()
+    {
+        QFETCH(const QByteArray, type);
+        QmlScene s;
+        QVERIFY(
+            s.load("import QtQuick\n"
+                   "import Phosphor.Design\n"
+                   "Window {\n"
+                   "    width: 700; height: 600\n"
+                   "    function moveUp() { names.move(1, 0, 1); }\n"
+                   "    ListModel { id: names; ListElement { name: \"a\" } ListElement { name: \"b\" } }\n"
+                   "    SettingGroup { width: 640\n"
+                   "        Repeater { model: names\n"
+                   "            Column { id: wrapper; required property string name; width: 600\n"
+                   "                "
+                   + type
+                   + " { objectName: wrapper.name; text: wrapper.name; lineAbove: wrapper.y > 0 } } } }\n"
+                     "}\n"));
+        s.settle();
+        const auto hasLine = [&s](const char* name) {
+            const QQuickItem* const row = s.item(QString::fromLatin1(name));
+            return row && row->childItems().constFirst()->isVisible();
+        };
+        QVERIFY(!hasLine("a"));
+        QVERIFY(hasLine("b"));
+        QVERIFY(QMetaObject::invokeMethod(s.root(), "moveUp"));
+        s.settle();
+        QVERIFY(hasLine("a"));
+        QVERIFY(!hasLine("b"));
+    }
 };
 
 QTEST_MAIN(TestSettingSection)
