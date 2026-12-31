@@ -13,6 +13,8 @@ import "SearchAnchorHelpers.js" as SearchAnchors
 // `module-extension-caption`, `module-extension-section`,
 // `module-extension-error`, `module-extension-reason`,
 // `module-extension-open-module`) and search-anchor registration.
+// The caption shows only in a fault state when `showCaption` is true.
+// It stays hidden when the section loads normally.
 ColumnLayout {
     id: root
 
@@ -28,9 +30,10 @@ ColumnLayout {
     required property PhosphorControl.ApplicationController settingsApp
     property bool showCaption: true
 
-    readonly property bool shown: root.failed || root._qmlFailed || root._domainGone || sectionLoader.item === null || sectionLoader.item.sectionShown !== false
+    readonly property bool shown: root._hasFault || sectionLoader.item === null || sectionLoader.item.sectionShown !== false
     readonly property bool _qmlFailed: !root.failed && sectionLoader.status === Loader.Error
     readonly property bool _domainGone: !root.failed && root.domain === null
+    readonly property bool _hasFault: root.failed || root._qmlFailed || root._domainGone
 
     property bool _complete: false
     property Item _anchorRegistry: null
@@ -93,7 +96,7 @@ ColumnLayout {
     Text {
         objectName: "module-extension-caption"
         Layout.fillWidth: true
-        visible: root.showCaption
+        visible: root.showCaption && root._hasFault
         text: qsTr("From %1").arg(root.moduleName)
         textFormat: Text.PlainText
         elide: Text.ElideRight
@@ -121,7 +124,7 @@ ColumnLayout {
 
         objectName: "module-extension-error"
         Layout.fillWidth: true
-        visible: root.failed || root._qmlFailed || root._domainGone
+        visible: root._hasFault
         kind: root.disabledAfterCrash ? "warning" : "error"
         text: {
             if (root.disabledAfterCrash)
