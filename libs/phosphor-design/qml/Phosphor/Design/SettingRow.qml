@@ -19,6 +19,9 @@ Item {
     id: root
 
     property string text
+    // The name for a screen reader, also in the name of the reset button. Give it when `text` is clear only together
+    // with the row above, for example "Dim screens, On battery".
+    property string accessibleName: text
     property bool modified: false
     default property alias control: slot.data
 
@@ -29,7 +32,7 @@ Item {
     implicitHeight: Math.max(Metrics.rowHeight, slot.childrenRect.height + 2 * Metrics.space8)
 
     Accessible.role: Accessible.Grouping
-    Accessible.name: text
+    Accessible.name: accessibleName
 
     // The line above each row, but not above the first row of its group.
     Rectangle {
@@ -68,6 +71,7 @@ Item {
         visible: root.modified
         iconName: "restart"
         text: qsTr("Reset %1").arg(root.text)
+        Accessible.name: qsTr("Reset %1").arg(root.accessibleName)
         onClicked: root.reset()
     }
 

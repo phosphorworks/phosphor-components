@@ -37,6 +37,7 @@ SettingRow {
             color: root.locked ? Theme.accent : Theme.muted
             opacity: (root.locked || (enabled && hovered) || visualFocus ? 1 : 0.45) * Theme.disabledOpacity(lock)
             text: root.locked ? qsTr("Unlock %1").arg(root.text) : qsTr("Lock %1").arg(root.text)
+            Accessible.name: root.locked ? qsTr("Unlock %1").arg(root.accessibleName) : qsTr("Lock %1").arg(root.accessibleName)
             onClicked: {
                 root.locked = !root.locked;
                 root.lockToggled();
