@@ -179,7 +179,7 @@ Column {
         return groups;
     }
 
-    readonly property string _conflictText: conflictSummary !== "" ? conflictSummary : conflictCount === 1 ? qsTr("1 shortcut conflict") : qsTr("%1 shortcut conflicts").arg(conflictCount)
+    readonly property string _conflictText: conflictSummary !== "" ? conflictSummary : conflictCount === 1 ? qsTr("1 shortcut conflict") : qsTr("%n shortcut conflicts", "", conflictCount)
 
     width: parent ? parent.width : Metrics.pageWidth
     spacing: Metrics.gapSection

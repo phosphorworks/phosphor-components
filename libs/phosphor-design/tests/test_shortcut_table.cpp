@@ -6,6 +6,7 @@
 // sequenceChanged, resetRequested and newShortcutRequested with original row
 // indices.
 
+#include "PluralForms.h"
 #include "QmlScene.h"
 
 #include <QtQml/QQmlExtensionPlugin>
@@ -265,6 +266,25 @@ private Q_SLOTS:
         QVERIFY(s.root()->setProperty("shortcuts", updatedRows));
         s.settle();
         QCOMPARE(s.item(QStringLiteral("shortcutField_1"))->property("sequence").toString(), QStringLiteral("Meta+R"));
+    }
+
+    // Polish has a form for 2 to 4, and another one for 5.
+    void theConflictTextHasTheFormOfItsNumber()
+    {
+        QmlScene s;
+        QVERIFY(s.load(kScene));
+        const QQuickItem* const table = s.item(QStringLiteral("table"));
+        QVERIFY(table);
+        const auto text = [&](int count) {
+            s.root()->setProperty("conflictCount", count);
+            return table->property("_conflictText").toString();
+        };
+        s.root()->setProperty("conflictSummary", QString());
+        QCOMPARE(text(1), QStringLiteral("1 shortcut conflict"));
+        QCOMPARE(text(6), QStringLiteral("6 shortcut conflicts"));
+        const PluralForms forms("ShortcutTable");
+        QCOMPARE(text(3), QStringLiteral("few: 3 shortcut conflicts"));
+        QCOMPARE(text(5), QStringLiteral("many: 5 shortcut conflicts"));
     }
 };
 
