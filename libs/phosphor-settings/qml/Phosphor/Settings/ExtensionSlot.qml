@@ -48,8 +48,12 @@ ColumnLayout {
         }
 
         delegate: ExtensionFrame {
+            required property var model
+
             Layout.fillWidth: true
             settingsApp: root.settingsApp
+            // An older phosphor-control does not have this role.
+            modulePageAction: model.modulePageAction ?? ""
             onShownChanged: root._countShown()
         }
     }

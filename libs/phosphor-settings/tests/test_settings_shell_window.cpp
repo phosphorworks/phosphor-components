@@ -715,6 +715,14 @@ private Q_SLOTS:
         QVERIFY(failError != nullptr);
         QVERIFY(failError->isVisible());
 
+        // The button has its own text for a page of the module, and the text of the app for a page of the app.
+        QQuickItem* const openModule =
+            failError->findChild<QQuickItem*>(QStringLiteral("module-extension-open-module"));
+        QVERIFY(openModule != nullptr);
+        QCOMPARE(openModule->property("text").toString(), QStringLiteral("Open module page"));
+        QVERIFY(failFrame->setProperty("modulePageAction", QStringLiteral("Open About")));
+        QCOMPARE(openModule->property("text").toString(), QStringLiteral("Open About"));
+
         // Setting showCaption to false hides the fault caption while keeping the error card visible.
         QVERIFY(failFrame->setProperty("showCaption", false));
         QCOMPARE(failCaption->isVisible(), false);

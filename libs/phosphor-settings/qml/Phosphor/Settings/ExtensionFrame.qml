@@ -28,6 +28,8 @@ ColumnLayout {
     required property bool disabledAfterCrash
     required property string error
     required property PhosphorControl.ApplicationController settingsApp
+    // The text of the button to `modulePageId`, for a page of the app. A page of the module has a text of its own.
+    property string modulePageAction: ""
     property bool showCaption: true
 
     readonly property bool shown: root._hasFault || sectionLoader.item === null || sectionLoader.item.sectionShown !== false
@@ -139,7 +141,7 @@ ColumnLayout {
         PushButton {
             objectName: "module-extension-open-module"
             visible: root.moduleFailed && root.modulePageId.length > 0
-            text: qsTr("Open module page")
+            text: root.modulePageAction.length > 0 ? root.modulePageAction : qsTr("Open module page")
             onClicked: {
                 if (root.settingsApp)
                     root.settingsApp.currentPageId = root.modulePageId;

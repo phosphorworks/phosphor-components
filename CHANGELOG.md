@@ -37,6 +37,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
   module needs `PhosphorStyleQmlplugin` now. (phosphorworks/workspace#28)
 - `AboutPage` of `Phosphor.Settings` has the rows Community and Credits. `communityUrl` is the address of the first one.
   `showCredits` shows the second one, and the app shows its text at `creditsRequested`. (phosphorworks/workspace#57)
+- The card of a section whose module did not load has a button with the text of the app when it opens a page of the app.
+  `ExtensionFrame.modulePageAction` is this text. Without it, the button has "Open module page".
+  (phosphorworks/workspace#57)
 - `lineAbove` of `SettingRow`, `ExpandRow`, `SettingColumnsRow` and `ColumnExtensionSlot` tells if the row has a line
   above it. The default is as before: each row but the first one of its parent. A component that wraps a row sets
   `lineAbove: wrapper.y > 0` on it, where `wrapper` is the ID of the component. (phosphorworks/workspace#28)
