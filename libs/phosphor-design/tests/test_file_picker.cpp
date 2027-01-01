@@ -5,6 +5,7 @@
 // Covers open, save and folder modes, multi-select, Replace and unselectable files.
 // Also tests auto-grid, search, filters, places, new folders, keyboard and plain text.
 
+#include "PluralForms.h"
 #include "QmlScene.h"
 
 #include <QtQml/QQmlProperty>
@@ -779,6 +780,57 @@ Window {
             }
         }
         QCOMPARE(checkedPlain, 2);
+    }
+
+    // Polish has a form for 2 to 4, and another one for 5.
+    void theCountsOfSavedFilesHaveTheFormOfTheirNumber()
+    {
+        QByteArray entries("entries: [");
+        for (int i = 0; i < 5; ++i) {
+            const QByteArray name = "f" + QByteArray::number(i);
+            entries += "{ name: \"" + name + "\", path: \"/home/user/Documents/" + name
+                + "\", isDir: false, selectable: true },";
+        }
+        entries += "]";
+        QmlScene s;
+        QVERIFY(s.load(makeScene("mode: \"saveFiles\"\n", kDefaultBreadcrumbs, entries)));
+        s.settle();
+        QQuickItem* const picker = s.item(QStringLiteral("picker"));
+        const QQuickItem* const accept = s.item(QStringLiteral("acceptButton"));
+        const QQuickItem* const banner = s.item(QStringLiteral("conflictBanner"));
+        const QQuickItem* const chip = s.item(QStringLiteral("saveCountChip"));
+        QVERIFY(picker && accept && banner && chip);
+        // Files with the prefix "f" exist already.
+        const auto save = [&](int count, QChar prefix) {
+            QStringList names;
+            for (int i = 0; i < count; ++i) {
+                names.append(prefix + QString::number(i));
+            }
+            picker->setProperty("saveFiles", names);
+            s.settle();
+        };
+        const auto text = [](const QQuickItem* item) {
+            return item->property("text").toString();
+        };
+        save(4, u'f');
+        QCOMPARE(text(banner), QStringLiteral("4 files already exist in Documents. Saving replaces them."));
+        QCOMPARE(text(accept), QStringLiteral("Replace 4 existing"));
+
+        const PluralForms forms("FilePicker");
+        save(3, u'f');
+        QCOMPARE(text(banner), QStringLiteral("few: 3 files already exist in Documents. Saving replaces them."));
+        QCOMPARE(text(accept), QStringLiteral("few: Replace 3 existing"));
+        save(5, u'f');
+        QCOMPARE(text(banner), QStringLiteral("many: 5 files already exist in Documents. Saving replaces them."));
+        QCOMPARE(text(accept), QStringLiteral("many: Replace 5 existing"));
+        save(3, u'n');
+        QCOMPARE(text(chip), QStringLiteral("few: 3 files"));
+        QCOMPARE(text(accept), QStringLiteral("few: Save 3 files"));
+        QCOMPARE(picker->property("_effectiveTitle").toString(), QStringLiteral("few: Save 3 files"));
+        save(5, u'n');
+        QCOMPARE(text(chip), QStringLiteral("many: 5 files"));
+        QCOMPARE(text(accept), QStringLiteral("many: Save 5 files"));
+        QCOMPARE(picker->property("_effectiveTitle").toString(), QStringLiteral("many: Save 5 files"));
     }
 
     void saveFilesModeConflictsBannerAndSummary()

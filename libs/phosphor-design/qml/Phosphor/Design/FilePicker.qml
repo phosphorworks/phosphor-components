@@ -153,13 +153,13 @@ Rectangle {
             return qsTr("%1 already exists in %2. Saving replaces it.").arg(_conflictFiles[0]).arg(folder);
         if (_conflictCount === 2)
             return qsTr("2 files already exist in %1. Saving replaces %2 and %3.").arg(folder).arg(_conflictFiles[0]).arg(_conflictFiles[1]);
-        return qsTr("%1 files already exist in %2. Saving replaces them.").arg(_conflictCount).arg(folder);
+        return qsTr("%n files already exist in %1. Saving replaces them.", "", _conflictCount).arg(folder);
     }
     readonly property string _effectiveTitle: {
         if (title !== "")
             return title;
         if (_savingFiles)
-            return _saveFileList.length === 1 ? qsTr("Save file") : _saveFileList.length > 1 ? qsTr("Save %1 files").arg(_saveFileList.length) : qsTr("Save files");
+            return _saveFileList.length === 1 ? qsTr("Save file") : _saveFileList.length > 1 ? qsTr("Save %n files", "", _saveFileList.length) : qsTr("Save files");
         if (_saving)
             return qsTr("Save file");
         if (_folderMode)
@@ -229,8 +229,8 @@ Rectangle {
             return qsTr("Select");
         if (_savingFiles) {
             if (_conflictCount > 0)
-                return qsTr("Replace %1 existing").arg(_conflictCount);
-            return _saveFileList.length === 1 ? qsTr("Save 1 file") : qsTr("Save %1 files").arg(_saveFileList.length);
+                return qsTr("Replace %n existing", "", _conflictCount);
+            return _saveFileList.length === 1 ? qsTr("Save 1 file") : qsTr("Save %n files", "", _saveFileList.length);
         }
         if (_saving)
             return _willReplace ? qsTr("Replace") : qsTr("Save");
@@ -2089,7 +2089,7 @@ Rectangle {
 
                     objectName: "saveCountChip"
                     anchors.verticalCenter: parent.verticalCenter
-                    text: root._saveFileList.length === 1 ? qsTr("1 file") : qsTr("%1 files").arg(root._saveFileList.length)
+                    text: root._saveFileList.length === 1 ? qsTr("1 file") : qsTr("%n files", "", root._saveFileList.length)
                     tone: "neutral"
                 }
 
