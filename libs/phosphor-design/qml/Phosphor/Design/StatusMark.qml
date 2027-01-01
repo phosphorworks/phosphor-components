@@ -19,7 +19,7 @@ Item {
     property real value: -1
     property real size: 12
 
-    readonly property string _name: status === "working" ? (value >= 0 ? qsTr("Working, %1 percent").arg(Math.round(value * 100)) : qsTr("Working")) : status === "blocked" ? qsTr("Waiting for you") : status === "done" ? qsTr("Done") : status === "failed" ? qsTr("Failed") : ""
+    readonly property string _name: status === "working" ? (value >= 0 ? qsTr("Working, %n percent", "", Math.round(value * 100)) : qsTr("Working")) : status === "blocked" ? qsTr("Waiting for you") : status === "done" ? qsTr("Done") : status === "failed" ? qsTr("Failed") : ""
 
     implicitWidth: status === "" ? 0 : size
     implicitHeight: size

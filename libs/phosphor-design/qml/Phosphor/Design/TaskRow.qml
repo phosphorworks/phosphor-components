@@ -54,7 +54,7 @@ Item {
     readonly property bool _ended: _failed || _done
     readonly property bool _level: status === "working" || status === "paused"
     readonly property real _pad: card ? Metrics.pad : 0
-    readonly property string _state: _failed ? qsTr("Failed") : _done ? qsTr("Done") : status === "waiting" ? qsTr("Waiting") : status === "blocked" ? qsTr("Waiting for you") : status === "paused" ? qsTr("Paused") : value >= 0 ? qsTr("%1 percent").arg(Math.round(value * 100)) : ""
+    readonly property string _state: _failed ? qsTr("Failed") : _done ? qsTr("Done") : status === "waiting" ? qsTr("Waiting") : status === "blocked" ? qsTr("Waiting for you") : status === "paused" ? qsTr("Paused") : value >= 0 ? qsTr("%n percent", "", Math.round(value * 100)) : ""
 
     implicitWidth: card ? 400 : 360
     implicitHeight: column.implicitHeight + 2 * _pad
