@@ -1238,6 +1238,62 @@ SettingsFlickable {
         QCOMPARE(scene.value("lastRejectedFile").toString(), QStringLiteral("https://example.org/evil"));
     }
 
+    /// The rows Community and Credits come after "Report a problem", each only
+    /// when the app gives it. Credits opens no URL: the app shows the text.
+    void aboutPageShowsCommunityAndCredits()
+    {
+        QmlScene scene;
+        QVERIFY(
+            scene.load("import QtQuick\n"
+                       "import Phosphor.Settings\n"
+                       "Window {\n"
+                       "    width: 800\n"
+                       "    height: 700\n"
+                       "    property int creditsCount: 0\n"
+                       "    property int whatsNewCount: 0\n"
+                       "    property string openedKind: \"\"\n"
+                       "    property string openedUrl: \"\"\n"
+                       "    AboutPage {\n"
+                       "        objectName: \"aboutPage\"\n"
+                       "        anchors.fill: parent\n"
+                       "        issueUrl: \"https://example.org/issues\"\n"
+                       "        openLinksExternally: false\n"
+                       "        onCreditsRequested: ++creditsCount\n"
+                       "        onWhatsNewRequested: ++whatsNewCount\n"
+                       "        onLinkActivated: (kind, url) => { openedKind = kind; openedUrl = url }\n"
+                       "    }\n"
+                       "}\n"));
+        QQuickItem* page = scene.item(QStringLiteral("aboutPage"));
+        QVERIFY(page != nullptr);
+        QVERIFY(scene.item(QStringLiteral("aboutLinkRow:issue")) != nullptr);
+        QCOMPARE(scene.item(QStringLiteral("aboutLinkRow:community")), nullptr);
+        QCOMPARE(scene.item(QStringLiteral("aboutLinkRow:credits")), nullptr);
+
+        // An address that is not a web address gives no row.
+        page->setProperty("communityUrl", QStringLiteral("javascript:alert(1)"));
+        QCOMPARE(scene.item(QStringLiteral("aboutLinkRow:community")), nullptr);
+
+        page->setProperty("communityUrl", QStringLiteral("https://example.org/chat"));
+        page->setProperty("showCredits", true);
+        QTRY_VERIFY(scene.item(QStringLiteral("aboutLinkButton:community")) != nullptr);
+        QTRY_VERIFY(scene.item(QStringLiteral("aboutLinkButton:credits")) != nullptr);
+        QQuickItem* issue = scene.item(QStringLiteral("aboutLinkRow:issue"));
+        QQuickItem* community = scene.item(QStringLiteral("aboutLinkRow:community"));
+        QQuickItem* credits = scene.item(QStringLiteral("aboutLinkRow:credits"));
+        QTRY_VERIFY(issue->y() < community->y() && community->y() < credits->y());
+        QCOMPARE(community->property("text").toString(), QStringLiteral("Community"));
+        QCOMPARE(credits->property("text").toString(), QStringLiteral("Credits"));
+
+        scene.click(scene.item(QStringLiteral("aboutLinkButton:community")));
+        QCOMPARE(scene.value("openedKind").toString(), QStringLiteral("community"));
+        QCOMPARE(scene.value("openedUrl").toString(), QStringLiteral("https://example.org/chat"));
+
+        scene.click(scene.item(QStringLiteral("aboutLinkButton:credits")));
+        QCOMPARE(scene.value("creditsCount").toInt(), 1);
+        QCOMPARE(scene.value("whatsNewCount").toInt(), 0);
+        QCOMPARE(scene.value("openedKind").toString(), QStringLiteral("community"));
+    }
+
     void breadcrumbsFlattenTreeInitialAndAsyncRegistration()
     {
         QTemporaryDir tempDir;

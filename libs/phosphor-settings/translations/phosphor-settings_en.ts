@@ -4,88 +4,100 @@
 <context>
     <name>AboutPage</name>
     <message>
-        <location filename="../qml/Phosphor/Settings/AboutPage.qml" line="93"/>
+        <location filename="../qml/Phosphor/Settings/AboutPage.qml" line="97"/>
         <source>What&apos;s new</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/Phosphor/Settings/AboutPage.qml" line="94"/>
+        <location filename="../qml/Phosphor/Settings/AboutPage.qml" line="98"/>
+        <location filename="../qml/Phosphor/Settings/AboutPage.qml" line="143"/>
         <source>Read</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/Phosphor/Settings/AboutPage.qml" line="102"/>
+        <location filename="../qml/Phosphor/Settings/AboutPage.qml" line="106"/>
         <source>Documentation</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/Phosphor/Settings/AboutPage.qml" line="103"/>
-        <location filename="../qml/Phosphor/Settings/AboutPage.qml" line="112"/>
+        <location filename="../qml/Phosphor/Settings/AboutPage.qml" line="107"/>
+        <location filename="../qml/Phosphor/Settings/AboutPage.qml" line="116"/>
+        <location filename="../qml/Phosphor/Settings/AboutPage.qml" line="134"/>
         <source>Open</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/Phosphor/Settings/AboutPage.qml" line="111"/>
+        <location filename="../qml/Phosphor/Settings/AboutPage.qml" line="115"/>
         <source>Source code</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/Phosphor/Settings/AboutPage.qml" line="120"/>
+        <location filename="../qml/Phosphor/Settings/AboutPage.qml" line="124"/>
         <source>Report a problem</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/Phosphor/Settings/AboutPage.qml" line="121"/>
+        <location filename="../qml/Phosphor/Settings/AboutPage.qml" line="125"/>
         <source>Make a report</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/Phosphor/Settings/AboutPage.qml" line="134"/>
+        <location filename="../qml/Phosphor/Settings/AboutPage.qml" line="133"/>
+        <source>Community</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/Phosphor/Settings/AboutPage.qml" line="142"/>
+        <source>Credits</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/Phosphor/Settings/AboutPage.qml" line="156"/>
         <source>License</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/Phosphor/Settings/AboutPage.qml" line="141"/>
+        <location filename="../qml/Phosphor/Settings/AboutPage.qml" line="163"/>
         <source>Qt</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/Phosphor/Settings/AboutPage.qml" line="148"/>
+        <location filename="../qml/Phosphor/Settings/AboutPage.qml" line="170"/>
         <source>Desktop</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/Phosphor/Settings/AboutPage.qml" line="155"/>
+        <location filename="../qml/Phosphor/Settings/AboutPage.qml" line="177"/>
         <source>Copyright</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/Phosphor/Settings/AboutPage.qml" line="241"/>
+        <location filename="../qml/Phosphor/Settings/AboutPage.qml" line="263"/>
         <source>Modules</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/Phosphor/Settings/AboutPage.qml" line="271"/>
+        <location filename="../qml/Phosphor/Settings/AboutPage.qml" line="293"/>
         <source>Stopped at the last start</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/Phosphor/Settings/AboutPage.qml" line="271"/>
+        <location filename="../qml/Phosphor/Settings/AboutPage.qml" line="293"/>
         <source>Failed to load</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/Phosphor/Settings/AboutPage.qml" line="271"/>
+        <location filename="../qml/Phosphor/Settings/AboutPage.qml" line="293"/>
         <source>Incompatible version</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/Phosphor/Settings/AboutPage.qml" line="279"/>
+        <location filename="../qml/Phosphor/Settings/AboutPage.qml" line="301"/>
         <source>Try again</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/Phosphor/Settings/AboutPage.qml" line="280"/>
+        <location filename="../qml/Phosphor/Settings/AboutPage.qml" line="302"/>
         <source>Try %1 again</source>
         <translation type="unfinished"></translation>
     </message>
@@ -122,12 +134,12 @@
 <context>
     <name>ColumnExtensionSlot</name>
     <message>
-        <location filename="../qml/Phosphor/Settings/ColumnExtensionSlot.qml" line="265"/>
+        <location filename="../qml/Phosphor/Settings/ColumnExtensionSlot.qml" line="259"/>
         <source>Stopped</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/Phosphor/Settings/ColumnExtensionSlot.qml" line="265"/>
+        <location filename="../qml/Phosphor/Settings/ColumnExtensionSlot.qml" line="259"/>
         <source>Unavailable</source>
         <translation type="unfinished"></translation>
     </message>
@@ -182,42 +194,42 @@
 <context>
     <name>ExtensionFrame</name>
     <message>
-        <location filename="../qml/Phosphor/Settings/ExtensionFrame.qml" line="97"/>
+        <location filename="../qml/Phosphor/Settings/ExtensionFrame.qml" line="100"/>
         <source>From %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/Phosphor/Settings/ExtensionFrame.qml" line="128"/>
+        <location filename="../qml/Phosphor/Settings/ExtensionFrame.qml" line="131"/>
         <source>This section is turned off because %1 closed unexpectedly the last time it loaded the module it comes from.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/Phosphor/Settings/ExtensionFrame.qml" line="128"/>
+        <location filename="../qml/Phosphor/Settings/ExtensionFrame.qml" line="131"/>
         <source>the settings host</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/Phosphor/Settings/ExtensionFrame.qml" line="130"/>
+        <location filename="../qml/Phosphor/Settings/ExtensionFrame.qml" line="133"/>
         <source>This section could not be shown because the module it comes from did not load.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/Phosphor/Settings/ExtensionFrame.qml" line="132"/>
+        <location filename="../qml/Phosphor/Settings/ExtensionFrame.qml" line="135"/>
         <source>This section could not be shown because its QML did not load.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/Phosphor/Settings/ExtensionFrame.qml" line="133"/>
+        <location filename="../qml/Phosphor/Settings/ExtensionFrame.qml" line="136"/>
         <source>This section could not be shown.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/Phosphor/Settings/ExtensionFrame.qml" line="139"/>
+        <location filename="../qml/Phosphor/Settings/ExtensionFrame.qml" line="142"/>
         <source>Open module page</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/Phosphor/Settings/ExtensionFrame.qml" line="164"/>
+        <location filename="../qml/Phosphor/Settings/ExtensionFrame.qml" line="167"/>
         <source>Technical details</source>
         <translation type="unfinished"></translation>
     </message>
@@ -281,17 +293,17 @@
 <context>
     <name>PageHost</name>
     <message>
-        <location filename="../qml/Phosphor/Settings/PageHost.qml" line="282"/>
+        <location filename="../qml/Phosphor/Settings/PageHost.qml" line="287"/>
         <source>Loading</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/Phosphor/Settings/PageHost.qml" line="293"/>
+        <location filename="../qml/Phosphor/Settings/PageHost.qml" line="298"/>
         <source>Select a page from the sidebar</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/Phosphor/Settings/PageHost.qml" line="303"/>
+        <location filename="../qml/Phosphor/Settings/PageHost.qml" line="308"/>
         <source>This page could not be shown</source>
         <translation type="unfinished"></translation>
     </message>
@@ -356,7 +368,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/Phosphor/Settings/SettingsBreadcrumbs.qml" line="106"/>
+        <location filename="../qml/Phosphor/Settings/SettingsBreadcrumbs.qml" line="109"/>
         <source>Forward</source>
         <translation type="unfinished"></translation>
     </message>
@@ -372,7 +384,7 @@
 <context>
     <name>TabExtensionSlot</name>
     <message>
-        <location filename="../qml/Phosphor/Settings/TabExtensionSlot.qml" line="283"/>
+        <location filename="../qml/Phosphor/Settings/TabExtensionSlot.qml" line="281"/>
         <source>Tabs</source>
         <translation type="unfinished"></translation>
     </message>
