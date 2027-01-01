@@ -29,7 +29,7 @@ settings pages for settings applications in the suite.
 | `UnsavedChangesFooter` | `Theme.card` footer bar with `FlowSpring` height reveal, optional context message, and Discard/Apply actions |
 | `DiscardChangesDialog` | Modal confirmation popup hosting `DialogCard` over `Theme.shade`, supporting 2-button and 3-button flows |
 | `ModulePage` | Placeholder page for loading, crashed/stopped, failed or version-mismatched control modules |
-| `AboutPage` | Standard About page with app header, `Modules` section from `ModuleHost.moduleSummaries`, external links and system details |
+| `AboutPage` | Standard About page with app header, `Modules` section from `ModuleHost.moduleSummaries`, external links, and system details. The app shows its own credits at `creditsRequested` |
 | `ExtensionSlot`, `ExtensionFrame` | Module-contributed section slot and framed section with fault caption, error fallback and search anchor registration |
 | `TabExtensionSlot` | Merged built-in and extension tab bar using `TabExtensionModel`, keyboard navigation and `activateTabForItem()` |
 | `ColumnExtensionSlot` | Feeds `ExtensionSlotModel` entries into `SettingColumnsRow` with per-column failure fallback |

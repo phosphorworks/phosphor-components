@@ -23,8 +23,11 @@ SettingsFlickable {
     property string docsUrl: ""
     property string sourceUrl: ""
     property string issueUrl: ""
+    property string communityUrl: ""
     property bool showWhatsNew: false
     property bool hasUnseenReleases: false
+    // The row Credits. The page has no text for it: the app shows its credits at creditsRequested.
+    property bool showCredits: false
     property var unseenModuleIds: []
     property PhosphorControl.ModuleHost moduleHost: null
     property var moduleSummaries: moduleHost ? moduleHost.moduleSummaries : []
@@ -33,6 +36,7 @@ SettingsFlickable {
     property bool openLinksExternally: true
 
     signal whatsNewRequested
+    signal creditsRequested
     signal retryModuleRequested(string moduleId)
     signal linkActivated(string kind, string url)
 
@@ -120,6 +124,24 @@ SettingsFlickable {
                 "text": qsTr("Report a problem"),
                 "action": qsTr("Make a report"),
                 "url": root.issueUrl.trim(),
+                "badge": false
+            });
+        }
+        if (root.isSafeExternalUrl(root.communityUrl)) {
+            out.push({
+                "kind": "community",
+                "text": qsTr("Community"),
+                "action": qsTr("Open"),
+                "url": root.communityUrl.trim(),
+                "badge": false
+            });
+        }
+        if (root.showCredits) {
+            out.push({
+                "kind": "credits",
+                "text": qsTr("Credits"),
+                "action": qsTr("Read"),
+                "url": "",
                 "badge": false
             });
         }
@@ -336,6 +358,8 @@ SettingsFlickable {
                             onClicked: {
                                 if (linkRow.modelData.kind === "whatsNew")
                                     root.whatsNewRequested();
+                                else if (linkRow.modelData.kind === "credits")
+                                    root.creditsRequested();
                                 else
                                     root._openLink(linkRow.modelData.kind, linkRow.modelData.url);
                             }
