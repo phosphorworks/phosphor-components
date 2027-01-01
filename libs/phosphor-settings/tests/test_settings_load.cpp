@@ -129,14 +129,22 @@ private Q_SLOTS:
             {QStringLiteral("UnsavedChangesFooter"), QStringLiteral("controller: testApp")},
         };
 
-        const QString source = QStringLiteral("import QtQuick\nimport Phosphor.Settings\n%1 { %2 }\n")
-                                   .arg(name, requiredProperties.value(name));
+        // Nothing creates a singleton, so an object only reads it.
+        const bool isSingleton = name == QLatin1String("Curves");
+        const QString source = isSingleton
+            ? QStringLiteral("import QtQuick\nimport Phosphor.Settings\nQtObject { property var token: %1 }\n")
+                  .arg(name)
+            : QStringLiteral("import QtQuick\nimport Phosphor.Settings\n%1 { %2 }\n")
+                  .arg(name, requiredProperties.value(name));
 
         QQmlComponent component(&engine);
         component.setData(source.toUtf8(), QUrl(QStringLiteral("inline.qml")));
         QVERIFY2(!component.isError(), qPrintable(component.errorString()));
         std::unique_ptr<QObject> object(component.create());
         QVERIFY2(object, qPrintable(component.errorString()));
+        if (isSingleton) {
+            QVERIFY2(object->property("token").value<QObject*>(), "the singleton did not load");
+        }
     }
 
     // The Tab key can go to a control below the edge of a low window.

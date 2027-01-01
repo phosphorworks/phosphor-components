@@ -34,6 +34,8 @@ settings pages for settings applications in the suite.
 | `TabExtensionSlot` | Merged built-in and extension tab bar using `TabExtensionModel`, keyboard navigation and `activateTabForItem()` |
 | `ColumnExtensionSlot` | Feeds `ExtensionSlotModel` entries into `SettingColumnsRow` with per-column failure fallback |
 | `SettingsFlickable` | Kirigami-free `Flickable` implementing search anchor registration, deep-link reveal and model-swap scroll preservation |
+| `CurveDialog` | Dialog that changes an easing curve or a spring, with a graph and presets |
+| `Curves` | Singleton that reads and names the curves of PhosphorAnimation |
 | `OwnValueList` | List of values that also takes a value of the user in a field below it |
 | `ChipList` | Set of short words with a remove button at each and a field for a new word |
 | `PairList` | Rows of names with a value, and a row that adds a pair |

@@ -13,6 +13,9 @@ import QtQuick.Shapes
 // `low` and `high` are the values at the bottom and at the top of the graph. The graph shows values
 // below 0 and above 1, because a curve can go past its end. Set `plain` for a small picture of a
 // curve: it has no grid and no handles.
+//
+// A handle stays between `low` and `high`. Set `least` and `most` to let it go further than the graph shows. The app
+// can then change `low` and `high` at `editFinished`, and not below the pointer.
 Item {
     id: root
 
@@ -23,11 +26,15 @@ Item {
     property var samples: null
     property real low: -0.25
     property real high: 1.25
+    property real least: low
+    property real most: high
     property bool editable: true
     property bool plain: false
     property color color: Theme.accent
 
     signal edited
+    // After a drag, and after each step of a key.
+    signal editFinished
 
     readonly property real _pad: plain ? Metrics.space4 : Metrics.space16
     readonly property real _plotWidth: Math.max(1, width - 2 * _pad)
@@ -61,7 +68,7 @@ Item {
 
     function _move(index, time, value) {
         const x = Math.round(Math.min(1, Math.max(0, time)) * 100) / 100;
-        const y = Math.round(Math.min(high, Math.max(low, value)) * 100) / 100;
+        const y = Math.round(Math.min(most, Math.max(least, value)) * 100) / 100;
         if (index === 0) {
             x1 = x;
             y1 = y;
@@ -182,12 +189,17 @@ Item {
             // and Down do.
             function accessibleIncreaseAction(): void {
                 if (enabled)
-                    root._move(index, time, value + 0.01);
+                    _step(0, 0.01);
             }
 
             function accessibleDecreaseAction(): void {
                 if (enabled)
-                    root._move(index, time, value - 0.01);
+                    _step(0, -0.01);
+            }
+
+            function _step(dx: real, dy: real): void {
+                root._move(index, time + dx, value + dy);
+                root.editFinished();
             }
 
             Keys.onPressed: event => {
@@ -205,7 +217,7 @@ Item {
                 else
                     return;
                 handle._keyboard = true;
-                root._move(handle.index, handle.time + dx, handle.value + dy);
+                handle._step(dx, dy);
                 event.accepted = true;
             }
             // An item does not know why it has the focus. A press sets `_pointer` first, so the
@@ -255,6 +267,8 @@ Item {
                         handle._keyboard = false;
                         handle.forceActiveFocus();
                         handle._pointer = false;
+                    } else {
+                        root.editFinished();
                     }
                 }
             }

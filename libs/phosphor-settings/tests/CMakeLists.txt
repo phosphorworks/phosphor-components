@@ -44,6 +44,29 @@ target_include_directories(test_settings_shell_window PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}/../../phosphor-design/tests
 )
 
+phosphorcomponents_add_test(test_curve_dialog
+    PhosphorSettingsQml
+    PhosphorSettingsQmlplugin
+    PhosphorDesignQmlplugin
+    PhosphorStyleQmlplugin
+    PhosphorControlQmlplugin
+    PhosphorControl::PhosphorControl
+    Qt6::QuickControls2
+    Qt6::QuickTest
+)
+target_include_directories(test_curve_dialog PRIVATE
+    ${CMAKE_CURRENT_SOURCE_DIR}/../../phosphor-design/tests
+)
+# Curves computes what PhosphorAnimation plays, and the test compares the two.
+# A configure of this library on its own has no PhosphorAnimation.
+if(NOT TARGET PhosphorAnimation::PhosphorAnimation)
+    find_package(PhosphorAnimation CONFIG QUIET)
+endif()
+if(TARGET PhosphorAnimation::PhosphorAnimation)
+    target_link_libraries(test_curve_dialog PRIVATE PhosphorAnimation::PhosphorAnimation)
+    target_compile_definitions(test_curve_dialog PRIVATE PHOSPHOR_SETTINGS_WITH_ANIMATION)
+endif()
+
 phosphorcomponents_add_test(test_value_parts
     PhosphorSettingsQml
     PhosphorSettingsQmlplugin
