@@ -141,6 +141,55 @@ private Q_SLOTS:
         QVERIFY(s.item(QStringLiteral("columnCell_scroll")));
     }
 
+    // A reset button comes and goes with a change of the user. The row and its controls keep their places.
+    void aResetButtonMovesNothing_data()
+    {
+        QTest::addColumn<bool>("wide");
+        QTest::newRow("beside the title") << false;
+        QTest::newRow("below the title") << true;
+    }
+
+    void aResetButtonMovesNothing()
+    {
+        QFETCH(bool, wide);
+
+        QmlScene s;
+        QVERIFY(s.load(kScene));
+        QVERIFY(s.item(QStringLiteral("columnsRow"))->setProperty("wide", wide));
+        const auto columns = [](bool modified) {
+            QVariantList out;
+            for (const char* id : {"snap", "tile"}) {
+                out << QVariantMap{{QStringLiteral("id"), QLatin1String(id)},
+                                   {QStringLiteral("label"), QLatin1String(id)},
+                                   {QStringLiteral("modified"), modified && qstrcmp(id, "tile") == 0},
+                                   {QStringLiteral("value"), QStringLiteral("A")}};
+            }
+            return out;
+        };
+        const auto top = [&s](const char* name) {
+            return s.item(QLatin1String(name))->mapToScene(QPointF()).y();
+        };
+        QVERIFY(s.root()->setProperty("columns", columns(false)));
+        s.settle();
+        const qreal height = s.item(QStringLiteral("columnsRow"))->height();
+        const qreal place = top("delegate_tile");
+
+        QVERIFY(s.root()->setProperty("columns", columns(true)));
+        s.settle();
+        QQuickItem* reset = s.item(QStringLiteral("resetButton_tile"));
+        QVERIFY(reset->isVisible());
+        QCOMPARE(s.item(QStringLiteral("columnsRow"))->height(), height);
+        QCOMPARE(top("delegate_tile"), place);
+        QCOMPARE(top("delegate_snap"), place);
+
+        // The button does not take the press of the control, and the control does not cover its ring.
+        QCOMPARE_LE(top("resetButton_tile") + reset->height(), place + 0.01);
+        QCOMPARE(reset->parentItem()->z(), 0.0);
+        reset->forceActiveFocus(Qt::TabFocusReason);
+        QVERIFY(reset->property("visualFocus").toBool());
+        QCOMPARE(reset->parentItem()->z(), 1.0);
+    }
+
     void fourColumnsAndNarrowWidthDegradeToStacked()
     {
         QmlScene s;

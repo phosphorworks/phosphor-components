@@ -255,6 +255,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
 
 ### Fixed
 
+- `SettingColumnsRow` keeps its height and the places of its controls when the reset button of a column comes or goes.
+  ([workspace#416](https://github.com/phosphorworks/workspace/issues/416))
 - `Slider` of `Phosphor.Style`: a negative number that rounds to zero shows with no sign. Before, -0.004 with two decimals
   was "-0.00". ([workspace#28](https://github.com/phosphorworks/workspace/issues/28))
 - `SettingsSidebar` scrolls to the row that gets the focus from the keyboard. Before, the focus could go below the edge of

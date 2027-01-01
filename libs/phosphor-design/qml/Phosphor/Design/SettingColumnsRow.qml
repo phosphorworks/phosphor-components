@@ -274,7 +274,9 @@ Item {
 
                         Item {
                             width: parent.width
-                            height: Math.max(caption.implicitHeight, cellReset.visible ? cellReset.implicitHeight : 0)
+                            height: caption.implicitHeight
+                            // The ring of the button goes past the gap to the control.
+                            z: cellReset.visualFocus ? 1 : 0
 
                             Text {
                                 id: caption
@@ -296,6 +298,8 @@ Item {
 
                                 objectName: "resetButton_" + cell.modelData.id
                                 anchors.verticalCenter: parent.verticalCenter
+                                // The button is higher than the caption. It ends where the control starts.
+                                height: Math.min(implicitHeight, caption.implicitHeight + 2 * cell.spacing)
                                 x: grid.stacked ? caption.width + Metrics.space4 : caption.x - width - Metrics.space4
                                 modified: root._isColumnModified(cell.modelData)
                                 text: qsTr("Reset %1, %2").arg(root.text).arg(cell.modelData.label)
