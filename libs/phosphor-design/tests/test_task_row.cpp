@@ -6,6 +6,7 @@
 // muted name, and a task that waits for the user has a warning icon. The last
 // button stops a task that runs and closes a task that ended.
 
+#include "PluralForms.h"
 #include "QmlScene.h"
 
 #include <QtQml/QQmlExtensionPlugin>
@@ -139,6 +140,25 @@ private Q_SLOTS:
         row->setProperty("status", QStringLiteral("blocked"));
         QCOMPARE(glyph->property("color").value<QColor>(), s.value("warning").value<QColor>());
         QCOMPARE(name->property("color").value<QColor>(), s.value("text").value<QColor>());
+    }
+
+    // Russian has a form for 2 to 4, and another one for 5.
+    void thePercentHasTheFormOfItsNumber()
+    {
+        QmlScene s;
+        QVERIFY(s.load(kTask));
+        QQuickItem* const row = s.item(QStringLiteral("row"));
+        QVERIFY(row);
+        row->setProperty("status", QStringLiteral("working"));
+        const auto text = [row](double value) {
+            row->setProperty("value", value);
+            return row->property("_state").toString();
+        };
+        QCOMPARE(text(0.01), QStringLiteral("1 percent"));
+        QCOMPARE(text(0.5), QStringLiteral("50 percent"));
+        const PluralForms forms("TaskRow");
+        QCOMPARE(text(0.03), QStringLiteral("few: 3 percent"));
+        QCOMPARE(text(0.05), QStringLiteral("many: 5 percent"));
     }
 };
 

@@ -2,8 +2,10 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
 // The dot of a task that waits for the user pulses. It stands still, fully
-// visible, when the user turned the animations off.
+// visible, when the user turned the animations off. The name of the mark has
+// the plural form of its percent.
 
+#include "PluralForms.h"
 #include "QmlScene.h"
 
 #include <QtQml/QQmlExtensionPlugin>
@@ -24,6 +26,7 @@ Window {
     onStillChanged: Motion.reduced = still
 
     StatusMark {
+        objectName: "mark"
         status: "blocked"
     }
 }
@@ -49,6 +52,25 @@ private Q_SLOTS:
         QCOMPARE(dot->opacity(), 1.0);
         s.root()->setProperty("still", false);
         QTRY_VERIFY(dot->opacity() < 0.9);
+    }
+
+    // Russian has a form for 2 to 4, and another one for 5.
+    void thePercentHasTheFormOfItsNumber()
+    {
+        QmlScene s;
+        QVERIFY(s.load(kMark));
+        QQuickItem* const mark = s.item(QStringLiteral("mark"));
+        QVERIFY(mark);
+        mark->setProperty("status", QStringLiteral("working"));
+        const auto text = [mark](double value) {
+            mark->setProperty("value", value);
+            return mark->property("_name").toString();
+        };
+        QCOMPARE(text(0.01), QStringLiteral("Working, 1 percent"));
+        QCOMPARE(text(0.5), QStringLiteral("Working, 50 percent"));
+        const PluralForms forms("StatusMark");
+        QCOMPARE(text(0.03), QStringLiteral("few: Working, 3 percent"));
+        QCOMPARE(text(0.05), QStringLiteral("many: Working, 5 percent"));
     }
 };
 
