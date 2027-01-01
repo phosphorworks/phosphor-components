@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
 // The gap between the number and the unit of a Slider and a SpinBox: "58%",
-// "40 px", and "58 %" in a locale that writes the space.
+// "40 px", and "58 %" in a locale that writes the space. Also the number itself.
 
 #include "QmlScene.h"
 
@@ -112,6 +112,66 @@ private Q_SLOTS:
         QCOMPARE(rightPadding, spinUnit->width() + gap);
         const qreal end = (input->width() - rightPadding + input->property("contentWidth").toReal()) / 2;
         QCOMPARE(spinUnit->x() - end, gap);
+    }
+
+    void aNumberThatRoundsToZeroHasNoSign_data()
+    {
+        QTest::addColumn<double>("value");
+        QTest::addColumn<int>("decimals");
+        QTest::addColumn<QString>("locale");
+        QTest::addColumn<QString>("text");
+
+        QTest::newRow("no decimals") << -0.4 << 0 << "en_US" << "0";
+        QTest::newRow("one decimal") << -0.04 << 1 << "en_US" << "0.0";
+        QTest::newRow("two decimals") << -0.004 << 2 << "en_US" << "0.00";
+        QTest::newRow("four decimals") << -0.00004 << 4 << "en_US" << "0.0000";
+        QTest::newRow("German") << -0.004 << 2 << "de_DE" << "0,00";
+        QTest::newRow("negative zero") << -0.0 << 2 << "en_US" << "0.00";
+        QTest::newRow("positive") << 0.004 << 2 << "en_US" << "0.00";
+        QTest::newRow("the smallest number with a sign") << -0.006 << 2 << "en_US" << "-0.01";
+        QTest::newRow("the lowest value") << -1.0 << 2 << "en_US" << "-1.00";
+    }
+
+    void aNumberThatRoundsToZeroHasNoSign()
+    {
+        QFETCH(double, value);
+        QFETCH(int, decimals);
+        QFETCH(QString, locale);
+        QFETCH(QString, text);
+
+        QmlScene scene;
+        QVERIFY(scene.load(QStringLiteral(R"(
+            import QtQuick
+            import Phosphor.Style as Style
+            Window {
+                width: 400
+                height: 100
+                Style.Slider {
+                    objectName: "slider"
+                    width: 300
+                    from: -1
+                    to: 1
+                    value: 0.5
+                    decimals: %1
+                    locale: Qt.locale("%2")
+                }
+            }
+        )")
+                               .arg(decimals)
+                               .arg(locale)
+                               .toUtf8()));
+        scene.settle();
+        QQuickItem* const slider = scene.item(QStringLiteral("slider"));
+        slider->setProperty("value", value);
+        const auto items = QmlScene::withProperty(slider, "textFormat");
+        QStringList shown;
+        for (const QQuickItem* item : items) {
+            if (!item->property("text").toString().isEmpty()) {
+                shown.append(item->property("text").toString());
+            }
+        }
+        QCOMPARE(shown, QStringList{text});
+        QCOMPARE(slider->property("value").toDouble(), value);
     }
 
     // A number that `format` writes has its unit after it, as each other number has.

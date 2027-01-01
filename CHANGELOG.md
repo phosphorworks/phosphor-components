@@ -252,6 +252,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
 
 ### Fixed
 
+- `Slider` of `Phosphor.Style`: a negative number that rounds to zero shows with no sign. Before, -0.004 with two decimals
+  was "-0.00". ([workspace#28](https://github.com/phosphorworks/workspace/issues/28))
 - `SettingsSidebar` scrolls to the row that gets the focus from the keyboard. Before, the focus could go below the edge of
   the list. The view no longer cuts the focus ring of a row, and an open category of `NavList` does not cut it either.
   ([workspace#28](https://github.com/phosphorworks/workspace/issues/28))
