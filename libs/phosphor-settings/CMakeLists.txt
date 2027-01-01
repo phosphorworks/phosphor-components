@@ -66,6 +66,8 @@ set(_phosphor_settings_qml
     qml/Phosphor/Settings/ChipList.qml
     qml/Phosphor/Settings/ColumnExtensionSlot.qml
     qml/Phosphor/Settings/ConfigFilesSection.qml
+    qml/Phosphor/Settings/CurveDialog.qml
+    qml/Phosphor/Settings/Curves.qml
     qml/Phosphor/Settings/DiscardChangesDialog.qml
     qml/Phosphor/Settings/ExtensionFrame.qml
     qml/Phosphor/Settings/ExtensionSlot.qml
@@ -82,9 +84,12 @@ set(_phosphor_settings_qml
     qml/Phosphor/Settings/UnsavedChangesFooter.qml
 )
 set(_phosphor_settings_js
+    qml/Phosphor/Settings/EasingMath.js
     qml/Phosphor/Settings/LoaderHelpers.js
     qml/Phosphor/Settings/SearchAnchorHelpers.js
+    qml/Phosphor/Settings/SpringMath.js
 )
+set_source_files_properties(qml/Phosphor/Settings/Curves.qml PROPERTIES QT_QML_SINGLETON_TYPE TRUE)
 foreach(_qml IN LISTS _phosphor_settings_qml _phosphor_settings_js)
     get_filename_component(_qml_basename ${_qml} NAME)
     set_source_files_properties(${_qml} PROPERTIES QT_RESOURCE_ALIAS ${_qml_basename})

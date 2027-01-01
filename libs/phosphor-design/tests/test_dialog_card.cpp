@@ -143,6 +143,38 @@ private Q_SLOTS:
         QVERIFY(!extra->isVisible());
     }
 
+    void controlsAtTheRightOfTheTitle()
+    {
+        QmlScene s;
+        QVERIFY(s.load(QByteArrayLiteral(R"(
+import QtQuick
+import Phosphor.Design
+
+Window {
+    width: 520
+    height: 320
+
+    DialogCard {
+        objectName: "card"
+        width: 300
+        title: "A title that is longer than the room that the control leaves"
+        titleTools: Rectangle { objectName: "tool"; width: 120; height: 32 }
+    }
+}
+)")));
+        s.settle();
+        const QQuickItem* card = s.item(QStringLiteral("card"));
+        QQuickItem* tool = s.item(QStringLiteral("tool"));
+        const QRectF title = place(card, s.item(QStringLiteral("title")));
+        QCOMPARE(place(card, tool).right(), 280.0);
+        QVERIFY(title.right() < place(card, tool).left());
+        // Without the control, the title has all the room.
+        tool->setVisible(false);
+        s.settle();
+        // The rectangle of place() is only as wide as the text.
+        QCOMPARE(s.item(QStringLiteral("title"))->width(), 260.0);
+    }
+
     void aTextThatComesLaterShows()
     {
         QmlScene s;

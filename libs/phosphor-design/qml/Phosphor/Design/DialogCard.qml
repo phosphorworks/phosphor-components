@@ -13,7 +13,8 @@ import QtQuick.Templates as T
 // content is the question, for example a text field. The default, "heading", is a strong heading.
 // The buttons are at the bottom: `acceptText` and `rejectText` at the right, and `extraText`, a
 // third action, at the left. An empty text removes its button. `tools` holds other controls at
-// the left, after that button, for example the preset of the content.
+// the left, after that button, for example the preset of the content. `titleTools` holds controls at
+// the right of the title, for example a Segmented that selects the kind of the content.
 //
 // The accent goes on the safe answer. That button is the last one, and Return takes it. Normally
 // the safe answer is the action that the user asked for, so `defaultAnswer` is "accept". When a
@@ -62,6 +63,7 @@ T.Control {
     property real textScale: Metrics.textScale
     property color color: Theme.surface
     property alias tools: toolSlot.data
+    property alias titleTools: titleSlot.data
     default property alias content: body.data
 
     signal accepted
@@ -152,21 +154,37 @@ T.Control {
         width: parent.width - 2 * Metrics.space20
         spacing: Metrics.gapLoose
 
-        Text {
-            objectName: "title"
+        Item {
             width: parent.width
-            textFormat: Text.PlainText
-            text: root.title
-            wrapMode: Text.Wrap
-            readonly property bool label: root.titleStyle === "label"
+            height: Math.max(heading.height, titleSlot.height)
 
-            color: label ? Theme.muted : Theme.text
-            font.family: Metrics.fontUi
-            font.pixelSize: root._scaled(label ? "textLabel" : "textHeading")
-            font.weight: label ? Metrics.weightBody : Metrics.weightStrong
+            Text {
+                id: heading
 
-            Accessible.role: Accessible.Heading
-            Accessible.name: text
+                objectName: "title"
+                anchors.verticalCenter: parent.verticalCenter
+                width: parent.width - (titleSlot.width > 0 ? titleSlot.width + Metrics.gap : 0)
+                textFormat: Text.PlainText
+                text: root.title
+                wrapMode: Text.Wrap
+                readonly property bool label: root.titleStyle === "label"
+
+                color: label ? Theme.muted : Theme.text
+                font.family: Metrics.fontUi
+                font.pixelSize: root._scaled(label ? "textLabel" : "textHeading")
+                font.weight: label ? Metrics.weightBody : Metrics.weightStrong
+
+                Accessible.role: Accessible.Heading
+                Accessible.name: text
+            }
+
+            Row {
+                id: titleSlot
+
+                anchors.right: parent.right
+                anchors.verticalCenter: parent.verticalCenter
+                spacing: Metrics.gap
+            }
         }
 
         Column {

@@ -43,6 +43,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
 - The card of a section whose module did not load has a button with the text of the app when it opens a page of the app.
   `ExtensionFrame.modulePageAction` is this text. Without it, the button has "Open module page".
   (phosphorworks/workspace#57)
+- `Phosphor.Settings` adds `CurveDialog`, the dialog that changes an easing curve or a spring, and `Curves`, which reads
+  and names the curves of PhosphorAnimation. `CurveDialog.userPresets` shows the curves of the user below the included
+  presets. (phosphorworks/workspace#28, phosphorworks/workspace#57)
+- `CurveEditor` has `least` and `most`, the limits of a handle when they are larger than the graph, `editFinished` after a
+  drag and after each step of a key. (phosphorworks/workspace#28)
+- `PickerStrip` puts the pictures that do not fit in its `width` on the next row. `captionWidth` cuts a longer text below
+  a picture. The delegate reads `parent.captionCut` and `parent.pointed`, for example for a tooltip.
+  (phosphorworks/workspace#57)
+- `DialogCard.titleTools` holds controls at the right of the title. (phosphorworks/workspace#28)
 - `lineAbove` of `SettingRow`, `ExpandRow`, `SettingColumnsRow` and `ColumnExtensionSlot` tells if the row has a line
   above it. The default is as before: each row but the first one of its parent. A component that wraps a row sets
   `lineAbove: wrapper.y > 0` on it, where `wrapper` is the ID of the component. (phosphorworks/workspace#28)
