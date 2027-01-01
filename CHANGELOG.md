@@ -37,6 +37,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
   `lineAbove: wrapper.y > 0` on it, where `wrapper` is the ID of the component. (phosphorworks/workspace#28)
 - `SettingRow.reservesReset` keeps the place of the reset button free, so the name of the row has the same width before and
   after a change. It is off by default. (phosphorworks/workspace#28)
+- `SettingRow.textCut` tells that the row does not have room for all of its name, for example to show the name in a
+  tooltip. (phosphorworks/workspace#28)
 - `SettingRow.accessibleName` is the name of a row for a screen reader, when its text is clear only with the row above
   it. The reset button of the row and the lock button of a `ParamRow` say it too. The stacked rows of
   `SettingColumnsRow` use it. (phosphorworks/workspace#28)
