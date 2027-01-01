@@ -27,6 +27,8 @@ Item {
     // width before and after a change. Use it for rows with little space for the name.
     property bool reservesReset: false
     readonly property bool _hasResetPlace: reservesReset || revert.visible
+    // The row does not have room for all of the name.
+    readonly property bool textCut: label.truncated
     // The line above the row. The first row of a group has none. A row that is the first item of a wrapper cannot see
     // its place in the group, so the wrapper gives it: `lineAbove: wrapper.y > 0`.
     property bool lineAbove: y > 0

@@ -291,6 +291,60 @@ Window {
         }
     }
 
+    void theRowTellsThatItsNameIsCut_data()
+    {
+        QTest::addColumn<double>("room");
+        QTest::addColumn<bool>("isCut");
+        QTest::addColumn<bool>("isCutByTheButton");
+        QTest::newRow("much room") << 200.0 << false << false;
+        QTest::newRow("room without the reset button") << 2.0 << false << true;
+        QTest::newRow("narrow") << -4.0 << true << true;
+    }
+
+    void theRowTellsThatItsNameIsCut()
+    {
+        QFETCH(double, room);
+        QFETCH(bool, isCut);
+        QFETCH(bool, isCutByTheButton);
+        QmlScene s;
+        QVERIFY(s.load(R"QML(
+import QtQuick
+import Phosphor.Design
+
+Window {
+    id: window
+
+    width: 800
+    height: 300
+
+    property bool modified: false
+    property real room: 0
+
+    SettingRow {
+        objectName: "row"
+        width: implicitWidth + window.room
+        text: "The name of a row"
+        modified: window.modified
+
+        Item {
+            width: 180
+            height: 20
+        }
+    }
+}
+)QML"));
+        s.root()->setProperty("room", room);
+        s.settle();
+        QQuickItem* const row = s.item(QStringLiteral("row"));
+        QCOMPARE(row->property("textCut").toBool(), isCut);
+        s.root()->setProperty("modified", true);
+        s.settle();
+        QCOMPARE(row->property("textCut").toBool(), isCutByTheButton);
+        s.root()->setProperty("modified", false);
+        s.settle();
+        QCOMPARE(row->property("textCut").toBool(), isCut);
+    }
+
     // A change from another place moves no focus.
     void aResetElsewhereLeavesTheKeyboard()
     {
