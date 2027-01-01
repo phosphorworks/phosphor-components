@@ -17,6 +17,7 @@ target_compile_definitions(test_design_load PRIVATE
 foreach(_test
     test_accessible_names
     test_app_art
+    test_area_editor
     test_artwork
     test_bar_chip
     test_big_slider

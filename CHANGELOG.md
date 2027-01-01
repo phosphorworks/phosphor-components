@@ -12,6 +12,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
 
 ### Added
 
+- `AreaEditor` shows a part of a surface as an area that the user moves and resizes, for example the part of a graphics
+  tablet that covers the screen. It works with the pointer, the keyboard and a screen reader. A value outside the
+  surface stays as it is until the user changes the area. (phosphorworks/workspace#408)
 - `Slider.formatIsNumber` of `Phosphor.Style` tells that the text of `format` is only a number. Then `suffix` shows after
   it in the quiet color of a unit, as it does after each other number. It can also be a function of the value, for a
   slider that has a word such as "Never" for some values. The track keeps its place when the word shows.

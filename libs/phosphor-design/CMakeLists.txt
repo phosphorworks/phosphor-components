@@ -54,6 +54,7 @@ set(_phosphor_design_qml
     qml/Phosphor/Design/AnswerButton.qml
     qml/Phosphor/Design/AppButton.qml
     qml/Phosphor/Design/AppStrip.qml
+    qml/Phosphor/Design/AreaEditor.qml
     qml/Phosphor/Design/Artwork.qml
     qml/Phosphor/Design/Avatar.qml
     qml/Phosphor/Design/Badge.qml

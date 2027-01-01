@@ -11,6 +11,7 @@ singleton TextMenus 1.0 TextMenus.qml
 AnswerButton 1.0 AnswerButton.qml
 AppButton 1.0 AppButton.qml
 AppStrip 1.0 AppStrip.qml
+AreaEditor 1.0 AreaEditor.qml
 Artwork 1.0 Artwork.qml
 Avatar 1.0 Avatar.qml
 Badge 1.0 Badge.qml
