@@ -59,10 +59,10 @@ set(PHOSPHOR_COMPONENTS_DEPS phosphor-libs)
 # The phosphor-libs commit (LGPL-2.1-or-later, phosphorworks/phosphor-libs)
 # phosphor-components builds against. A commit, not a release, so VERSION is
 # the commit hash.
-set(PHOSPHOR_COMPONENTS_DEP_phosphor-libs_VERSION "b337a23fcedd884daf6a99f01fa2cf4bdbea5515")
-set(PHOSPHOR_COMPONENTS_DEP_phosphor-libs_URL "${PHOSPHOR_FORGE}/phosphor-libs/archive/b337a23fcedd884daf6a99f01fa2cf4bdbea5515.tar.gz")
-set(PHOSPHOR_COMPONENTS_DEP_phosphor-libs_FILE "phosphor-libs-b337a23fcedd884daf6a99f01fa2cf4bdbea5515.tar.gz")
-set(PHOSPHOR_COMPONENTS_DEP_phosphor-libs_SHA256 "b0d48f8e69025b66b2a36fcd96b80ef33fec92c11915d2cea2aa76ed2e961c9a")
+set(PHOSPHOR_COMPONENTS_DEP_phosphor-libs_VERSION "a58857c2ad0ffcc9475e7ab87409c53766544bc9")
+set(PHOSPHOR_COMPONENTS_DEP_phosphor-libs_URL "${PHOSPHOR_FORGE}/phosphor-libs/archive/a58857c2ad0ffcc9475e7ab87409c53766544bc9.tar.gz")
+set(PHOSPHOR_COMPONENTS_DEP_phosphor-libs_FILE "phosphor-libs-a58857c2ad0ffcc9475e7ab87409c53766544bc9.tar.gz")
+set(PHOSPHOR_COMPONENTS_DEP_phosphor-libs_SHA256 "9c83472df9601f4fe20ac068e3d3a04e12133090f0943455ecc9564b929a6c51")
 
 # CPM.cmake itself, the same release phosphor-libs pins, so that tree uses
 # this copy.
@@ -102,7 +102,7 @@ function(_phosphor_components_download_file url file sha256 hint)
         file(DOWNLOAD "${url}" "${file}.part" ${ARGN} STATUS status LOG log)
         list(GET status 0 code)
         if(code EQUAL 0 OR try EQUAL 3
-           OR (code EQUAL 22 AND NOT log MATCHES "returned error: (408|429|5[0-9][0-9])"))
+           OR (code EQUAL 22 AND NOT log MATCHES "returned error: (403|408|429|5[0-9][0-9])"))
             break()
         endif()
         message(STATUS "Could not download ${url} (${status}). Trying again in 5 seconds")
