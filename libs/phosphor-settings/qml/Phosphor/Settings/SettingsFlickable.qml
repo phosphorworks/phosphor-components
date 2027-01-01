@@ -92,7 +92,8 @@ Flickable {
         if (!isFromKey)
             return;
         const highest = Math.max(0, settingsFlickable.contentHeight - settingsFlickable.height);
-        settingsFlickable.contentY = Math.max(-settingsFlickable.topMargin, Math.min(highest, top, Math.max(settingsFlickable.contentY, bottom - settingsFlickable.height)));
+        // Qt 6.12 compiles Math.min() with three numbers wrong: 0, 9 and -0 give 9. `contentY` can be -0.
+        settingsFlickable.contentY = Math.max(-settingsFlickable.topMargin, Math.min(Math.min(highest, top), Math.max(settingsFlickable.contentY, bottom - settingsFlickable.height)));
     }
 
     Connections {
