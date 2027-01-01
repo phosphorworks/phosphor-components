@@ -52,6 +52,7 @@ The module gives one appearance and one motion to each Phosphor app.
 | `SettingSection`, `SettingColumnsRow`, `ExpandRow`, `ReorderList`, `SearchField`, `ShortcutField`, `ShortcutTable`, `ConfigFilesList`, `ColorButton`, `ColorPicker` | A named part of a settings page, a multi-mode setting row, a row that opens, a list that the user orders, a shortcut table and a configuration files list. Three fields, and the picker that the color button opens |
 | `InlineMessage`, `EmptyState`, `DropZone`, `Stepper` | A message about the state of a page, a list with no items, an area that takes files and the steps of a task |
 | `CurveEditor` | The curve of an animation as a graph, with two handles for a bezier curve |
+| `AreaEditor` | The part of a surface that the user selects, such as the part of a graphics tablet, as an area with four corners |
 | `ParamRow`, `TriggerList`, `PickerStrip`, `SplitHandle`, `ResizeHandles` | A parameter with a lock, the triggers of an action and a row of pictures to select from. The handle of a divider, and the handles that change the size of an item |
 | `Chip`, `Toast`, `PreviewFrame`, `SummaryTree` | A word on an item, a short message, the frame of a preview and a tree that the user reads |
 | `ScreenMap`, `ScreenBar` | The monitors in their real positions, and a selector bar for per-screen settings |
