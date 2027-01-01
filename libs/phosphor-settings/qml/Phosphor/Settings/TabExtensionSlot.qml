@@ -366,6 +366,7 @@ ColumnLayout {
             id: pane
 
             required property int index
+            required property var model
             required property string tabId
             required property string title
             required property string iconName
@@ -493,6 +494,8 @@ ColumnLayout {
                         extensionId: pane.extensionId
                         moduleName: pane.moduleName
                         modulePageId: pane.modulePageId
+                        // An older phosphor-control does not have this role.
+                        modulePageAction: pane.model.modulePageAction ?? ""
                         qmlSource: pane.qmlSource
                         domain: pane.domain
                         failed: pane.failed
