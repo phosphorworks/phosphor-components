@@ -170,9 +170,40 @@ QtObject {
     // ── System palette mapping (active Qt QPalette through SystemPalette) ───
     readonly property color _sysSurface: _opaque(_sys.window)
     readonly property color _sysCard: _opaque(_sys.base)
-    readonly property color _sysDesktop: dark ? _blend(_sysSurface, Qt.rgba(0, 0, 0, 1), 0.25) : _blend(_sysSurface, Qt.rgba(0, 0, 0, 1), 0.08)
     readonly property color _sysSidebar: _sys.alternateBase.a > 0 && _opaque(_sys.alternateBase) !== _sysCard ? _opaque(_sys.alternateBase) : _blend(_sysSurface, _sysCard, 0.5)
-    readonly property color _sysField: _opaque(_sys.button)
+    // The button of the color scheme, when it stands apart from the surface and the card. Else a field
+    // has no visible shape (the button of Breeze Light is almost its card). It is then one step nearer
+    // to the text than its grounds, as far as in the built-in light table. When the text does not stay
+    // readable on that step, the step goes away from the text.
+    readonly property color _sysField: {
+        const button = _opaque(_sys.button);
+        if (_minContrast(button, [_sysSurface, _sysCard]) >= 1.1)
+            return button;
+        const grounds = [_sysSurface, _sysCard, _sysSidebar];
+        const ink = _ensureContrast(_sys.windowText, grounds, 5.4, _now.text);
+        const white = Qt.rgba(1, 1, 1, 1);
+        const black = Qt.rgba(0, 0, 0, 1);
+        for (const toward of [ink, contrast(white, ink) > contrast(black, ink) ? white : black]) {
+            const start = grounds.reduce((a, b) => contrast(b, toward) < contrast(a, toward) ? b : a);
+            let mix = start;
+            for (let weight = 0.01; weight <= 0.5 && _minContrast(mix, grounds) < 1.1; weight += 0.01)
+                mix = _byte(_blend(start, toward, weight));
+            if (_minContrast(mix, grounds) >= 1.1 && contrast(ink, mix) >= 4.5)
+                return mix;
+        }
+        return button;
+    }
+    // The light desktop is also as far behind a field as in the built-in table: a picture of a layout
+    // has windows with the color of a field on it.
+    readonly property color _sysDesktop: {
+        const black = Qt.rgba(0, 0, 0, 1);
+        if (dark)
+            return _blend(_sysSurface, black, 0.25);
+        let back = _blend(_sysSurface, black, 0.08);
+        for (let weight = 0.09; weight <= 0.2 && contrast(back, _sysField) < 1.1; weight += 0.01)
+            back = _blend(_sysSurface, black, weight);
+        return back;
+    }
     // The text has more than 4.5 to 1 on the grounds, so that it keeps 4.5 to 1 on the track, one
     // step nearer to it.
     readonly property color _sysText: _ensureContrast(_sys.windowText, [_sysSurface, _sysCard, _sysField], 5.4, _now.text)

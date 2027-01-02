@@ -279,6 +279,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
 
 ### Fixed
 
+- `Theme` of `phosphor-design` keeps a button, a field and a list visible on a card when an app follows the color scheme
+  of the system. Before, their shape was lost when the scheme gives a button almost the color of the card or of the
+  page, as Breeze Light does. A button color that stands apart stays as it is. The desktop color of a light scheme is a
+  little darker where it was too near to a field. (phosphorworks/workspace#478)
+- `TriggerList` shows "Press the keys" in the color of the text. The accent had too little contrast on a field of a light
+  scheme. (phosphorworks/workspace#478)
 - `ReleaseNotes`: Up, Down, Page Up and Page Down scroll the releases. Tab and Shift+Tab stop at the links of all releases
   in their order, and the view scrolls to the link. Before, only the pointer scrolled the releases, and a link could have
   the focus out of view. The filter goes below the search field where the two do not fit side by side.

@@ -204,6 +204,11 @@ QPalette makeSchemePalette(const QString& scheme, const QColor& accent)
          {"#EEE8D5", "#FDF6E3", "#F5EFDC", "#EEE8D5", "#C0BBA8", "#657B83", "#93A1A1"}},
         // Grounds of a middle gray: a dark mode where no lighter tone passes.
         {QStringLiteral("gray-dark"), {"#808080", "#8A8A8A", "#858585", "#8C8C8C", "#777777", "#000000", "#202020"}},
+        // A high contrast, where the button has the color of its grounds.
+        {QStringLiteral("contrast-dark"),
+         {"#000000", "#000000", "#000000", "#000000", "#000000", "#FFFFFF", "#FFFFFF"}},
+        {QStringLiteral("contrast-light"),
+         {"#FFFFFF", "#FFFFFF", "#FFFFFF", "#FFFFFF", "#FFFFFF", "#000000", "#000000"}},
     };
     const Grounds g = schemes.value(scheme);
     QPalette pal;
@@ -587,7 +592,7 @@ private Q_SLOTS:
         QTest::addColumn<QString>("scheme");
         QTest::addColumn<QColor>("own");
         for (const char* scheme : {"breeze-dark", "breeze-light", "flat-dark", "raised-light", "solarized-dark",
-                                   "solarized-light", "gray-dark"}) {
+                                   "solarized-light", "gray-dark", "contrast-dark", "contrast-light"}) {
             for (const char* accent : {"#3DAEE9", "#26A269", "#E95420", "#FACC15", "#808080", "#0A0A0C", "#100020",
                                        "#F8F8FF", "#000000", "#FFFFFF"})
                 QTest::addRow("%s %s", scheme, accent) << QString::fromLatin1(scheme) << QColor(QLatin1String(accent));
@@ -669,6 +674,107 @@ private Q_SLOTS:
         // A Mid that stands out is the track.
         if (scheme == QLatin1String("breeze-light"))
             QCOMPARE(track, QColor(QStringLiteral("#C3C6CA")));
+    }
+
+    // A resting button has a visible shape on the page and on a card. The button of a color scheme
+    // that stands apart from both stays as it is.
+    void systemSchemeKeepsAFieldVisible_data()
+    {
+        QTest::addColumn<QString>("scheme");
+        QTest::addColumn<bool>("keepsItsButton");
+        QTest::newRow("breeze-dark") << QStringLiteral("breeze-dark") << true;
+        QTest::newRow("breeze-light") << QStringLiteral("breeze-light") << false;
+        QTest::newRow("flat-dark") << QStringLiteral("flat-dark") << false;
+        QTest::newRow("raised-light") << QStringLiteral("raised-light") << false;
+        QTest::newRow("solarized-dark") << QStringLiteral("solarized-dark") << false;
+        QTest::newRow("solarized-light") << QStringLiteral("solarized-light") << false;
+        QTest::newRow("gray-dark") << QStringLiteral("gray-dark") << false;
+        QTest::newRow("contrast-dark") << QStringLiteral("contrast-dark") << false;
+        QTest::newRow("contrast-light") << QStringLiteral("contrast-light") << false;
+    }
+    void systemSchemeKeepsAFieldVisible()
+    {
+        QFETCH(QString, scheme);
+        QFETCH(bool, keepsItsButton);
+        QGuiApplication::styleHints()->setColorScheme(scheme.endsWith(QLatin1String("-dark")) ? Qt::ColorScheme::Dark
+                                                                                              : Qt::ColorScheme::Light);
+        const QPalette pal = makeSchemePalette(scheme, QColor(QStringLiteral("#3DAEE9")));
+        QGuiApplication::setPalette(pal);
+        QmlScene s;
+        QVERIFY(s.load(kScene));
+        s.window()->setProperty("scheme", QStringLiteral("system"));
+        const auto color = [&s](const char* name) {
+            return s.value(name).value<QColor>();
+        };
+        const QColor field = color("field");
+        // A picture of a layout has windows with this color on the desktop.
+        for (const char* ground : {"surface", "card", "sidebar", "desktop"}) {
+            const double seen = contrast(field, color(ground));
+            QVERIFY2(seen >= 1.1,
+                     qPrintable(QStringLiteral("%1 on %2: %3").arg(field.name(), QLatin1String(ground)).arg(seen)));
+            // A small step, not a second track.
+            if (!keepsItsButton && QLatin1String(ground) != QLatin1String("desktop"))
+                QVERIFY2(seen < 1.4, qPrintable(field.name() + QLatin1Char(' ') + QString::number(seen)));
+        }
+        QCOMPARE(field == pal.color(QPalette::Button), keepsItsButton);
+        QVERIFY2(contrast(color("text"), field) >= 4.5, qPrintable(color("text").name()));
+        // The pointer changes the field to the track.
+        QVERIFY2(contrast(color("track"), field) >= 1.15, qPrintable(color("track").name()));
+        // The colors of the shell come as roles. They take nothing from the color scheme.
+        for (const QString& mode : {QStringLiteral("dark"), QStringLiteral("light")}) {
+            QVariantMap palette = matugenPalette(QStringLiteral("teal-tonal-spot"), mode);
+            palette[QStringLiteral("dark")] = mode == QLatin1String("dark");
+            s.window()->setProperty("paletteOverrides", palette);
+            QCOMPARE(color("field"),
+                     role(palette, mode == QLatin1String("dark") ? "surface_bright" : "surface_container_highest"));
+        }
+    }
+
+    // Grounds where a step toward the text is wrong, and a button that only almost stands apart.
+    void systemSchemeKeepsTheTextOfAField_data()
+    {
+        QTest::addColumn<QColor>("window");
+        QTest::addColumn<QColor>("base");
+        QTest::addColumn<QColor>("button");
+        QTest::addColumn<QColor>("text");
+        QTest::addColumn<bool>("keepsItsButton");
+        const auto row = [](const char* name, const char* window, const char* base, const char* button,
+                            const char* text, bool keeps) {
+            QTest::newRow(name) << QColor(QLatin1String(window)) << QColor(QLatin1String(base))
+                                << QColor(QLatin1String(button)) << QColor(QLatin1String(text)) << keeps;
+        };
+        row("white text on a middle gray", "#707070", "#707070", "#707070", "#FFFFFF", false);
+        row("black text on a middle gray", "#808080", "#787878", "#808080", "#000000", false);
+        row("a light window with a dark base", "#F0F0F0", "#202020", "#F0F0F0", "#202020", true);
+        row("one dark and one middle gray", "#606060", "#787878", "#606060", "#FFFFFF", false);
+        row("almost black on black", "#000000", "#000000", "#0A0A0A", "#FFFFFF", false);
+    }
+    void systemSchemeKeepsTheTextOfAField()
+    {
+        QFETCH(QColor, window);
+        QFETCH(QColor, base);
+        QFETCH(QColor, button);
+        QFETCH(QColor, text);
+        QFETCH(bool, keepsItsButton);
+        QGuiApplication::styleHints()->setColorScheme(luminance(text) > luminance(window) ? Qt::ColorScheme::Dark
+                                                                                          : Qt::ColorScheme::Light);
+        QPalette pal = makeSchemePalette(QStringLiteral("breeze-dark"), QColor(QStringLiteral("#3DAEE9")));
+        pal.setColor(QPalette::Window, window);
+        pal.setColor(QPalette::Base, base);
+        pal.setColor(QPalette::AlternateBase, base);
+        pal.setColor(QPalette::Button, button);
+        pal.setColor(QPalette::Mid, button);
+        pal.setColor(QPalette::WindowText, text);
+        QGuiApplication::setPalette(pal);
+        QmlScene s;
+        QVERIFY(s.load(kScene));
+        s.window()->setProperty("scheme", QStringLiteral("system"));
+        const QColor field = s.value("field").value<QColor>();
+        QVERIFY2((field == button) == keepsItsButton, qPrintable(field.name()));
+        const double read = contrast(s.value("text").value<QColor>(), field);
+        QVERIFY2(read >= 4.5, qPrintable(field.name() + QLatin1Char(' ') + QString::number(read)));
+        if (!keepsItsButton)
+            QVERIFY2(contrast(field, window) >= 1.1 && contrast(field, base) >= 1.1, qPrintable(field.name()));
     }
 
     // Dark windows with white pages: no tone is readable on both. The accent is then the tone of its
