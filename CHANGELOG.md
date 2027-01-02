@@ -287,6 +287,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
 
 - The mark of the selected tab in `TabBar` of `Phosphor.Style` moves with its tab when the bar scrolls. Before, it
   stayed in its place, below another tab. (phosphorworks/workspace#488)
+- `TabBar` of `Phosphor.Style` keeps the selected tab in view when the width of the bar or of a tab changes, and stands at
+  its start when the first tab is selected. Before, it moved to another tab. A tab that scrolled out of the bar does not
+  show beside the bar, and a tab that gets the focus from a key scrolls into view. (phosphorworks/workspace#507)
 - `Slider` and `SpinBox` of `phosphor-style` write a number with four digits without a separator: "1000", and "10,000"
   for five digits. `Metrics.numberText()` of `phosphor-design` gives this text for a number that an app writes itself.
   ([workspace#487](https://github.com/phosphorworks/workspace/issues/487))
