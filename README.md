@@ -3,10 +3,10 @@
 
 # phosphor-components
 
-phosphor-components holds the LGPL QML that the Phosphor apps share, as three modules. `Phosphor.Design` has the
+phosphor-components holds the LGPL QML that the Phosphor apps share, as four modules. `Phosphor.Design` has the
 tokens and the components of the design language. `Phosphor.Style` is its Qt Quick Controls style.
 `Phosphor.Components` has layout cards, zone previews, badges, popup frames and the shader parameter editor, for the
-overlays, the settings and the editor of an app. The
+overlays, the settings and the editor of an app. `Phosphor.Settings` is the window of a settings application. The
 [design-language](https://github.com/phosphorworks/design-language) repository is the storybook that shows them.
 The modules use [phosphor-libs](https://github.com/phosphorworks/phosphor-libs).
 
@@ -16,9 +16,10 @@ Each library is in `libs/`.
 
 | Library | What it is |
 | --- | --- |
-| `phosphor-design` | The `Phosphor.Design` QML module: the tokens, the motion types and the components of the design language |
+| `phosphor-design` | The `Phosphor.Design` QML module: the tokens, the motion types and the components of the design language, with its translation catalog |
 | `phosphor-style` | The `Phosphor.Style` QML module: the Qt Quick Controls style that uses the tokens |
 | `phosphor-components` | The `Phosphor.Components` QML module and its translation catalog |
+| `phosphor-settings` | The `Phosphor.Settings` QML module: the window, the navigation and the shared pages of a settings application, with its translation catalog |
 
 ## Build
 

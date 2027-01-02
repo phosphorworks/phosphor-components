@@ -105,8 +105,8 @@ The Foundations stories of the design-language repository contain the full guide
   control shows `FocusRing` for keyboard focus. The comment at the top of a component tells its purpose and its use.
 - `icon` is a final property of the Qt Quick Controls button template. A `T.AbstractButton` that declares
   `property string icon` does not load. Use a different name, for example `iconName`.
-- `Phosphor.Design` has `qsTr()` strings and no catalog yet. `phosphor-components-update-ts` reads only
-  `Phosphor.Components`.
+- `Phosphor.Design` has `qsTr()` strings and its own catalogs in `libs/phosphor-design/translations/`.
+  `phosphor-design-update-ts` reads only `Phosphor.Design`.
 
 ## The storybook and sibling repositories
 
