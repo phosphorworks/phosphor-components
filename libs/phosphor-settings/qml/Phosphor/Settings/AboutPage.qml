@@ -96,8 +96,7 @@ SettingsFlickable {
                 "kind": "whatsNew",
                 "text": qsTr("What's new"),
                 "action": qsTr("Read"),
-                "url": "",
-                "badge": root.hasUnseenReleases
+                "url": ""
             });
         }
         if (root.isSafeExternalUrl(root.docsUrl)) {
@@ -105,8 +104,7 @@ SettingsFlickable {
                 "kind": "docs",
                 "text": qsTr("Documentation"),
                 "action": qsTr("Open"),
-                "url": root.docsUrl.trim(),
-                "badge": false
+                "url": root.docsUrl.trim()
             });
         }
         if (root.isSafeExternalUrl(root.sourceUrl)) {
@@ -114,8 +112,7 @@ SettingsFlickable {
                 "kind": "source",
                 "text": qsTr("Source code"),
                 "action": qsTr("Open"),
-                "url": root.sourceUrl.trim(),
-                "badge": false
+                "url": root.sourceUrl.trim()
             });
         }
         if (root.isSafeExternalUrl(root.issueUrl)) {
@@ -123,8 +120,7 @@ SettingsFlickable {
                 "kind": "issue",
                 "text": qsTr("Report a problem"),
                 "action": qsTr("Make a report"),
-                "url": root.issueUrl.trim(),
-                "badge": false
+                "url": root.issueUrl.trim()
             });
         }
         if (root.isSafeExternalUrl(root.communityUrl)) {
@@ -132,8 +128,7 @@ SettingsFlickable {
                 "kind": "community",
                 "text": qsTr("Community"),
                 "action": qsTr("Open"),
-                "url": root.communityUrl.trim(),
-                "badge": false
+                "url": root.communityUrl.trim()
             });
         }
         if (root.showCredits) {
@@ -141,8 +136,7 @@ SettingsFlickable {
                 "kind": "credits",
                 "text": qsTr("Credits"),
                 "action": qsTr("Read"),
-                "url": "",
-                "badge": false
+                "url": ""
             });
         }
         return out;
@@ -348,7 +342,8 @@ SettingsFlickable {
                         Badge {
                             objectName: "aboutLinkBadge:" + linkRow.modelData.kind
                             anchors.verticalCenter: parent.verticalCenter
-                            visible: linkRow.modelData.badge === true
+                            // Not in the model: a new model makes the rows again, and the button loses the focus.
+                            visible: linkRow.modelData.kind === "whatsNew" && root.hasUnseenReleases
                         }
 
                         PushButton {
