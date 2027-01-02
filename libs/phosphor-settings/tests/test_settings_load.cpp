@@ -380,6 +380,68 @@ private Q_SLOTS:
         }
     }
 
+    // A part of the page above the setting can appear while the frame around the setting shows.
+    void theFrameStaysAroundItsSetting()
+    {
+        QTest::failOnWarning();
+        QQmlEngine engine;
+        QQmlComponent component(&engine);
+        component.setData(R"(
+            import QtQuick
+            import Phosphor.Settings
+            Window {
+                width: 400
+                height: 300
+                SettingsFlickable {
+                    id: page
+                    objectName: "page"
+                    anchors.fill: parent
+                    naturalContentHeight: rows.height
+                    Column {
+                        id: rows
+                        width: page.width
+                        Item {
+                            objectName: "above"
+                            width: 1
+                            height: 100
+                        }
+                        Item {
+                            id: setting
+                            objectName: "setting"
+                            width: 200
+                            height: 60
+                            Component.onCompleted: page.registerSearchAnchor("setting", setting)
+                        }
+                        Item {
+                            width: 1
+                            height: 900
+                        }
+                    }
+                }
+            })",
+                          QUrl());
+        const std::unique_ptr<QObject> root(component.create());
+        QVERIFY2(root, qPrintable(component.errorString()));
+        auto* const window = qobject_cast<QQuickWindow*>(root.get());
+        window->show();
+        QVERIFY(QTest::qWaitForWindowExposed(window));
+        auto* const page = window->findChild<QQuickItem*>(QStringLiteral("page"));
+        const auto* const setting = window->findChild<QQuickItem*>(QStringLiteral("setting"));
+        const auto* const frame = window->findChild<QQuickItem*>(QStringLiteral("revealHighlight"));
+        QVERIFY(page && setting && frame);
+
+        QVERIFY(QMetaObject::invokeMethod(page, "revealAnchor", Q_ARG(QVariant, QStringLiteral("setting"))));
+        QTRY_VERIFY(frame->isVisible());
+        QCOMPARE(frame->position(), QPointF(0, 100));
+        window->findChild<QQuickItem*>(QStringLiteral("above"))->setHeight(180);
+        QTRY_COMPARE(setting->y(), 180.0);
+        QTRY_COMPARE(frame->y(), 180.0);
+        QCOMPARE(frame->size(), QSizeF(200, 60));
+        // The setting is still in view, so the page does not scroll again.
+        QTRY_VERIFY(!frame->isVisible());
+        QVERIFY(page->property("contentY").toReal() < 100);
+    }
+
     void noKirigamiOrLegacyControlQml()
     {
         const QDir sourceDir(QString::fromUtf8(PHOSPHOR_SETTINGS_SOURCE_DIR));
