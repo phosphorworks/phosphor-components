@@ -65,6 +65,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
 - `lineAbove` of `SettingRow`, `ExpandRow`, `SettingColumnsRow` and `ColumnExtensionSlot` tells if the row has a line
   above it. The default is as before: each row but the first one of its parent. A component that wraps a row sets
   `lineAbove: wrapper.y > 0` on it, where `wrapper` is the ID of the component. (phosphorworks/workspace#28)
+- `SettingRow.wrapsControl` puts the control on a line below the name when the two do not fit on one line. The reset
+  button stays on the line of the name. `controlBelow` tells which form shows. A row without the option does not
+  change. (phosphorworks/workspace#477)
 - `SettingRow.reservesReset` keeps the place of the reset button free, so the name of the row has the same width before and
   after a change. It is off by default. (phosphorworks/workspace#28)
 - `SettingRow.textCut` tells that the row does not have room for all of its name, for example to show the name in a
