@@ -98,8 +98,9 @@ T.TabButton {
     background: Item {
         implicitHeight: 28
 
+        // A TabBar with its own list draws the ring of its tabs.
         FocusRing {
-            target: control
+            target: (control.T.TabBar.tabBar as TabBar)?._list ? null : control
         }
     }
 }
