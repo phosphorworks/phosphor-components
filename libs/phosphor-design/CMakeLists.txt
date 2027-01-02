@@ -24,6 +24,8 @@ if(NOT PROJECT_VERSION)
 endif()
 
 find_package(Qt6 ${PHOSPHORDESIGN_QT_MIN} REQUIRED COMPONENTS Core Gui Qml Quick)
+# Its own package: a missing component would mark Qt6 itself as not found.
+find_package(Qt6LinguistTools ${PHOSPHORDESIGN_QT_MIN} QUIET)
 qt_policy(SET QTP0001 NEW)
 qt_policy(SET QTP0004 NEW)
 
@@ -224,6 +226,49 @@ phosphor_install_devel(FILES include/PhosphorDesign/Fonts.h DESTINATION ${KDE_IN
 # license directory. An installed copy has them in share/licenses/phosphor-libs.
 phosphor_install_notice("${CMAKE_CURRENT_SOURCE_DIR}/fonts/manrope/OFL.txt" RENAME LICENSE.Manrope)
 phosphor_install_notice("${CMAKE_CURRENT_SOURCE_DIR}/fonts/jetbrains-mono/OFL.txt" RENAME LICENSE.JetBrainsMono)
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# Translations
+# ═══════════════════════════════════════════════════════════════════════════════
+#
+# The English catalog is compiled too: it holds the English plural forms of the
+# qsTr() calls that pass a count.
+#
+# Each app builds this library, so the catalogs install only with the library
+# itself. An app that embeds the library and loads the catalog makes its program
+# depend on the target phosphor_design_translations, and installs the files of the
+# global property PHOSPHOR_DESIGN_QM_FILES. Both exist only when CMake finds the
+# Qt Linguist tools.
+
+file(GLOB PHOSPHOR_DESIGN_TS_FILES CONFIGURE_DEPENDS
+    "${CMAKE_CURRENT_SOURCE_DIR}/translations/phosphor-design_*.ts")
+
+if(TARGET Qt6::lupdate)
+    add_custom_target(phosphor-design-update-ts
+        COMMENT "Updating the phosphor-design catalogs from the QML (lupdate)"
+        COMMAND Qt6::lupdate -no-obsolete ${_phosphor_design_qml} -ts ${PHOSPHOR_DESIGN_TS_FILES}
+        WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
+    )
+endif()
+
+if(TARGET Qt6::lrelease AND PHOSPHOR_DESIGN_TS_FILES)
+    qt_add_lrelease(
+        LRELEASE_TARGET phosphor_design_translations
+        TS_FILES ${PHOSPHOR_DESIGN_TS_FILES}
+        QM_FILES_OUTPUT_VARIABLE PHOSPHOR_DESIGN_QM_FILES
+    )
+    set_property(GLOBAL PROPERTY PHOSPHOR_DESIGN_QM_FILES ${PHOSPHOR_DESIGN_QM_FILES})
+
+    # An app can add this directory before it includes PhosphorSuite.cmake. The
+    # variable with the name of the suite is not set then, but the property is.
+    get_property(_phosphor_design_suite GLOBAL PROPERTY PHOSPHOR_SUITE_DIRECTORY_NAME)
+    if(NOT DEFINED KDE_INSTALL_DATADIR)
+        include(GNUInstallDirs)
+        set(KDE_INSTALL_DATADIR ${CMAKE_INSTALL_DATADIR})
+    endif()
+    phosphor_install_devel(FILES ${PHOSPHOR_DESIGN_QM_FILES}
+        DESTINATION ${KDE_INSTALL_DATADIR}/${_phosphor_design_suite}/translations)
+endif()
 
 # ═══════════════════════════════════════════════════════════════════════════════
 # Tests

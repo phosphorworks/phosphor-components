@@ -41,7 +41,8 @@ endif()
 # QtQuick.Controls, QtQuick.Layouts, QtQuick.Dialogs, QtQuick.Shapes,
 # QtQuick.Templates and org.phosphor.animation (phosphor-libs).
 find_package(Qt6 ${PHOSPHORCOMPONENTS_QT_MIN} REQUIRED COMPONENTS Core Qml Quick)
-find_package(Qt6 ${PHOSPHORCOMPONENTS_QT_MIN} QUIET COMPONENTS LinguistTools)
+# Its own package: a missing component would mark Qt6 itself as not found.
+find_package(Qt6LinguistTools ${PHOSPHORCOMPONENTS_QT_MIN} QUIET)
 qt_policy(SET QTP0001 NEW)
 qt_policy(SET QTP0004 NEW)
 

@@ -137,3 +137,11 @@ phosphor_add_hover_test(test_hover
     ${CMAKE_CURRENT_SOURCE_DIR}/../../phosphor-components/qml
     ${CMAKE_CURRENT_SOURCE_DIR}/../../phosphor-settings/qml
     ${CMAKE_CURRENT_SOURCE_DIR}/../../phosphor-style/qml)
+
+if(TARGET phosphor_design_translations AND TARGET Qt6::lupdate)
+    phosphorcomponents_add_catalog_test(test_design_catalogs
+        CATALOG phosphor-design
+        TARGET phosphor_design_translations
+        SOURCES ${_phosphor_design_qml}
+    )
+endif()

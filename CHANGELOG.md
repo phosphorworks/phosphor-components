@@ -12,6 +12,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
 
 ### Added
 
+- `phosphor-design` has catalogs for English, German, Dutch, Polish, Brazilian Portuguese, Russian and Swedish, and a
+  Georgian one with the texts that the suite already translates. An application gets them when it loads the catalog
+  `phosphor-design`. The English catalog gives the plural forms, such as "1 file". (phosphorworks/workspace#422)
 - `phosphor-settings` has catalogs for German, Dutch, Polish, Brazilian Portuguese, Russian and Swedish. The Georgian
   catalog has the texts that the suite already translates. An application gets them when it loads the catalog
   `phosphor-settings`. (phosphorworks/workspace#422)

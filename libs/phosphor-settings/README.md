@@ -18,7 +18,7 @@ settings pages for settings applications in the suite.
   `passesContext` injection and `revealAnchor()` dispatch.
 - **Translated by its own catalog.** Strings use `qsTr()` and live in `translations/phosphor-settings_<lang>.ts`.
   After a change of a text, build the target `phosphor-settings-update-ts`. `test_settings_catalogs` fails when a
-  catalog misses a text.
+  catalog misses an entry.
 
 ## Key types
 

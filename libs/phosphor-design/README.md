@@ -79,7 +79,16 @@ A tool can also load the files from this source tree, as the storybook does. Add
 for this use. When you add a file, add it to that `qmldir` and to `_phosphor_design_qml` in `CMakeLists.txt`. The
 configure fails when the two lists differ.
 
-Strings go through `qsTr()`. The module has no catalog yet, so they show in English.
+Strings use `qsTr()` and live in `translations/phosphor-design_<lang>.ts`. An application gets them when it loads the
+catalog `phosphor-design`. Without the catalog they show in English, and a text with a count has no plural form. The
+catalogs install with the library.
+
+An application that embeds the library and loads the catalog makes its program depend on the target
+`phosphor_design_translations`. It also installs the files of the global CMake property `PHOSPHOR_DESIGN_QM_FILES`. Both
+exist only when CMake finds the Qt Linguist tools.
+
+After a change of a text, build the target `phosphor-design-update-ts`. `test_design_catalogs` fails when a catalog
+misses an entry.
 
 ## Fonts
 
