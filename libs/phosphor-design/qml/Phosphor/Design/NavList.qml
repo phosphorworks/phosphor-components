@@ -345,9 +345,8 @@ Item {
 
                 anchors.right: chevron.visible ? chevron.left : parent.right
                 anchors.rightMargin: root.compact ? -Metrics.space6 : chevron.visible ? Metrics.space6 : 0
-                anchors.verticalCenter: root.compact ? undefined : parent.verticalCenter
-                anchors.top: root.compact ? parent.top : undefined
-                anchors.topMargin: Metrics.space4
+                // Not anchors: a change from one anchor to another can fix the height of the badge.
+                y: root.compact ? Metrics.space4 : Math.round((parent.height - height) / 2)
                 visible: row.count > 0
                 count: root.compact ? 0 : row.count
             }

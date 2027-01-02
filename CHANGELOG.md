@@ -263,6 +263,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
 
 ### Fixed
 
+- `NavList`: the badge with a number keeps its size after the compact list. Before, it became a tall pill.
+  ([workspace#433](https://github.com/phosphorworks/workspace/issues/433))
 - `SettingColumnsRow` keeps its height and the places of its controls when the reset button of a column comes or goes.
   ([workspace#416](https://github.com/phosphorworks/workspace/issues/416))
 - `Slider` of `Phosphor.Style`: a negative number that rounds to zero shows with no sign. Before, -0.004 with two decimals

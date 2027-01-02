@@ -124,6 +124,45 @@ Window {
         s.click(rowAt(list, 2));
         QTRY_COMPARE(rowTexts(list), (QStringList{zones, QStringLiteral("A"), zones, QStringLiteral("B")}));
     }
+
+    // The sidebar becomes compact in a narrow window. The badge has its size and its place again after that.
+    void theBadgeKeepsItsSizeAfterTheCompactList()
+    {
+        QmlScene s;
+        QVERIFY(s.load(R"(
+import QtQuick
+import Phosphor.Design
+
+Window {
+    width: 300
+    height: 400
+
+    NavList {
+        objectName: "list"
+        width: 220
+        model: [{ id: "a", text: "A", icon: "info", count: 1 }]
+    }
+}
+)"));
+        QQuickItem* const list = s.item(QStringLiteral("list"));
+        QVERIFY(list);
+        QQuickItem* const badge = QmlScene::withProperty(rowAt(list, 0), "shown").value(0);
+        QVERIFY(badge);
+        const auto geometry = [badge] {
+            return QRectF(badge->position(), badge->size());
+        };
+        const QRectF wide = geometry();
+        QCOMPARE(wide.height(), wide.width());
+        QVERIFY(list->setProperty("compact", true));
+        const QRectF compact = geometry();
+        QCOMPARE(compact.height(), compact.width());
+        for (int i = 0; i < 2; ++i) {
+            QVERIFY(list->setProperty("compact", false));
+            QCOMPARE(geometry(), wide);
+            QVERIFY(list->setProperty("compact", true));
+            QCOMPARE(geometry(), compact);
+        }
+    }
 };
 
 QTEST_MAIN(TestNavList)
