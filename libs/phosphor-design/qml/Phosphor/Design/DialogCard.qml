@@ -173,6 +173,10 @@ T.Control {
                 font.family: Metrics.fontUi
                 font.pixelSize: root._scaled(label ? "textLabel" : "textHeading")
                 font.weight: label ? Metrics.weightBody : Metrics.weightStrong
+                // It can show the name of a file. The ligatures of the font show "--" as one dash.
+                font.features: {
+                    "liga": 0
+                }
 
                 Accessible.role: Accessible.Heading
                 Accessible.name: text
@@ -207,6 +211,10 @@ T.Control {
                 font.family: Metrics.fontUi
                 font.pixelSize: root._scaled("textBody")
                 font.weight: Metrics.weightBody
+                // It can show the name of a file. The ligatures of the font show "--" as one dash.
+                font.features: {
+                    "liga": 0
+                }
                 lineHeight: root._scaled("lineBody")
                 lineHeightMode: Text.FixedHeight
             }

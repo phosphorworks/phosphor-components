@@ -285,6 +285,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
 
 ### Fixed
 
+- The parts that can show a command, the name of a file, a path or the title of a window show two hyphens as they are,
+  for example `FilePicker`, `PathBar`, `ShortcutTable`, `DialogCard` and `NotificationCard`. Before, the ligatures of
+  the fonts showed the `--` of a command as one dash. (phosphorworks/workspace#503)
 - The mark of the selected tab in `TabBar` of `Phosphor.Style` moves with its tab when the bar scrolls. Before, it
   stayed in its place, below another tab. (phosphorworks/workspace#488)
 - `Slider` and `SpinBox` of `phosphor-style` write a number with four digits without a separator: "1000", and "10,000"

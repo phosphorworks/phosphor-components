@@ -85,6 +85,10 @@ Rectangle {
             font.family: Metrics.fontUi
             font.pixelSize: Metrics.textLabel
             font.weight: Metrics.weightStrong
+            // It can show the title of a window. The ligatures of the font show "--" as one dash.
+            font.features: {
+                "liga": 0
+            }
 
             Behavior on color {
                 Tint {}

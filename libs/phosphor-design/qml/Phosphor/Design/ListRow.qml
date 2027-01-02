@@ -92,6 +92,10 @@ Column {
                 font.family: Metrics.fontUi
                 font.pixelSize: Metrics.textRow
                 font.weight: Metrics.weightBody
+                // It can show the name of a file. The ligatures of the font show "--" as one dash.
+                font.features: {
+                    "liga": 0
+                }
 
                 Behavior on color {
                     Tint {}
@@ -115,6 +119,11 @@ Column {
                     font.family: Metrics.fontMono
                     font.pixelSize: Math.round(Metrics.textLabel * label.font.pixelSize / Metrics.textRow)
                     font.weight: Metrics.weightBody
+                    // It can show a value of the user. The ligatures of the font show "--" as one dash.
+                    font.features: {
+                        "liga": 0,
+                        "calt": 0
+                    }
                 }
 
                 Icon {

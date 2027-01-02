@@ -8,6 +8,7 @@
 
 #include "QmlScene.h"
 
+#include <QFont>
 #include <QFontMetricsF>
 #include <QtQml/QQmlExtensionPlugin>
 
@@ -27,6 +28,101 @@ class TestPlainText : public QObject
     Q_OBJECT
 
 private Q_SLOTS:
+    void showsEachHyphen_data()
+    {
+        QTest::addColumn<QByteArray>("component");
+        QTest::addColumn<int>("labels");
+
+        QTest::newRow("DialogCard") << QByteArray(R"(DialogCard { width: 400; title: "--"; text: "--" })") << 2;
+        QTest::newRow("FileConflict") << QByteArray(
+            R"(FileConflict { width: 400; files: [{ place: "--", size: "1 B", time: "now" }] })")
+                                      << 1;
+        QTest::newRow("ListRow") << QByteArray(R"(ListRow { width: 400; text: "--"; value: "--" })") << 2;
+        QTest::newRow("NotificationCard")
+            << QByteArray(R"(NotificationCard { width: 400; title: "--"; body: "--"; time: "now" })") << 2;
+        QTest::newRow("WindowThumb") << QByteArray(R"(WindowThumb { width: 300; text: "--" })") << 1;
+        QTest::newRow("WindowFrame") << QByteArray(R"(WindowFrame { width: 400; height: 200; title: "--" })") << 1;
+        QTest::newRow("WindowTab") << QByteArray(R"(WindowTab { text: "--" })") << 1;
+        QTest::newRow("TaskRow") << QByteArray(R"(TaskRow { width: 500; text: "--" })") << 1;
+        QTest::newRow("ConfigFilesList") << QByteArray(R"(ConfigFilesList {
+            width: 560
+            files: [{ ownerId: "a", ownerName: "b", filePath: "--", error: "", hasError: false, canOpen: false }]
+        })") << 1;
+        QTest::newRow("PathList") << QByteArray(R"(PathList { width: 400; model: [{ path: "--", target: "--" }] })")
+                                  << 2;
+        QTest::newRow("PathBar") << QByteArray(R"(PathBar { width: 500; parts: ["--"]; text: "--" })") << 2;
+        // The list and the text that measures it.
+        QTest::newRow("ListPopup") << QByteArray(R"(ListPopup { visible: true; model: ["--"] })") << 2;
+        QTest::newRow("ShortcutTable") << QByteArray(R"(ShortcutTable {
+            width: 560
+            model: [{ text: "a", sequence: "Meta+K", subject: "b", source: "", command: "--", expanded: true }]
+        })") << 1;
+        // The name of the folder and the one of the file.
+        for (const char* const mode : {"list", "grid"}) {
+            QTest::addRow("FilePicker, %s", mode) << QByteArray(R"(FilePicker {
+                viewMode: ")")
+                                                         .append(mode)
+                                                         .append(R"("
+                breadcrumbs: [{ name: "--", path: "/a" }]
+                entries: [{ name: "--", path: "/a/b", isDir: false, size: "1 B", selectable: true }]
+            })") << 2;
+        }
+        QTest::newRow("FilePicker, save") << QByteArray(R"(FilePicker {
+            mode: "saveFiles"
+            saveFiles: ["--"]
+        })") << 1;
+    }
+
+    // The ligature of the font shows "--" as one dash, and a command or a name then looks wrong.
+    void showsEachHyphen()
+    {
+        QFETCH(QByteArray, component);
+        QFETCH(int, labels);
+
+        QmlScene s;
+        QVERIFY(s.load(QByteArray(R"(
+import QtQuick
+import Phosphor.Design
+
+Window {
+    width: 600
+    height: 400
+
+    Item {
+        objectName: "host"
+        anchors.fill: parent
+
+)") + component + QByteArray(R"(
+    }
+}
+)")));
+        s.settle();
+
+        int shown = 0;
+        for (QQuickItem* item : QmlScene::descendants(s.window()->contentItem())) {
+            if ((!item->inherits("QQuickText") && !item->inherits("QQuickTextInput"))
+                || item->property("text").toString() != QLatin1String("--")) {
+                continue;
+            }
+            const QFont font = item->property("font").value<QFont>();
+            QVERIFY2(font.isFeatureSet("liga") && font.featureValue("liga") == 0, item->metaObject()->className());
+            if (font.family().contains(QLatin1String("Mono"))) {
+                // Here the dash is as wide as two hyphens, so the width tells nothing.
+                QVERIFY2(font.isFeatureSet("calt") && font.featureValue("calt") == 0, item->metaObject()->className());
+            } else {
+                const qreal two = item->property("contentWidth").toReal();
+                item->setProperty("text", QStringLiteral("-"));
+                const qreal one = item->property("contentWidth").toReal();
+                QVERIFY(one > 0);
+                QVERIFY2(two > 1.8 * one, qPrintable(QStringLiteral("%1 for two, %2 for one").arg(two).arg(one)));
+            }
+            ++shown;
+        }
+        // A component can also hold a hidden text.
+        QVERIFY2(shown >= labels,
+                 qPrintable(QStringLiteral("%1 texts show the hyphens, not %2").arg(shown).arg(labels)));
+    }
+
     void showsMarkupAsText_data()
     {
         QTest::addColumn<QByteArray>("component");

@@ -130,6 +130,10 @@ Item {
                         font.family: Metrics.fontUi
                         font.pixelSize: Metrics.textBody
                         font.weight: Metrics.weightStrong
+                        // A program can send a command. The ligatures of the font show "--" as one dash.
+                        font.features: {
+                            "liga": 0
+                        }
                     }
 
                     Text {
@@ -147,6 +151,10 @@ Item {
                         font.family: Metrics.fontUi
                         font.pixelSize: Metrics.textBody
                         font.weight: Metrics.weightBody
+                        // A program can send a command. The ligatures of the font show "--" as one dash.
+                        font.features: {
+                            "liga": 0
+                        }
                     }
                 }
 

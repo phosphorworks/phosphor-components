@@ -57,6 +57,34 @@ class TestStylePlainText : public QObject
     Q_OBJECT
 
 private Q_SLOTS:
+    // The ligature of the font shows "--" as one dash, and a command then looks wrong.
+    void aTooltipShowsEachHyphen()
+    {
+        QmlScene s;
+        QVERIFY(s.load(R"(
+import QtQuick
+import Phosphor.Style as Style
+
+Window {
+    width: 400
+    height: 300
+
+    Item {
+        Style.ToolTip {
+            objectName: "tip"
+            text: "--"
+        }
+    }
+}
+)"));
+        const QObject* const tip = s.root()->findChild<QObject*>(QStringLiteral("tip"));
+        QVERIFY(tip);
+        const auto* const text = tip->property("contentItem").value<QQuickItem*>();
+        QVERIFY(text);
+        const QFont font = text->property("font").value<QFont>();
+        QVERIFY(font.isFeatureSet("liga") && font.featureValue("liga") == 0);
+    }
+
     void showsMarkupAsText_data()
     {
         QTest::addColumn<QByteArray>("control");
