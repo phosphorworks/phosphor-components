@@ -180,6 +180,8 @@ Item {
             property Item _anchorRegistry: null
             property string _registeredAnchor: ""
             property bool _boundLoaderWidth: false
+            // What the loader shows, so that a change of another column does not load this one again.
+            property var _loaded: null
 
             function _syncCellWidth() {
                 if (!cellLoader.item)
@@ -215,10 +217,19 @@ Item {
             }
 
             function _loadCell() {
-                if (!entry || entryFailed) {
+                // The bindings of this item can still have the values of the last entry.
+                if (!entry || entry.failed === true || entry.domain === null) {
+                    _loaded = null;
                     cellLoader.source = "";
                     return;
                 }
+                const source = String(entry.qmlSource);
+                if (_loaded?.source === source && _loaded.domain === entry.domain && cellLoader.status !== Loader.Error)
+                    return;
+                _loaded = {
+                    "source": source,
+                    "domain": entry.domain
+                };
                 cellLoader.setSource(entry.qmlSource, {
                     "domain": entry.domain
                 });

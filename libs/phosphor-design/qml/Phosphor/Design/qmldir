@@ -83,6 +83,7 @@ SnapSpring 1.0 SnapSpring.qml
 Sparkline 1.0 Sparkline.qml
 Spinner 1.0 Spinner.qml
 SplitHandle 1.0 SplitHandle.qml
+StableRepeater 1.0 StableRepeater.qml
 StatusMark 1.0 StatusMark.qml
 Stepper 1.0 Stepper.qml
 StretchIndicator 1.0 StretchIndicator.qml

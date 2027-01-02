@@ -9,6 +9,7 @@
 #include "PluralForms.h"
 #include "QmlScene.h"
 
+#include <QtCore/QPointer>
 #include <QtQml/QQmlExtensionPlugin>
 
 Q_IMPORT_QML_PLUGIN(Phosphor_DesignPlugin)
@@ -67,6 +68,17 @@ Window {
 class TestShortcutTable : public QObject
 {
     Q_OBJECT
+
+    // Gives the table a new list in which @p changes are the new values of @p row.
+    static void edit(QmlScene& s, int row, const QVariantMap& changes)
+    {
+        QVariantList rows = s.value("shortcuts").toList();
+        QVariantMap changed = rows[row].toMap();
+        changed.insert(changes);
+        rows[row] = changed;
+        QVERIFY(s.root()->setProperty("shortcuts", rows));
+        s.settle();
+    }
 
 private Q_SLOTS:
     void searchAndEmptyState()
@@ -266,6 +278,103 @@ private Q_SLOTS:
         QVERIFY(s.root()->setProperty("shortcuts", updatedRows));
         s.settle();
         QCOMPARE(s.item(QStringLiteral("shortcutField_1"))->property("sequence").toString(), QStringLiteral("Meta+R"));
+    }
+
+    // A controller gives a new list for each change of a value.
+    void aNewListKeepsTheFocusAndTheOpenRow()
+    {
+        QmlScene s;
+        QVERIFY(s.load(kScene));
+        s.settle();
+        // Row 0 is a plain row, and row 3 is one that opens.
+        for (const int row : {0, 3}) {
+            QQuickItem* const field = s.item(QStringLiteral("shortcutField_%1").arg(row));
+            QVERIFY(field);
+            s.click(field);
+            QVERIFY(field->property("capturing").toBool());
+            s.key(Qt::Key_X, Qt::ControlModifier);
+            QVERIFY(field->hasActiveFocus());
+            const QPointer<QQuickItem> kept = field;
+            edit(s, row, {{QStringLiteral("sequence"), QStringLiteral("Ctrl+X")}, {QStringLiteral("modified"), true}});
+            QVERIFY(kept);
+            QCOMPARE(s.item(QStringLiteral("shortcutField_%1").arg(row)), field);
+            QVERIFY(field->hasActiveFocus());
+            QCOMPARE(field->property("sequence").toString(), QStringLiteral("Ctrl+X"));
+        }
+
+        // The app takes the keys itself, and its new list ends the capture of the field.
+        QQuickItem* const field = s.item(QStringLiteral("shortcutField_3"));
+        s.click(field);
+        QVERIFY(field->property("capturing").toBool());
+        edit(s, 3, {{QStringLiteral("sequence"), QStringLiteral("Meta+T")}});
+        QVERIFY(!field->property("capturing").toBool());
+        edit(s, 3, {{QStringLiteral("capturing"), true}});
+        QVERIFY(field->property("capturing").toBool());
+        edit(s, 3, {{QStringLiteral("capturing"), false}});
+        QVERIFY(!field->property("capturing").toBool());
+
+        // A row that the user opened stays open until the model changes it.
+        QQuickItem* const host = s.item(QStringLiteral("shortcutRow_3"));
+        QVERIFY(host);
+        const QList<QQuickItem*> opening = QmlScene::withProperty(host, "expanded");
+        QCOMPARE(opening.size(), 1);
+        QQuickItem* const row = opening.first();
+        QTest::mouseClick(s.window(), Qt::LeftButton, Qt::NoModifier, row->mapToScene(QPointF(24, 20)).toPoint());
+        QVERIFY(row->property("expanded").toBool());
+        edit(s, 3, {{QStringLiteral("sequence"), QStringLiteral("Meta+U")}});
+        QVERIFY(row->property("expanded").toBool());
+        edit(s, 3, {{QStringLiteral("expanded"), true}});
+        edit(s, 3, {{QStringLiteral("expanded"), false}});
+        QVERIFY(!row->property("expanded").toBool());
+
+        // A list with other rows makes its rows again.
+        QVariantList rows = s.value("shortcuts").toList();
+        rows.removeFirst();
+        QVERIFY(s.root()->setProperty("shortcuts", rows));
+        s.settle();
+        QCOMPARE(s.item(QStringLiteral("shortcutRow_3")), nullptr);
+        QCOMPARE(s.item(QStringLiteral("shortcutField_2"))->property("sequence").toString(), QStringLiteral("Meta+U"));
+    }
+
+    // The keys that the user sets can give the row its first detail, and then it becomes a row that opens.
+    void aRowWithItsFirstDetailKeepsTheFocus()
+    {
+        QmlScene s;
+        QVERIFY(s.load(kScene));
+        s.settle();
+        const QString name = QStringLiteral("shortcutField_0");
+        s.click(s.item(name));
+        s.key(Qt::Key_X, Qt::ControlModifier);
+        QVERIFY(s.item(name)->hasActiveFocus());
+        const QVariantList conflict{QVariantMap{{QStringLiteral("label"), QStringLiteral("Conflicts with")},
+                                                {QStringLiteral("value"), QStringLiteral("Focus left")}}};
+        for (const QVariantList& details : {conflict, QVariantList()}) {
+            const QPointer<QQuickItem> old = s.item(name);
+            edit(s, 0, {{QStringLiteral("details"), details}});
+            QVERIFY(!old);
+            QTRY_VERIFY(s.item(name));
+            QVERIFY(s.item(name)->hasActiveFocus());
+        }
+        // The focus from a key shows a ring, and the new row keeps it.
+        s.item(QStringLiteral("searchField"))->forceActiveFocus();
+        s.item(name)->forceActiveFocus(Qt::TabFocusReason);
+        QVERIFY(s.item(name)->property("visualFocus").toBool());
+        for (const QVariantList& details : {conflict, QVariantList()}) {
+            edit(s, 0, {{QStringLiteral("details"), details}});
+            QVERIFY(s.item(name)->property("visualFocus").toBool());
+        }
+        // In a window that is not active, the row gets it when the window is active again.
+        QWindow other;
+        other.show();
+        other.requestActivate();
+        QTRY_VERIFY(!s.window()->isActive());
+        edit(s, 0, {{QStringLiteral("details"), conflict}});
+        s.window()->requestActivate();
+        QTRY_VERIFY(s.window()->isActive());
+        QVERIFY(s.item(name)->hasActiveFocus());
+        // A row without the focus does not take it.
+        edit(s, 1, {{QStringLiteral("details"), conflict}});
+        QVERIFY(s.item(name)->hasActiveFocus());
     }
 
     // Polish has a form for 2 to 4, and another one for 5.

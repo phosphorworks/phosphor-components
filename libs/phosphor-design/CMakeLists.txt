@@ -132,6 +132,7 @@ set(_phosphor_design_qml
     qml/Phosphor/Design/Sparkline.qml
     qml/Phosphor/Design/Spinner.qml
     qml/Phosphor/Design/SplitHandle.qml
+    qml/Phosphor/Design/StableRepeater.qml
     qml/Phosphor/Design/StatusMark.qml
     qml/Phosphor/Design/Stepper.qml
     qml/Phosphor/Design/StretchIndicator.qml

@@ -258,19 +258,21 @@ Item {
                 anchors.bottomMargin: Metrics.space12
                 spacing: Metrics.space12
 
-                Repeater {
-                    model: root._columns
+                StableRepeater {
+                    entries: root._columns
+                    keyOf: column => column.id
 
                     Column {
                         id: cell
 
                         required property int index
                         required property var modelData
+                        property var entry: modelData
 
-                        objectName: "columnCell_" + modelData.id
+                        objectName: "columnCell_" + entry.id
                         width: grid.cellWidth
                         spacing: Metrics.space4
-                        enabled: modelData.enabled
+                        enabled: entry.enabled
 
                         Item {
                             width: parent.width
@@ -284,7 +286,7 @@ Item {
                                 x: grid.stacked ? 0 : parent.width - width
                                 anchors.verticalCenter: parent.verticalCenter
                                 width: Math.min(implicitWidth, Math.max(0, parent.width - (cellReset.visible ? cellReset.width + Metrics.space4 : 0)))
-                                text: cell.modelData.label
+                                text: cell.entry.label
                                 textFormat: Text.PlainText
                                 elide: Text.ElideRight
                                 color: Theme.muted
@@ -296,23 +298,23 @@ Item {
                             ResetButton {
                                 id: cellReset
 
-                                objectName: "resetButton_" + cell.modelData.id
+                                objectName: "resetButton_" + cell.entry.id
                                 anchors.verticalCenter: parent.verticalCenter
                                 // The button is higher than the caption. It ends where the control starts.
                                 height: Math.min(implicitHeight, caption.implicitHeight + 2 * cell.spacing)
                                 x: grid.stacked ? caption.width + Metrics.space4 : caption.x - width - Metrics.space4
-                                modified: root._isColumnModified(cell.modelData)
-                                text: qsTr("Reset %1, %2").arg(root.text).arg(cell.modelData.label)
-                                onClicked: root.resetColumn(cell.modelData.id)
+                                modified: root._isColumnModified(cell.entry)
+                                text: qsTr("Reset %1, %2").arg(root.text).arg(cell.entry.label)
+                                onClicked: root.resetColumn(cell.entry.id)
                             }
                         }
 
                         Loader {
-                            readonly property var columnData: cell.modelData
-                            readonly property var modelData: cell.modelData
+                            readonly property var columnData: cell.entry
+                            readonly property var modelData: cell.entry
                             readonly property int index: cell.index
-                            readonly property string columnId: cell.modelData.id
-                            readonly property string columnLabel: cell.modelData.label
+                            readonly property string columnId: cell.entry.id
+                            readonly property string columnLabel: cell.entry.label
                             readonly property real cellWidth: grid.stacked ? cell.width : 0
 
                             x: grid.stacked ? 0 : parent.width - width
@@ -374,28 +376,30 @@ Item {
                 bottomPadding: Metrics.space6
             }
 
-            Repeater {
-                model: root._columns
+            StableRepeater {
+                entries: root._columns
+                keyOf: column => column.id
 
                 SettingRow {
                     id: subRow
 
                     required property int index
                     required property var modelData
+                    property var entry: modelData
 
-                    objectName: "stackedRow_" + modelData.id
-                    text: modelData.label
-                    accessibleName: qsTr("%1, %2").arg(root.text).arg(modelData.label)
-                    enabled: modelData.enabled
-                    modified: root._isColumnModified(modelData)
-                    onReset: root.resetColumn(modelData.id)
+                    objectName: "stackedRow_" + entry.id
+                    text: entry.label
+                    accessibleName: qsTr("%1, %2").arg(root.text).arg(entry.label)
+                    enabled: entry.enabled
+                    modified: root._isColumnModified(entry)
+                    onReset: root.resetColumn(entry.id)
 
                     Loader {
-                        readonly property var columnData: subRow.modelData
-                        readonly property var modelData: subRow.modelData
+                        readonly property var columnData: subRow.entry
+                        readonly property var modelData: subRow.entry
                         readonly property int index: subRow.index
-                        readonly property string columnId: subRow.modelData.id
-                        readonly property string columnLabel: subRow.modelData.label
+                        readonly property string columnId: subRow.entry.id
+                        readonly property string columnLabel: subRow.entry.label
                         readonly property real cellWidth: 0
 
                         active: root.columnDelegate !== null

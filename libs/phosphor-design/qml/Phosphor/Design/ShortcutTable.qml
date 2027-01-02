@@ -360,32 +360,36 @@ Column {
         text: root._onlyConflicts ? qsTr("No conflicting shortcuts") : root._filtered ? qsTr("No matching shortcuts") : qsTr("No shortcuts")
     }
 
-    Repeater {
-        model: root._groups
+    StableRepeater {
+        entries: root._groups
+        keyOf: group => [group.subject, group.source]
 
         SettingSection {
             id: groupSection
 
             required property var modelData
+            property var entry: modelData
 
-            objectName: "shortcutGroup_" + modelData.subject
+            objectName: "shortcutGroup_" + entry.subject
             width: root.width
-            text: modelData.subject !== "" ? modelData.subject : qsTr("Shortcuts")
-            source: modelData.source
+            text: entry.subject !== "" ? entry.subject : qsTr("Shortcuts")
+            source: entry.source
 
             SettingGroup {
                 width: parent.width
 
-                Repeater {
-                    model: groupSection.modelData.rows
+                StableRepeater {
+                    entries: groupSection.entry.rows
+                    keyOf: row => [row.rowIndex, row.text]
 
                     Item {
                         id: rowHost
 
                         required property int index
                         required property var modelData
+                        property var entry: modelData
 
-                        objectName: "shortcutRow_" + modelData.rowIndex
+                        objectName: "shortcutRow_" + entry.rowIndex
                         width: parent ? parent.width : Metrics.pageWidth
                         implicitHeight: rowLoader.implicitHeight
 
@@ -399,10 +403,24 @@ Column {
                         Loader {
                             id: rowLoader
 
-                            readonly property var entry: rowHost.modelData
+                            readonly property var entry: rowHost.entry
+                            readonly property bool expandable: entry.expandable
+
+                            // A row can get its first detail from the keys that the user just set, such as the name of
+                            // a conflict. The field of the new row then takes the focus of the old one.
+                            function showRow(): void {
+                                const held = activeFocus ? Window.activeFocusItem : null;
+                                const reason = held?.focusReason ?? Qt.OtherFocusReason;
+                                sourceComponent = expandable ? expandableRow : plainRow;
+                                if (held)
+                                    item.field.forceActiveFocus(reason);
+                                else if (focus) // The window is not active, and gives it the focus later.
+                                    item.field.focus = true;
+                            }
 
                             width: parent.width
-                            sourceComponent: rowHost.modelData.expandable ? expandableRow : plainRow
+                            onExpandableChanged: showRow()
+                            Component.onCompleted: showRow()
                         }
                     }
                 }
@@ -417,11 +435,14 @@ Column {
             id: row
 
             readonly property var entry: parent.entry
+            readonly property Item field: plainShortcutField
 
             text: entry.text
             enabled: entry.enabled
             modified: entry.modified
             onReset: root.resetRequested(entry.rowIndex)
+            // A capture of the user ends the binding of the field.
+            onEntryChanged: plainShortcutField.capturing = entry.capturing
 
             ShortcutField {
                 id: plainShortcutField
@@ -447,9 +468,14 @@ Column {
             id: expand
 
             readonly property var entry: parent.entry
+            readonly property Item field: expandShortcutField
+            readonly property bool _modelExpanded: entry.expanded
 
             text: entry.text
-            expanded: entry.expanded
+            // A press of the user ends the binding, and the row stays as the user left it until the model changes it.
+            expanded: _modelExpanded
+            on_ModelExpandedChanged: expanded = _modelExpanded
+            onEntryChanged: expandShortcutField.capturing = entry.capturing
 
             trailing: Row {
                 spacing: Metrics.space8
