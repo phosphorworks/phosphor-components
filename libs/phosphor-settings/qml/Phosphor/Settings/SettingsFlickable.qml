@@ -237,7 +237,14 @@ Flickable {
         const maxY = Math.max(0, settingsFlickable.contentHeight - settingsFlickable.height);
         revealScrollAnim.to = Math.max(0, Math.min(pt.y - headroom, maxY));
         revealScrollAnim.restart();
+        settingsFlickable._frameRevealedItem();
+    }
 
+    function _frameRevealedItem() {
+        const item = settingsFlickable._revealedItem;
+        if (!item)
+            return;
+        const pt = item.mapToItem(settingsFlickable.contentItem, 0, 0);
         revealHighlight.x = pt.x;
         revealHighlight.y = pt.y;
         revealHighlight.width = item.width;
@@ -349,6 +356,7 @@ Flickable {
     Rectangle {
         id: revealHighlight
 
+        objectName: "revealHighlight"
         z: 100
         radius: Metrics.radiusControl
         color: "transparent"
@@ -356,6 +364,12 @@ Flickable {
         border.color: Theme.focus
         opacity: 0
         visible: opacity > 0
+
+        // Something above the setting can appear or grow while the frame shows.
+        FrameAnimation {
+            running: revealHighlight.visible
+            onTriggered: settingsFlickable._frameRevealedItem()
+        }
 
         SequentialAnimation {
             id: revealPulse

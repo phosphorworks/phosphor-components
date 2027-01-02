@@ -299,6 +299,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
 - `SettingsFlickable` keeps an `ExpandRow` open that it opened for the address of a setting. Before, the row could close
   again with reduced motion, or when a second address for the same row came directly after the first one. The rows of an
   `ExpandRow` are visible from the moment when it opens. (phosphorworks/workspace#423)
+- The frame around the setting of an address stays around it in `SettingsFlickable`. Before, it stayed behind when a part
+  of the page above the setting appeared or grew. (phosphorworks/workspace#426)
+- `DialogCard` shows its focus ring only when the focus came by the keyboard, as a button does. Before, each card that
+  opened showed the ring. The card is now a `Control` and no longer a `Rectangle`. `color` stays, `radius` and `border`
+  are not properties of it any more. (phosphorworks/workspace#427)
 - An open `ExpandRow` no longer cuts off the focus ring of a control at its edge. It cuts its rows off only while it opens
   or closes.
 - `SettingRow`, `SettingColumnsRow` and `ExpandRow` draw no line above the first row of a group that starts with a
