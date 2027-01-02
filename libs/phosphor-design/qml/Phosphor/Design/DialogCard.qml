@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
 import QtQuick
+import QtQuick.Templates as T
 
 // A question as an item, inside a pane or a window, and not a popup. The app puts it where the
 // question applies, for example above the pane of the program that asks. The user continues to
@@ -34,7 +35,8 @@ import QtQuick
 // card, so it cannot dismiss the question. A pointer handler below the card can still see it.
 //
 // The keys reach the card while it or one of its buttons has the keyboard. Call
-// `forceActiveFocus()` when the question shows. Return on a button that has the keyboard takes that
+// `forceActiveFocus()` when the question shows. The card then shows no focus ring: as for a button, the ring shows
+// only when the user moves the focus with a key, for example Tab. Return on a button that has the keyboard takes that
 // button, one time for a key that the user holds. The buttons are in the order of the screen, also for Tab.
 //
 //   DialogCard {
@@ -45,7 +47,7 @@ import QtQuick
 //       extraText: qsTr("Save as")
 //       defaultAnswer: "reject"
 //   }
-Rectangle {
+T.Control {
     id: root
 
     property string title
@@ -58,6 +60,7 @@ Rectangle {
     property string extraText
     property string defaultAnswer: "accept"
     property real textScale: Metrics.textScale
+    property color color: Theme.surface
     property alias tools: toolSlot.data
     default property alias content: body.data
 
@@ -86,16 +89,17 @@ Rectangle {
     // keyboard back to a button that is still on.
     function _keepKeyboard(): void {
         const button = answerButtons.itemAt(_rejectFirst ? 0 : 1);
-        if (enabled && !acceptEnabled && button?.focus)
-            focus = true;
+        if (!enabled || acceptEnabled || !button?.focus)
+            return;
+        const ring = button.ring;
+        focus = true;
+        // A user who works with the keys continues to see the place of the focus.
+        if (ring)
+            focusReason = Qt.TabFocusReason;
     }
 
     implicitWidth: 440
     implicitHeight: column.implicitHeight + 2 * Metrics.space20
-    radius: Metrics.radiusSurface
-    color: Theme.surface
-    border.width: Metrics.lineWidth
-    border.color: Theme.line
 
     Accessible.role: Accessible.Dialog
     Accessible.name: title
@@ -123,16 +127,21 @@ Rectangle {
             accepted();
     }
 
+    background: Rectangle {
+        radius: Metrics.radiusSurface
+        color: root.color
+        border.width: Metrics.lineWidth
+        border.color: Theme.line
+
+        FocusRing {
+            target: root
+            around: parent.radius
+        }
+    }
+
     MouseArea {
         anchors.fill: parent
         acceptedButtons: Qt.AllButtons
-    }
-
-    // The card takes the keyboard when the question shows.
-    FocusRing {
-        target: root
-        around: root.radius
-        visible: root.activeFocus
     }
 
     Column {
@@ -262,6 +271,13 @@ Rectangle {
 
                         required property string modelData
                         readonly property bool _safe: (modelData === "reject") === root._rejectFirst
+                        // The ring as it was before the button went off.
+                        property bool ring: false
+
+                        function _keepRing(): void {
+                            if (enabled)
+                                ring = visualFocus;
+                        }
 
                         objectName: modelData
                         width: Math.min(implicitWidth, buttons.width)
@@ -273,6 +289,8 @@ Rectangle {
                         font.pixelSize: root._scaled("textBody")
                         // Dim also in a card that fades out, where the other buttons are not.
                         opacity: modelData === "accept" && !root.acceptEnabled ? Theme.disabled : Theme.disabledOpacity(answer)
+                        onActiveFocusChanged: _keepRing()
+                        onVisualFocusChanged: _keepRing()
                         onEnabledChanged: root._keepKeyboard()
                         onTaken: modelData === "accept" ? root.accepted() : root.rejected()
                     }

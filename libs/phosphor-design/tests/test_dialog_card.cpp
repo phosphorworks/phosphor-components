@@ -94,9 +94,7 @@ private Q_SLOTS:
         QVERIFY(accept->property("highlighted").toBool());
         QVERIFY(reject->property("flat").toBool());
         QVERIFY(accept->mapToScene({}).x() > reject->mapToScene({}).x());
-        // The card has the keyboard, and its ring shows that.
-        const auto rings = QmlScene::withProperty(s.item(QStringLiteral("card")), "around");
-        QCOMPARE(rings.size(), 1);
+        QVERIFY(s.item(QStringLiteral("card"))->hasActiveFocus());
 
         s.key(Qt::Key_Return);
         QCOMPARE(s.value("accepted").toInt(), 1);
@@ -515,6 +513,48 @@ Window {
         QVERIFY(accept->actionInterface());
         accept->actionInterface()->doAction(QAccessibleActionInterface::pressAction());
         QCOMPARE(s.value("accepted").toInt(), 0);
+    }
+
+    // The ring tells where the focus is to a user who moves it with the keys. A card that opens shows none.
+    void theRingShowsOnlyForTheKeyboard()
+    {
+        QmlScene s;
+        QVERIFY(s.load(scene("accept", "")));
+        QQuickItem* card = s.item(QStringLiteral("card"));
+        QQuickItem* accept = s.item(QStringLiteral("accept"));
+        const auto rings = [card] {
+            return QmlScene::withProperty(card, "around").size();
+        };
+        QVERIFY(card->hasActiveFocus());
+        QCOMPARE(rings(), 0);
+        for (const Qt::FocusReason reason : {Qt::OtherFocusReason, Qt::PopupFocusReason}) {
+            accept->forceActiveFocus(reason);
+            card->forceActiveFocus(reason);
+            QVERIFY(card->hasActiveFocus());
+            QCOMPARE(rings(), 0);
+        }
+        s.key(Qt::Key_Return);
+        QCOMPARE(s.value("accepted").toInt(), 1);
+        s.key(Qt::Key_Escape);
+        QCOMPARE(s.value("rejected").toInt(), 1);
+
+        // Backtab goes from the first button to the card.
+        s.key(Qt::Key_Tab);
+        QVERIFY(s.item(QStringLiteral("reject"))->hasActiveFocus());
+        QCOMPARE(rings(), 1);
+        s.key(Qt::Key_Backtab);
+        QVERIFY(card->hasActiveFocus());
+        QCOMPARE(rings(), 1);
+        QVERIFY(card->property("visualFocus").toBool());
+
+        // The card takes the focus of an accept button that goes off, with the ring that the button had.
+        for (const Qt::FocusReason reason : {Qt::TabFocusReason, Qt::MouseFocusReason}) {
+            accept->forceActiveFocus(reason);
+            card->setProperty("acceptEnabled", false);
+            QVERIFY(card->hasActiveFocus());
+            QCOMPARE(card->property("visualFocus").toBool(), reason == Qt::TabFocusReason);
+            card->setProperty("acceptEnabled", true);
+        }
     }
 
     // A disabled item gets no keys. So the card takes the keyboard from its button, and Escape still works.
