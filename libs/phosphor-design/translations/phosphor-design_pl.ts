@@ -130,7 +130,7 @@
         <translation>Menu kontekstowe</translation>
     </message>
     <message>
-        <location filename="../qml/Phosphor/Design/ContextMenu.qml" line="714"/>
+        <location filename="../qml/Phosphor/Design/ContextMenu.qml" line="716"/>
         <source>Submenu</source>
         <translation>Podmenu</translation>
     </message>
@@ -734,12 +734,12 @@
         <translation>Naciśnij klawisze skrótu</translation>
     </message>
     <message>
-        <location filename="../qml/Phosphor/Design/ShortcutField.qml" line="151"/>
+        <location filename="../qml/Phosphor/Design/ShortcutField.qml" line="153"/>
         <source>Press keys</source>
         <translation>Naciśnij klawisze</translation>
     </message>
     <message>
-        <location filename="../qml/Phosphor/Design/ShortcutField.qml" line="151"/>
+        <location filename="../qml/Phosphor/Design/ShortcutField.qml" line="153"/>
         <source>None</source>
         <translation>Brak</translation>
     </message>
@@ -970,18 +970,18 @@
 <context>
     <name>TriggerList</name>
     <message>
-        <location filename="../qml/Phosphor/Design/TriggerList.qml" line="73"/>
-        <location filename="../qml/Phosphor/Design/TriggerList.qml" line="94"/>
+        <location filename="../qml/Phosphor/Design/TriggerList.qml" line="76"/>
+        <location filename="../qml/Phosphor/Design/TriggerList.qml" line="97"/>
         <source>Press the keys</source>
         <translation>Naciśnij klawisze</translation>
     </message>
     <message>
-        <location filename="../qml/Phosphor/Design/TriggerList.qml" line="124"/>
+        <location filename="../qml/Phosphor/Design/TriggerList.qml" line="127"/>
         <source>Remove the trigger %1</source>
         <translation>Usuń wyzwalacz %1</translation>
     </message>
     <message>
-        <location filename="../qml/Phosphor/Design/TriggerList.qml" line="141"/>
+        <location filename="../qml/Phosphor/Design/TriggerList.qml" line="144"/>
         <source>Add a trigger</source>
         <translation>Dodaj wyzwalacz</translation>
     </message>

@@ -108,6 +108,8 @@ T.Control {
     Accessible.description: capturing ? qsTr("Press the keys of the shortcut") : sequence
     Accessible.onPressAction: capturing = true
 
+    // A shortcut of the window does not take the keys that the field captures.
+    Keys.onShortcutOverride: event => event.accepted = capturing
     Keys.onPressed: event => _take(event)
     onActiveFocusChanged: {
         if (!activeFocus)

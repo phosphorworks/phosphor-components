@@ -130,7 +130,7 @@
         <translation>Snabbmeny</translation>
     </message>
     <message>
-        <location filename="../qml/Phosphor/Design/ContextMenu.qml" line="714"/>
+        <location filename="../qml/Phosphor/Design/ContextMenu.qml" line="716"/>
         <source>Submenu</source>
         <translation>Undermeny</translation>
     </message>
@@ -729,12 +729,12 @@
         <translation>Tryck på genvägens tangenter</translation>
     </message>
     <message>
-        <location filename="../qml/Phosphor/Design/ShortcutField.qml" line="151"/>
+        <location filename="../qml/Phosphor/Design/ShortcutField.qml" line="153"/>
         <source>Press keys</source>
         <translation>Tryck på tangenter</translation>
     </message>
     <message>
-        <location filename="../qml/Phosphor/Design/ShortcutField.qml" line="151"/>
+        <location filename="../qml/Phosphor/Design/ShortcutField.qml" line="153"/>
         <source>None</source>
         <translation>Ingen</translation>
     </message>
@@ -962,18 +962,18 @@
 <context>
     <name>TriggerList</name>
     <message>
-        <location filename="../qml/Phosphor/Design/TriggerList.qml" line="73"/>
-        <location filename="../qml/Phosphor/Design/TriggerList.qml" line="94"/>
+        <location filename="../qml/Phosphor/Design/TriggerList.qml" line="76"/>
+        <location filename="../qml/Phosphor/Design/TriggerList.qml" line="97"/>
         <source>Press the keys</source>
         <translation>Tryck på tangenterna</translation>
     </message>
     <message>
-        <location filename="../qml/Phosphor/Design/TriggerList.qml" line="124"/>
+        <location filename="../qml/Phosphor/Design/TriggerList.qml" line="127"/>
         <source>Remove the trigger %1</source>
         <translation>Ta bort utlösaren %1</translation>
     </message>
     <message>
-        <location filename="../qml/Phosphor/Design/TriggerList.qml" line="141"/>
+        <location filename="../qml/Phosphor/Design/TriggerList.qml" line="144"/>
         <source>Add a trigger</source>
         <translation>Lägg till en utlösare</translation>
     </message>

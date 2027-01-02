@@ -130,7 +130,7 @@
         <translation>Contextmenu</translation>
     </message>
     <message>
-        <location filename="../qml/Phosphor/Design/ContextMenu.qml" line="714"/>
+        <location filename="../qml/Phosphor/Design/ContextMenu.qml" line="716"/>
         <source>Submenu</source>
         <translation>Submenu</translation>
     </message>
@@ -729,12 +729,12 @@
         <translation>Druk op de toetsen van de sneltoets</translation>
     </message>
     <message>
-        <location filename="../qml/Phosphor/Design/ShortcutField.qml" line="151"/>
+        <location filename="../qml/Phosphor/Design/ShortcutField.qml" line="153"/>
         <source>Press keys</source>
         <translation>Druk op toetsen</translation>
     </message>
     <message>
-        <location filename="../qml/Phosphor/Design/ShortcutField.qml" line="151"/>
+        <location filename="../qml/Phosphor/Design/ShortcutField.qml" line="153"/>
         <source>None</source>
         <translation>Geen</translation>
     </message>
@@ -962,18 +962,18 @@
 <context>
     <name>TriggerList</name>
     <message>
-        <location filename="../qml/Phosphor/Design/TriggerList.qml" line="73"/>
-        <location filename="../qml/Phosphor/Design/TriggerList.qml" line="94"/>
+        <location filename="../qml/Phosphor/Design/TriggerList.qml" line="76"/>
+        <location filename="../qml/Phosphor/Design/TriggerList.qml" line="97"/>
         <source>Press the keys</source>
         <translation>Druk op de toetsen</translation>
     </message>
     <message>
-        <location filename="../qml/Phosphor/Design/TriggerList.qml" line="124"/>
+        <location filename="../qml/Phosphor/Design/TriggerList.qml" line="127"/>
         <source>Remove the trigger %1</source>
         <translation>De trigger %1 verwijderen</translation>
     </message>
     <message>
-        <location filename="../qml/Phosphor/Design/TriggerList.qml" line="141"/>
+        <location filename="../qml/Phosphor/Design/TriggerList.qml" line="144"/>
         <source>Add a trigger</source>
         <translation>Trigger toevoegen</translation>
     </message>

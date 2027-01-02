@@ -162,22 +162,18 @@ Style.ApplicationWindow {
         anchors.fill: parent
         focus: true
 
-        Keys.onShortcutOverride: event => {
-            if (!root._historyInputEnabled || !root.controller)
-                return;
-            if ((event.matches(StandardKey.Back) && root._canGoBack) || (event.matches(StandardKey.Forward) && root.controller.canGoForward))
-                event.accepted = true;
+        // A control takes its keys with each modifier, for example Left of a slider. A shortcut comes before the control,
+        // so Back and Forward work from each place of the page. A control that records a shortcut keeps them.
+        Shortcut {
+            sequences: [StandardKey.Back]
+            enabled: root._historyInputEnabled && root._canGoBack
+            onActivated: root._goBack()
         }
-        Keys.onPressed: event => {
-            if (!root._historyInputEnabled || !root.controller)
-                return;
-            if (event.matches(StandardKey.Back) && root._canGoBack) {
-                root._goBack();
-                event.accepted = true;
-            } else if (event.matches(StandardKey.Forward) && root.controller.canGoForward) {
-                root.controller.goForward();
-                event.accepted = true;
-            }
+
+        Shortcut {
+            sequences: [StandardKey.Forward]
+            enabled: root._historyInputEnabled && root.controller !== null && root.controller.canGoForward
+            onActivated: root.controller.goForward()
         }
 
         MouseArea {

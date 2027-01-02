@@ -21,6 +21,9 @@ Item {
     property var triggers: []
     property int maximum: 4
     property int capturing: -1
+
+    // A shortcut of the window does not take the keys that the app reads for a trigger.
+    Keys.onShortcutOverride: event => event.accepted = capturing >= 0
     property string label
     property real maximumWidth: (_row?.width ?? Metrics.pageWidth) * 0.6
 

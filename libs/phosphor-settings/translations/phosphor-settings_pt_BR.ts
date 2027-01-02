@@ -155,144 +155,144 @@
 <context>
     <name>CurveDialog</name>
     <message>
-        <location filename="../qml/Phosphor/Settings/CurveDialog.qml" line="46"/>
+        <location filename="../qml/Phosphor/Settings/CurveDialog.qml" line="47"/>
         <source>Curve for %1</source>
         <comment>title of a dialog</comment>
         <translation>Curva para %1</translation>
     </message>
     <message>
-        <location filename="../qml/Phosphor/Settings/CurveDialog.qml" line="46"/>
+        <location filename="../qml/Phosphor/Settings/CurveDialog.qml" line="47"/>
         <source>Curve</source>
         <comment>title of a dialog</comment>
         <translation>Curva</translation>
     </message>
     <message>
-        <location filename="../qml/Phosphor/Settings/CurveDialog.qml" line="318"/>
+        <location filename="../qml/Phosphor/Settings/CurveDialog.qml" line="319"/>
         <source>Apply</source>
         <translation>Aplicar</translation>
     </message>
     <message>
-        <location filename="../qml/Phosphor/Settings/CurveDialog.qml" line="319"/>
+        <location filename="../qml/Phosphor/Settings/CurveDialog.qml" line="320"/>
         <source>Cancel</source>
         <translation>Cancelar</translation>
     </message>
     <message>
-        <location filename="../qml/Phosphor/Settings/CurveDialog.qml" line="332"/>
+        <location filename="../qml/Phosphor/Settings/CurveDialog.qml" line="333"/>
         <source>Curve type</source>
         <translation>Tipo de curva</translation>
     </message>
     <message>
-        <location filename="../qml/Phosphor/Settings/CurveDialog.qml" line="336"/>
+        <location filename="../qml/Phosphor/Settings/CurveDialog.qml" line="337"/>
         <source>Easing</source>
         <translation>Suavização</translation>
     </message>
     <message>
-        <location filename="../qml/Phosphor/Settings/CurveDialog.qml" line="340"/>
+        <location filename="../qml/Phosphor/Settings/CurveDialog.qml" line="341"/>
         <source>Spring</source>
         <translation>Mola</translation>
     </message>
     <message>
-        <location filename="../qml/Phosphor/Settings/CurveDialog.qml" line="360"/>
+        <location filename="../qml/Phosphor/Settings/CurveDialog.qml" line="361"/>
         <source>Save as preset</source>
         <translation>Salvar como predefinição</translation>
     </message>
     <message>
-        <location filename="../qml/Phosphor/Settings/CurveDialog.qml" line="375"/>
         <location filename="../qml/Phosphor/Settings/CurveDialog.qml" line="376"/>
+        <location filename="../qml/Phosphor/Settings/CurveDialog.qml" line="377"/>
         <source>Preset name</source>
         <translation>Nome da predefinição</translation>
     </message>
     <message>
-        <location filename="../qml/Phosphor/Settings/CurveDialog.qml" line="397"/>
+        <location filename="../qml/Phosphor/Settings/CurveDialog.qml" line="398"/>
         <source>Save preset</source>
         <translation>Salvar a predefinição</translation>
     </message>
     <message>
-        <location filename="../qml/Phosphor/Settings/CurveDialog.qml" line="408"/>
+        <location filename="../qml/Phosphor/Settings/CurveDialog.qml" line="409"/>
         <source>Do not save the preset</source>
         <translation>Não salvar a predefinição</translation>
     </message>
     <message>
-        <location filename="../qml/Phosphor/Settings/CurveDialog.qml" line="594"/>
-        <location filename="../qml/Phosphor/Settings/CurveDialog.qml" line="621"/>
+        <location filename="../qml/Phosphor/Settings/CurveDialog.qml" line="595"/>
+        <location filename="../qml/Phosphor/Settings/CurveDialog.qml" line="622"/>
         <source>Preset</source>
         <translation>Predefinição</translation>
     </message>
     <message>
-        <location filename="../qml/Phosphor/Settings/CurveDialog.qml" line="661"/>
+        <location filename="../qml/Phosphor/Settings/CurveDialog.qml" line="662"/>
         <source>Mine</source>
         <comment>the presets of the user</comment>
         <translation>Minhas</translation>
     </message>
     <message>
-        <location filename="../qml/Phosphor/Settings/CurveDialog.qml" line="696"/>
-        <location filename="../qml/Phosphor/Settings/CurveDialog.qml" line="707"/>
+        <location filename="../qml/Phosphor/Settings/CurveDialog.qml" line="697"/>
+        <location filename="../qml/Phosphor/Settings/CurveDialog.qml" line="708"/>
         <source>Direction</source>
         <translation>Direção</translation>
     </message>
     <message>
-        <location filename="../qml/Phosphor/Settings/CurveDialog.qml" line="711"/>
+        <location filename="../qml/Phosphor/Settings/CurveDialog.qml" line="712"/>
         <source>In</source>
         <comment>direction of a curve</comment>
         <translation>Início</translation>
     </message>
     <message>
-        <location filename="../qml/Phosphor/Settings/CurveDialog.qml" line="715"/>
+        <location filename="../qml/Phosphor/Settings/CurveDialog.qml" line="716"/>
         <source>Out</source>
         <comment>direction of a curve</comment>
         <translation>Fim</translation>
     </message>
     <message>
-        <location filename="../qml/Phosphor/Settings/CurveDialog.qml" line="719"/>
+        <location filename="../qml/Phosphor/Settings/CurveDialog.qml" line="720"/>
         <source>In and out</source>
         <comment>direction of a curve</comment>
         <translation>Início e fim</translation>
     </message>
     <message>
-        <location filename="../qml/Phosphor/Settings/CurveDialog.qml" line="735"/>
-        <location filename="../qml/Phosphor/Settings/CurveDialog.qml" line="744"/>
+        <location filename="../qml/Phosphor/Settings/CurveDialog.qml" line="736"/>
+        <location filename="../qml/Phosphor/Settings/CurveDialog.qml" line="745"/>
         <source>Duration</source>
         <translation>Duração</translation>
     </message>
     <message>
-        <location filename="../qml/Phosphor/Settings/CurveDialog.qml" line="757"/>
-        <location filename="../qml/Phosphor/Settings/CurveDialog.qml" line="771"/>
+        <location filename="../qml/Phosphor/Settings/CurveDialog.qml" line="758"/>
+        <location filename="../qml/Phosphor/Settings/CurveDialog.qml" line="772"/>
         <source>Overshoot</source>
         <translation>Ultrapassagem</translation>
     </message>
     <message>
-        <location filename="../qml/Phosphor/Settings/CurveDialog.qml" line="770"/>
+        <location filename="../qml/Phosphor/Settings/CurveDialog.qml" line="771"/>
         <source>+%1%</source>
         <comment>a part of the way, past the end</comment>
         <translation>+%1%</translation>
     </message>
     <message>
-        <location filename="../qml/Phosphor/Settings/CurveDialog.qml" line="785"/>
-        <location filename="../qml/Phosphor/Settings/CurveDialog.qml" line="794"/>
+        <location filename="../qml/Phosphor/Settings/CurveDialog.qml" line="786"/>
+        <location filename="../qml/Phosphor/Settings/CurveDialog.qml" line="795"/>
         <source>Period</source>
         <translation>Período</translation>
     </message>
     <message>
-        <location filename="../qml/Phosphor/Settings/CurveDialog.qml" line="805"/>
-        <location filename="../qml/Phosphor/Settings/CurveDialog.qml" line="814"/>
+        <location filename="../qml/Phosphor/Settings/CurveDialog.qml" line="806"/>
+        <location filename="../qml/Phosphor/Settings/CurveDialog.qml" line="815"/>
         <source>Amplitude</source>
         <translation>Amplitude</translation>
     </message>
     <message>
-        <location filename="../qml/Phosphor/Settings/CurveDialog.qml" line="823"/>
-        <location filename="../qml/Phosphor/Settings/CurveDialog.qml" line="831"/>
+        <location filename="../qml/Phosphor/Settings/CurveDialog.qml" line="824"/>
+        <location filename="../qml/Phosphor/Settings/CurveDialog.qml" line="832"/>
         <source>Bounces</source>
         <translation>Quiques</translation>
     </message>
     <message>
-        <location filename="../qml/Phosphor/Settings/CurveDialog.qml" line="840"/>
-        <location filename="../qml/Phosphor/Settings/CurveDialog.qml" line="849"/>
+        <location filename="../qml/Phosphor/Settings/CurveDialog.qml" line="841"/>
+        <location filename="../qml/Phosphor/Settings/CurveDialog.qml" line="850"/>
         <source>Speed</source>
         <translation>Velocidade</translation>
     </message>
     <message>
-        <location filename="../qml/Phosphor/Settings/CurveDialog.qml" line="856"/>
-        <location filename="../qml/Phosphor/Settings/CurveDialog.qml" line="865"/>
+        <location filename="../qml/Phosphor/Settings/CurveDialog.qml" line="857"/>
+        <location filename="../qml/Phosphor/Settings/CurveDialog.qml" line="866"/>
         <source>Damping</source>
         <translation>Amortecimento</translation>
     </message>
