@@ -55,6 +55,10 @@ T.Popup {
         font.family: Metrics.fontUi
         font.pixelSize: Metrics.textBody
         font.weight: Metrics.weightBody
+        // It can show the name of a folder. The ligatures of the font show "--" as one dash.
+        font.features: {
+            "liga": 0
+        }
     }
     readonly property var _items: model.map(entry => typeof entry === "string" ? {
             "text": entry
@@ -190,6 +194,10 @@ T.Popup {
                         font.family: Metrics.fontUi
                         font.pixelSize: Metrics.textBody
                         font.weight: Metrics.weightBody
+                        // It can show the name of a folder. The ligatures of the font show "--" as one dash.
+                        font.features: {
+                            "liga": 0
+                        }
                     }
 
                     Icon {

@@ -21,6 +21,10 @@ T.ToolTip {
     font.family: Metrics.fontUi
     font.pixelSize: Metrics.textLabel
     font.weight: Metrics.weightBody
+    // It can show a name or a command. The ligatures of the font show "--" as one dash.
+    font.features: {
+        "liga": 0
+    }
 
     enter: Transition {
         NumberAnimation {

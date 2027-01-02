@@ -82,6 +82,11 @@ Rectangle {
                         font.family: Metrics.fontMono
                         font.pixelSize: Metrics.textLabel
                         font.weight: Metrics.weightBody
+                        // The user must see the path as it is. The ligatures of the font show "--" as one dash.
+                        font.features: {
+                            "liga": 0,
+                            "calt": 0
+                        }
                     }
 
                     Chip {
@@ -123,6 +128,11 @@ Rectangle {
                         font.family: Metrics.fontMono
                         font.pixelSize: Metrics.textLabel
                         font.weight: Metrics.weightBody
+                        // The user must see the path as it is. The ligatures of the font show "--" as one dash.
+                        font.features: {
+                            "liga": 0,
+                            "calt": 0
+                        }
                     }
                 }
             }

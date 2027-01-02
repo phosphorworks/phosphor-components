@@ -84,6 +84,10 @@ Row {
                         font.family: Metrics.fontUi
                         font.pixelSize: Metrics.textBody
                         font.weight: Metrics.weightStrong
+                        // It can show the name of a folder. The ligatures of the font show "--" as one dash.
+                        font.features: {
+                            "liga": 0
+                        }
                     }
 
                     Chip {

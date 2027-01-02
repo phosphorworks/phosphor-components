@@ -1189,6 +1189,10 @@ Rectangle {
                                         font.family: Metrics.fontUi
                                         font.pixelSize: Metrics.textBody
                                         font.weight: crumbItem.last ? Metrics.weightStrong : Metrics.weightBody
+                                        // A folder name can have "--". The ligatures of the font show it as one dash.
+                                        font.features: {
+                                            "liga": 0
+                                        }
 
                                         Behavior on color {
                                             Tint {}
@@ -1406,6 +1410,10 @@ Rectangle {
                         font.family: Metrics.fontUi
                         font.pixelSize: Metrics.textRow
                         font.weight: entryRow.isDir ? Metrics.weightStrong : Metrics.weightBody
+                        // It can show the name of a file. The ligatures of the font show "--" as one dash.
+                        font.features: {
+                            "liga": 0
+                        }
 
                         Behavior on color {
                             Tint {}
@@ -1633,6 +1641,10 @@ Rectangle {
                         font.family: Metrics.fontUi
                         font.pixelSize: Metrics.textLabel
                         font.weight: entryTile.entrySelected ? Metrics.weightStrong : Metrics.weightBody
+                        // It can show the name of a file. The ligatures of the font show "--" as one dash.
+                        font.features: {
+                            "liga": 0
+                        }
 
                         Behavior on color {
                             Tint {}
@@ -2104,6 +2116,11 @@ Rectangle {
                     font.family: Metrics.fontMono
                     font.pixelSize: Metrics.textLabel
                     font.weight: Metrics.weightBody
+                    // It can show the name of a file. The ligatures of the font show "--" as one dash.
+                    font.features: {
+                        "liga": 0,
+                        "calt": 0
+                    }
                 }
             }
 

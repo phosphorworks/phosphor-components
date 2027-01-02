@@ -281,6 +281,10 @@ Item {
                 font.family: Metrics.fontUi
                 font.pixelSize: Metrics.textBody
                 font.weight: step.last ? Metrics.weightStrong : Metrics.weightBody
+                // It can show the name of a folder. The ligatures of the font show "--" as one dash.
+                font.features: {
+                    "liga": 0
+                }
             }
         }
     }
@@ -404,6 +408,11 @@ Item {
         text: root.text
         font.family: Metrics.fontMono
         font.pixelSize: Metrics.textLabel
+        // The user must see the path as it is. The ligatures of the font show "--" as one dash.
+        font.features: {
+            "liga": 0,
+            "calt": 0
+        }
         persistentSelection: true
         errorText: root.errorText
         completions: root.completions

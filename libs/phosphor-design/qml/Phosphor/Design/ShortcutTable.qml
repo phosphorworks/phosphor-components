@@ -496,6 +496,11 @@ Column {
                     font.family: Metrics.fontMono
                     font.pixelSize: Metrics.textLabel
                     font.weight: Metrics.weightBody
+                    // A command can have "--", and the ligatures of the font show that as one dash.
+                    font.features: {
+                        "liga": 0,
+                        "calt": 0
+                    }
                 }
             }
 
