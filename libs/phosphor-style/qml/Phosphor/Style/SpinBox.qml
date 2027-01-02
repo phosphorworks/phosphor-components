@@ -43,6 +43,7 @@ T.SpinBox {
     leftPadding: Metrics.controlHeight
     rightPadding: Metrics.controlHeight
     editable: true
+    textFromValue: (value, locale) => Metrics.numberText(value, locale, 0)
     font.family: Metrics.fontMono
     font.pixelSize: Metrics.textBody
     font.weight: Metrics.weightBody

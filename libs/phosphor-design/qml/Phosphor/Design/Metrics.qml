@@ -160,6 +160,12 @@ QtObject {
         return Math.round(_textSizes[name] * scale);
     }
 
+    // The text of a number in `locale`, a Locale. A number with four digits has no separator: "1000" and "10,000".
+    function numberText(number: real, locale: var, decimals: int): string {
+        const text = number.toLocaleString(locale, "f", decimals);
+        return Math.abs(Number(number.toFixed(decimals))) < 10000 ? text.split(locale.groupSeparator).join("") : text;
+    }
+
     // The common languages that write "58 %" and not "58%" in the Unicode CLDR. Each other language
     // gets "58%".
     readonly property list<string> _spacedPercent: ["be", "br", "ca", "cs", "da", "de", "dsb", "es", "fi", "fo", "fr", "gl", "hr", "hsb", "lb", "lt", "mk", "nb", "nn", "no", "ro", "ru", "se", "sk", "sl", "smn", "sv", "tk"]
