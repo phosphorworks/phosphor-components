@@ -1,8 +1,8 @@
 // SPDX-FileCopyrightText: 2026 Phosphor Works Team
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
-// CurveDialog changes the curve of an animation: it shows the value as it is, and sends a new one only for Apply after
-// a change. Curves reads and names the curves.
+// CurveDialog changes the curve of an animation: it shows the value as it is, and sends one only for Apply after a
+// change, or for each Apply while the setting has no curve of its own. Curves reads and names the curves.
 
 #include "QmlScene.h"
 
