@@ -33,7 +33,8 @@ if(NOT PROJECT_VERSION)
 endif()
 
 find_package(Qt6 ${PHOSPHORSETTINGS_QT_MIN} REQUIRED COMPONENTS Core Qml Quick QuickControls2)
-find_package(Qt6 ${PHOSPHORSETTINGS_QT_MIN} QUIET COMPONENTS LinguistTools)
+# Its own package: a missing component would mark Qt6 itself as not found.
+find_package(Qt6LinguistTools ${PHOSPHORSETTINGS_QT_MIN} QUIET)
 qt_policy(SET QTP0001 NEW)
 qt_policy(SET QTP0004 NEW)
 

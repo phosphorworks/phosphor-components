@@ -57,8 +57,9 @@ To build the app against a local checkout, configure the app with
 The app embeds this tree's libraries as it embeds phosphor-libs': with `PHOSPHOR_EMBED_APP` set, the install holds only
 what the app runs, in the app's own directories. See "Use from an app" in the [phosphor-libs
 README](https://github.com/phosphorworks/phosphor-libs#use-from-an-app). Every install rule here goes through the
-functions of phosphor-libs' `cmake/PhosphorSuite.cmake`. The translation catalogs install to
-`share/phosphor-works/translations` either way.
+functions of phosphor-libs' `cmake/PhosphorSuite.cmake`. The catalogs of `phosphor-components`
+and `phosphor-settings` install to `share/phosphor-works/translations` either way. An app that embeds `phosphor-design`
+installs the catalogs of that library itself, when it loads them.
 
 ## Contributing
 
