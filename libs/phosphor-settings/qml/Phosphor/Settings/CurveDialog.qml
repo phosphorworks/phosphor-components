@@ -11,7 +11,8 @@ import Phosphor.Style as Style
 // the presets are small pictures of curves.
 //
 // The dialog takes the curve when it opens, and changes nothing itself. Apply sends `applied` with the curve as text
-// (see Curves), and also `curveApplied` or `springApplied`. Apply with no change only closes the dialog.
+// (see Curves), and also `curveApplied` or `springApplied`. Apply with no change only closes the dialog, unless the
+// setting has no curve of its own (see `unset`).
 //
 //   CurveDialog {
 //       id: dialog
