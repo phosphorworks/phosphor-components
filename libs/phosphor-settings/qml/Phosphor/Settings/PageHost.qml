@@ -12,6 +12,13 @@ import "LoaderHelpers.js" as PhosphorLoaderHelpers
 // Hosts the QML page for ApplicationController.currentPageId with a lazy-build
 // instance cache, passesContext injection, revealAnchor() dispatch, top and
 // bottom ExtensionSlots, Fade transitions, and Spinner / EmptyState overlays.
+//
+// A page can show a task in place of its settings, such as a form for a new entry. Such a page has
+// `property string task`, the title of the task, which is empty while the page shows its settings. It also has
+// `function endTask(takesFocus: bool)`, which shows the settings again. With `takesFocus`, the user went back to the
+// page, and the page gives the focus to the control that started the task. Without it, the page leaves the focus where
+// it is: the user opened another page, or this page from the sidebar, a search result or an address.
+// `revealAnchor()` must not start a task, because the request for the page that comes after it ends the task.
 Item {
     id: root
 
@@ -23,6 +30,12 @@ Item {
     property int _registryRevision: 0
     property string _loadingPageId: ""
     property string _unavailablePageId: ""
+
+    // The title of the task that the current page shows, or "".
+    readonly property string currentTask: root.controller && root._taskPageId === root.controller.currentPageId ? root._task : ""
+
+    property string _taskPageId: ""
+    property string _task: ""
 
     readonly property var _currentEntry: {
         void root._registryRevision;
@@ -57,6 +70,25 @@ Item {
             root._unavailablePageId = "";
     }
 
+    function _reportTask(id: string, task: string): void {
+        if (task !== "") {
+            root._taskPageId = id;
+            root._task = task;
+        } else if (root._taskPageId === id) {
+            root._taskPageId = "";
+            root._task = "";
+        }
+    }
+
+    function endTask(takesFocus: bool): void {
+        if (!root.controller)
+            return;
+        for (let i = 0; i < cacheModel.count; ++i) {
+            if (cacheModel.get(i).pageId === root.controller.currentPageId)
+                PhosphorLoaderHelpers.endTask((pageRepeater.itemAt(i) as Loader)?.item, takesFocus);
+        }
+    }
+
     function _refreshPage(id: string): void {
         root._registryRevision++;
         if (!root.controller)
@@ -88,6 +120,11 @@ Item {
             if (root.controller)
                 root._cachePage(root.controller.currentPageId);
         }
+
+        // The sidebar, a search result or an address opens the page that is already current.
+        function onCurrentPageRequested() {
+            root.endTask(false);
+        }
     }
 
     Connections {
@@ -110,6 +147,7 @@ Item {
             settingsApp: root.controller
             pageId: root.controller ? root.controller.currentPageId : ""
             slot: "top"
+            visible: shownCount > 0 && root.currentTask === ""
         }
 
         Item {
@@ -135,6 +173,7 @@ Item {
                         void root._registryRevision;
                         return root.controller ? root.controller.registry.pageData(pageLoader.pageId) : null;
                     }
+                    readonly property string _task: pageLoader.isCurrent ? PhosphorLoaderHelpers.taskOf(pageLoader.item) : ""
                     property string _loadedUrl: ""
                     property bool _refused: false
 
@@ -145,8 +184,10 @@ Item {
                         if (typeof pageLoader.item.revealAnchor !== "function")
                             return;
                         const anchor = root.controller.takePendingAnchor(pageLoader.pageId);
-                        if (anchor.length > 0)
+                        if (anchor.length > 0) {
+                            PhosphorLoaderHelpers.endTask(pageLoader.item, false);
                             pageLoader.item.revealAnchor(anchor);
+                        }
                         // qmllint enable missing-property
                     }
 
@@ -191,6 +232,7 @@ Item {
                     onIsIncubatingChanged: root._reportIncubating(pageLoader.pageId, pageLoader.isIncubating)
                     onIsUnavailableChanged: root._reportUnavailable(pageLoader.pageId, pageLoader.isUnavailable)
                     on_EntryChanged: pageLoader._load()
+                    on_TaskChanged: root._reportTask(pageLoader.pageId, pageLoader._task)
 
                     Component.onCompleted: {
                         if (pageLoader.isCurrent)
@@ -208,6 +250,7 @@ Item {
                         } else {
                             pageFadeIn.stop();
                             pageLoader.opacity = 0;
+                            PhosphorLoaderHelpers.endTask(pageLoader.item, false);
                         }
                     }
 
@@ -314,6 +357,7 @@ Item {
             settingsApp: root.controller
             pageId: root.controller ? root.controller.currentPageId : ""
             slot: "bottom"
+            visible: shownCount > 0 && root.currentTask === ""
         }
     }
 }

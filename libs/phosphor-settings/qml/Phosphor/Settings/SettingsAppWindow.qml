@@ -38,6 +38,7 @@ Style.ApplicationWindow {
 
     property list<QtObject> _historyHolds
     readonly property bool _historyInputEnabled: root.navigationShortcutsEnabled && !root.historyInputHeld
+    readonly property bool _canGoBack: pageHostItem.currentTask !== "" || (root.controller !== null && root.controller.canGoBack)
 
     signal applyOnCloseFailed(var dirtyPageIds, var errors)
     signal discardOnCloseFailed(var errors)
@@ -53,6 +54,14 @@ Style.ApplicationWindow {
 
     function releaseHistoryInput(owner: QtObject): void {
         root._historyHolds = root._historyHolds.filter(o => o !== null && o !== owner);
+    }
+
+    // Back goes from the task of a page to the page, and then to the page before it.
+    function _goBack(): void {
+        if (pageHostItem.currentTask !== "")
+            pageHostItem.endTask(true);
+        else
+            root.controller.goBack();
     }
 
     function collectDirtyPageIds() {
@@ -156,14 +165,14 @@ Style.ApplicationWindow {
         Keys.onShortcutOverride: event => {
             if (!root._historyInputEnabled || !root.controller)
                 return;
-            if ((event.matches(StandardKey.Back) && root.controller.canGoBack) || (event.matches(StandardKey.Forward) && root.controller.canGoForward))
+            if ((event.matches(StandardKey.Back) && root._canGoBack) || (event.matches(StandardKey.Forward) && root.controller.canGoForward))
                 event.accepted = true;
         }
         Keys.onPressed: event => {
             if (!root._historyInputEnabled || !root.controller)
                 return;
-            if (event.matches(StandardKey.Back) && root.controller.canGoBack) {
-                root.controller.goBack();
+            if (event.matches(StandardKey.Back) && root._canGoBack) {
+                root._goBack();
                 event.accepted = true;
             } else if (event.matches(StandardKey.Forward) && root.controller.canGoForward) {
                 root.controller.goForward();
@@ -178,7 +187,7 @@ Style.ApplicationWindow {
                 if (!root._historyInputEnabled || !root.controller)
                     return;
                 if (mouse.button === Qt.BackButton)
-                    root.controller.goBack();
+                    root._goBack();
                 else if (mouse.button === Qt.ForwardButton)
                     root.controller.goForward();
             }
@@ -448,6 +457,8 @@ Style.ApplicationWindow {
                         flattenTree: sidebarItem.flattenTree
                         flatTitleOverrides: sidebarItem.flatTitleOverrides
                         showHistoryButtons: root.showHistoryButtons
+                        task: pageHostItem.currentTask
+                        onTaskLeft: pageHostItem.endTask(true)
                     }
 
                     InlineMessage {

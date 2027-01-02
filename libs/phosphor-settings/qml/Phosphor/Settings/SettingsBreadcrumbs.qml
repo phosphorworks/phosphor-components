@@ -10,7 +10,8 @@ import org.phosphor.control as PhosphorControl
 
 // Breadcrumb title bar for the current settings page: `Parent /` (muted,
 // clickable) + `Current Page` (strong), with optional Back/Forward history
-// buttons and a trailing component slot.
+// buttons and a trailing component slot. While the page shows a `task`, the
+// trail is `Current Page /` + `Task`, and the page and Back give `taskLeft`.
 RowLayout {
     id: root
 
@@ -20,10 +21,25 @@ RowLayout {
     property var flatTitleOverrides: ({})
     property bool showHistoryButtons: true
     property Component trailing: null
+    property string task: ""
 
     property int _registryTick: 0
 
     readonly property var segments: {
+        const pages = root._pages;
+        if (root.task === "" || pages.length === 0)
+            return pages;
+        const page = pages[pages.length - 1];
+        return [page,
+            {
+                "id": "",
+                "title": root.task,
+                "fullTitle": page.title + ", " + root.task
+            }
+        ];
+    }
+
+    readonly property var _pages: {
         void root._registryTick;
         if (!root.controller)
             return [];
@@ -48,6 +64,8 @@ RowLayout {
         }
         return out;
     }
+
+    signal taskLeft
 
     function _bumpRegistryTick(): void {
         root._registryTick = root._registryTick + 1;
@@ -90,9 +108,13 @@ RowLayout {
             objectName: "breadcrumbBackButton"
             iconName: "chevronLeft"
             text: qsTr("Back")
-            enabled: root.controller !== null && root.controller.canGoBack
-            onClicked: if (root.controller)
-                root.controller.goBack()
+            enabled: root.task !== "" || (root.controller !== null && root.controller.canGoBack)
+            onClicked: {
+                if (root.task !== "")
+                    root.taskLeft();
+                else if (root.controller)
+                    root.controller.goBack();
+            }
 
             Style.ToolTip {
                 parent: backButton
@@ -132,7 +154,7 @@ RowLayout {
                 void root._registryTick;
                 if (isLast || !root.controller)
                     return "";
-                if (modelData.hasQmlSource)
+                if (root.task !== "" || modelData.hasQmlSource)
                     return modelData.id;
                 return root.controller.registry.firstVisibleLeafId(modelData.id);
             }
@@ -159,7 +181,9 @@ RowLayout {
                 Accessible.role: segmentRow.clickable ? Accessible.Link : Accessible.StaticText
                 Accessible.name: segmentRow.modelData.title
                 onClicked: {
-                    if (segmentRow.clickable && root.controller)
+                    if (root.task !== "")
+                        root.taskLeft();
+                    else if (segmentRow.clickable && root.controller)
                         root.controller.currentPageId = segmentRow.targetId;
                 }
 
@@ -214,7 +238,7 @@ RowLayout {
                 font.pixelSize: Metrics.textTitle
                 font.weight: Metrics.weightStrong
                 Accessible.role: Accessible.Heading
-                Accessible.name: text
+                Accessible.name: segmentRow.modelData.fullTitle ?? text
             }
         }
     }
