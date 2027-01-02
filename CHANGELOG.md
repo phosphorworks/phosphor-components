@@ -12,6 +12,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
 
 ### Added
 
+- `phosphor-settings` has catalogs for German, Dutch, Polish, Brazilian Portuguese, Russian and Swedish. The Georgian
+  catalog has the texts that the suite already translates. An application gets them when it loads the catalog
+  `phosphor-settings`. (phosphorworks/workspace#422)
 - A page of `SettingsAppWindow` can show a task in place of its settings, such as a form for a new entry. The page gives
   the title in `task` and shows its settings again in `endTask(takesFocus)`. The title bar shows the page as a link
   before the task. Back, the link and the page in the sidebar end the task, and so does each way to another page.
