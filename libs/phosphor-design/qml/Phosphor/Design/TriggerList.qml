@@ -95,7 +95,7 @@ Item {
                             Text {
                                 visible: entry.busy
                                 text: qsTr("Press the keys")
-                                color: Theme.accent
+                                color: Theme.text
                                 font.family: Metrics.fontUi
                                 font.pixelSize: Metrics.textLabel
                                 font.weight: Metrics.weightBody
