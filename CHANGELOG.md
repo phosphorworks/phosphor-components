@@ -45,7 +45,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
   (phosphorworks/workspace#57)
 - `Phosphor.Settings` adds `CurveDialog`, the dialog that changes an easing curve or a spring, and `Curves`, which reads
   and names the curves of PhosphorAnimation. `CurveDialog.userPresets` shows the curves of the user below the included
-  presets. (phosphorworks/workspace#28, phosphorworks/workspace#57)
+  presets. With `CurveDialog.unset`, Apply also sends a curve that did not change, for a setting that has no curve of
+  its own. (phosphorworks/workspace#28, phosphorworks/workspace#57, phosphorworks/workspace#441)
 - `CurveEditor` has `least` and `most`, the limits of a handle when they are larger than the graph, `editFinished` after a
   drag and after each step of a key. (phosphorworks/workspace#28)
 - `PickerStrip` puts the pictures that do not fit in its `width` on the next row. `captionWidth` cuts a longer text below

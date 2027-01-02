@@ -398,6 +398,31 @@ private Q_SLOTS:
         QCOMPARE(log(s), QStringList{u"closed"_s});
     }
 
+    // The curve that shows is not the value of the setting, so Apply alone sends it.
+    void applySendsTheCurveOfASettingThatHasNone_data()
+    {
+        QTest::addColumn<QByteArray>("properties");
+        QTest::addColumn<QByteArray>("curve");
+        QTest::addColumn<QStringList>("sent");
+        const QStringList standard{u"applied 0.33,1.00,0.68,1.00"_s, u"curve 0.33,1.00,0.68,1.00"_s, u"closed"_s};
+        QTest::newRow("easing") << "unset: true"_ba << "0.33,1.00,0.68,1.00"_ba << standard;
+        QTest::newRow("spring") << "unset: true"_ba << "spring:12,0.8"_ba
+                                << QStringList{u"applied spring:12,0.8"_s, u"spring 12 0.8"_s, u"closed"_s};
+        QTest::newRow("empty") << ""_ba << ""_ba << standard;
+        QTest::newRow("not readable") << ""_ba << "no curve"_ba << standard;
+    }
+    void applySendsTheCurveOfASettingThatHasNone()
+    {
+        QFETCH(QByteArray, properties);
+        QFETCH(QByteArray, curve);
+        QFETCH(QStringList, sent);
+        QmlScene s;
+        QVERIFY(s.load(scene(properties.constData())));
+        open(s, curve.constData());
+        apply(s);
+        QCOMPARE(log(s), sent);
+    }
+
     // A handler that goes with the dialog still gets the curve.
     void theCurveComesBeforeTheClose()
     {
