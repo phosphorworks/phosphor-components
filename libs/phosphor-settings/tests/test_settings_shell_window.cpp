@@ -1469,6 +1469,127 @@ SettingsFlickable {
         QTRY_COMPARE(app.currentPageId(), QStringLiteral("plain"));
     }
 
+    /// The Back and Forward keys work from a control that has a use for Left and Right, and do not change it. A field
+    /// that records a shortcut gets them.
+    void historyKeysWorkFromEachControl()
+    {
+        QTemporaryDir tempDir;
+        QVERIFY(tempDir.isValid());
+        const QUrl controlsUrl = writeTempQml(
+            tempDir, QStringLiteral("ControlsPage.qml"),
+            "import QtQuick\n"
+            "import Phosphor.Design\n"
+            "Item {\n"
+            "    property QtObject controller\n"
+            "    property QtObject settingsApp\n"
+            "    Column {\n"
+            "        Segmented {\n"
+            "            objectName: \"choice\"\n"
+            "            options: [{ value: \"a\", text: \"A\" }, { value: \"b\", text: \"B\" }, "
+            "{ value: \"c\", text: \"C\" }]\n"
+            "            value: \"b\"\n"
+            "        }\n"
+            "        BigSlider { objectName: \"slider\"; width: 200; from: 0; to: 1; stepSize: 0.1; value: 0.5 }\n"
+            "        ShortcutField { objectName: \"record\" }\n"
+            "        SearchField { objectName: \"search\"; text: \"abc\" }\n"
+            "        TriggerList { objectName: \"triggers\"; triggers: [[\"Alt\"]] }\n"
+            "    }\n"
+            "    objectName: \"controlsPage\"\n"
+            "    function openMenu() { menu.open(20, 20) }\n"
+            "    ContextMenu { id: menu; objectName: \"menu\"; anchors.fill: parent; items: [{ id: \"copy\", label: "
+            "\"Copy\" }] }\n"
+            "}\n");
+        const QUrl plainUrl = writeTempQml(tempDir, QStringLiteral("PlainPage.qml"),
+                                           "import QtQuick\n"
+                                           "Item { property QtObject controller; property QtObject settingsApp }\n");
+        QVERIFY(controlsUrl.isValid());
+        QVERIFY(plainUrl.isValid());
+        const QString plain = QStringLiteral("plain");
+        const QString controls = QStringLiteral("controls");
+
+        PhosphorControl::ApplicationController app;
+        app.registerPage(new TestPageController(plain, &app), {}, QStringLiteral("Plain"), plainUrl);
+        app.registerPage(new TestPageController(controls, &app), {}, QStringLiteral("Controls"), controlsUrl);
+        app.setCurrentPageId(plain);
+
+        QmlScene scene;
+        scene.engine().rootContext()->setContextProperty(QStringLiteral("testApp"), &app);
+        QVERIFY(
+            scene.load("import QtQuick\n"
+                       "import Phosphor.Settings\n"
+                       "SettingsAppWindow {\n"
+                       "    controller: testApp\n"
+                       "    width: 1000\n"
+                       "    height: 700\n"
+                       "}\n"));
+        app.setCurrentPageId(controls);
+        QTRY_VERIFY(scene.item(QStringLiteral("choice")) != nullptr);
+        QQuickItem* const choice = scene.item(QStringLiteral("choice"));
+        QQuickItem* const slider = scene.item(QStringLiteral("slider"));
+        QQuickItem* const record = scene.item(QStringLiteral("record"));
+        QVERIFY(slider != nullptr);
+        QVERIFY(record != nullptr);
+
+        QQuickItem* const search = scene.item(QStringLiteral("search"));
+        QQuickItem* const triggers = scene.item(QStringLiteral("triggers"));
+        QQuickItem* const menu = scene.item(QStringLiteral("menu"));
+        QVERIFY(search != nullptr);
+        QVERIFY(triggers != nullptr);
+        QVERIFY(menu != nullptr);
+
+        for (QQuickItem* const control : {choice, slider, record, search, triggers}) {
+            QTRY_VERIFY(control->isEnabled());
+            control->forceActiveFocus();
+            QVERIFY(control->hasActiveFocus());
+            scene.key(Qt::Key_Left, Qt::AltModifier);
+            QCOMPARE(app.currentPageId(), plain);
+            scene.key(Qt::Key_Right, Qt::AltModifier);
+            QCOMPARE(app.currentPageId(), controls);
+        }
+        QCOMPARE(choice->property("value").toString(), QStringLiteral("b"));
+        QCOMPARE(slider->property("value").toReal(), 0.5);
+        QCOMPARE(search->property("text").toString(), QStringLiteral("abc"));
+
+        // The keys without Alt belong to the control.
+        QTRY_VERIFY(choice->isEnabled());
+        choice->forceActiveFocus();
+        scene.key(Qt::Key_Left);
+        QCOMPARE(choice->property("value").toString(), QStringLiteral("a"));
+
+        record->forceActiveFocus();
+        scene.key(Qt::Key_Space);
+        QVERIFY(record->property("capturing").toBool());
+        scene.key(Qt::Key_Left, Qt::AltModifier);
+        QCOMPARE(record->property("sequence").toString(), QStringLiteral("Alt+Left"));
+        QCOMPARE(app.currentPageId(), controls);
+
+        // The app reads the keys of a trigger.
+        triggers->setProperty("capturing", 0);
+        triggers->forceActiveFocus();
+        scene.key(Qt::Key_Left, Qt::AltModifier);
+        QCOMPARE(app.currentPageId(), controls);
+        triggers->setProperty("capturing", -1);
+
+        // An open menu and an open dialog keep the page.
+        QVERIFY(QMetaObject::invokeMethod(scene.item(QStringLiteral("controlsPage")), "openMenu"));
+        QVERIFY(menu->property("shown").toBool());
+        QVERIFY(menu->hasActiveFocus());
+        scene.key(Qt::Key_Left, Qt::AltModifier);
+        QCOMPARE(app.currentPageId(), controls);
+        QVERIFY(QMetaObject::invokeMethod(menu, "close"));
+
+        QObject* const dialog = scene.root()->findChild<QObject*>(QStringLiteral("windowDiscardDialog"));
+        QVERIFY(dialog != nullptr);
+        QVERIFY(QMetaObject::invokeMethod(dialog, "open"));
+        QTRY_VERIFY(dialog->property("opened").toBool());
+        scene.key(Qt::Key_Left, Qt::AltModifier);
+        QCOMPARE(app.currentPageId(), controls);
+        QVERIFY(QMetaObject::invokeMethod(dialog, "close"));
+        QTRY_VERIFY(!dialog->property("visible").toBool());
+        scene.key(Qt::Key_Left, Qt::AltModifier);
+        QCOMPARE(app.currentPageId(), plain);
+    }
+
     void breadcrumbsFlattenTreeInitialAndAsyncRegistration()
     {
         QTemporaryDir tempDir;

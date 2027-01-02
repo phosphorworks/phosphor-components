@@ -429,6 +429,8 @@ Item {
         }
     }
 
+    // A shortcut of the window, such as Alt+Left, does not take the keys of a submenu while the menu is open.
+    Keys.onShortcutOverride: event => event.accepted = shown && (event.key === Qt.Key_Left || event.key === Qt.Key_Right)
     Keys.onPressed: event => {
         if (!root.shown)
             return;
