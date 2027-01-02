@@ -1247,6 +1247,35 @@ SettingsFlickable {
         QCOMPARE(scene.value("lastRejectedFile").toString(), QStringLiteral("https://example.org/evil"));
     }
 
+    /// The button that opens the release notes stays when they are read, so the focus can come back to it.
+    void aboutPageKeepsItsRowsWhenTheReleasesAreRead()
+    {
+        QmlScene scene;
+        QVERIFY(
+            scene.load("import QtQuick\n"
+                       "import Phosphor.Settings\n"
+                       "Window {\n"
+                       "    width: 800\n"
+                       "    height: 700\n"
+                       "    AboutPage {\n"
+                       "        objectName: \"aboutPage\"\n"
+                       "        anchors.fill: parent\n"
+                       "        showWhatsNew: true\n"
+                       "        hasUnseenReleases: true\n"
+                       "    }\n"
+                       "}\n"));
+        QQuickItem* const page = scene.item(QStringLiteral("aboutPage"));
+        QVERIFY(page != nullptr);
+        const QPointer<QQuickItem> button = scene.item(QStringLiteral("aboutLinkButton:whatsNew"));
+        QVERIFY(button);
+        QVERIFY(scene.item(QStringLiteral("aboutLinkBadge:whatsNew"))->isVisible());
+        button->forceActiveFocus();
+        QVERIFY(page->setProperty("hasUnseenReleases", false));
+        QVERIFY(!scene.item(QStringLiteral("aboutLinkBadge:whatsNew"))->isVisible());
+        QCOMPARE(scene.item(QStringLiteral("aboutLinkButton:whatsNew")), button.data());
+        QVERIFY(button->hasActiveFocus());
+    }
+
     /// The rows Community and Credits come after "Report a problem", each only
     /// when the app gives it. Credits opens no URL: the app shows the text.
     void aboutPageShowsCommunityAndCredits()
