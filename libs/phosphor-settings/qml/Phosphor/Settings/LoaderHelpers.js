@@ -13,6 +13,20 @@ function bindItemWidthToLoader(loader) {
         });
 }
 
+// The task that a page shows in place of its settings (see PageHost), or "".
+function taskOf(page) {
+    return page && typeof page.task === "string" ? page.task : "";
+}
+
+function endTask(page, takesFocus) {
+    if (taskOf(page) === "")
+        return;
+    if (typeof page.endTask === "function")
+        page.endTask(takesFocus);
+    else
+        console.warn("PageHost: the page", page, "has a task but no endTask(takesFocus)");
+}
+
 function injectIfAssignable(item, propName, value) {
     if (!item || !item.hasOwnProperty(propName))
         return;

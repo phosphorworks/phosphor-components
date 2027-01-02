@@ -18,6 +18,7 @@
 #include <PhosphorControl/ShortcutTableModel.h>
 #include <PhosphorControl/StagingDomain.h>
 
+#include <QAccessible>
 #include <QDir>
 #include <QFile>
 #include <QPointer>
@@ -1300,6 +1301,143 @@ SettingsFlickable {
         QCOMPARE(scene.value("creditsCount").toInt(), 1);
         QCOMPARE(scene.value("whatsNewCount").toInt(), 0);
         QCOMPARE(scene.value("openedKind").toString(), QStringLiteral("community"));
+    }
+
+    /// A page that shows a task keeps its place: the title bar names the page and the task, and each way back ends
+    /// the task first.
+    void pageTaskShowsInTitleBarAndEnds()
+    {
+        QTemporaryDir tempDir;
+        QVERIFY(tempDir.isValid());
+        const QUrl taskUrl = writeTempQml(
+            tempDir, QStringLiteral("TaskPage.qml"),
+            "import QtQuick\n"
+            "Item {\n"
+            "    property QtObject controller\n"
+            "    property QtObject settingsApp\n"
+            "    property string task: \"\"\n"
+            "    property int ended: 0\n"
+            "    property string lastAnchor: \"\"\n"
+            "    property string taskAtReveal: \"\"\n"
+            "    function endTask(takesFocus) { task = \"\"; ++ended; if (takesFocus) start.forceActiveFocus() }\n"
+            "    function revealAnchor(anchor) { taskAtReveal = task; lastAnchor = anchor }\n"
+            "    objectName: \"taskPage\"\n"
+            "    Item { id: start; objectName: \"taskStart\"; width: 20; height: 20 }\n"
+            "}\n");
+        const QUrl plainUrl = writeTempQml(tempDir, QStringLiteral("PlainPage.qml"),
+                                           "import QtQuick\n"
+                                           "Item { objectName: \"plainPage\"; property QtObject controller; "
+                                           "property QtObject settingsApp }\n");
+        QVERIFY(taskUrl.isValid());
+        QVERIFY(plainUrl.isValid());
+
+        PhosphorControl::ApplicationController app;
+        app.registerPage(new TestPageController(QStringLiteral("plain"), &app), {}, QStringLiteral("Plain"), plainUrl);
+        app.registerPage(new TestPageController(QStringLiteral("rules"), &app), {}, QStringLiteral("Rules"), taskUrl);
+        app.setCurrentPageId(QStringLiteral("plain"));
+
+        QmlScene scene;
+        scene.engine().rootContext()->setContextProperty(QStringLiteral("testApp"), &app);
+        QVERIFY(
+            scene.load("import QtQuick\n"
+                       "import Phosphor.Settings\n"
+                       "SettingsAppWindow {\n"
+                       "    controller: testApp\n"
+                       "    width: 1000\n"
+                       "    height: 700\n"
+                       "}\n"));
+        QTRY_VERIFY(scene.item(QStringLiteral("plainPage")) != nullptr);
+        app.setCurrentPageId(QStringLiteral("rules"));
+        QTRY_VERIFY(scene.item(QStringLiteral("taskPage")) != nullptr);
+        QQuickItem* const page = scene.item(QStringLiteral("taskPage"));
+        QQuickItem* const host = scene.item(QStringLiteral("windowPageHost"));
+        QQuickItem* const navList = scene.item(QStringLiteral("sidebarNavList"));
+        QVERIFY(host != nullptr);
+        QVERIFY(navList != nullptr);
+
+        const auto title = [&scene] {
+            const QQuickItem* const crumb = scene.item(QStringLiteral("breadcrumbCurrent"));
+            return crumb ? crumb->property("text").toString() : QString();
+        };
+        int ended = 0;
+        const auto start = [&] {
+            page->setProperty("task", QStringLiteral("New rule"));
+            return host->property("currentTask").toString() == QLatin1String("New rule");
+        };
+        const auto endedOnce = [&] {
+            return page->property("ended").toInt() == ++ended && page->property("task").toString().isEmpty()
+                && host->property("currentTask").toString().isEmpty();
+        };
+        const auto focusInPage = [&] {
+            const QQuickItem* const start = scene.item(QStringLiteral("taskStart"));
+            return start != nullptr && start->hasActiveFocus();
+        };
+
+        // The title is the task, after a link to the page. The full title names both, and the sidebar keeps the page.
+        QCOMPARE(title(), QStringLiteral("Rules"));
+        QCOMPARE(scene.item(QStringLiteral("breadcrumbSegment:rules")), nullptr);
+        QVERIFY(start());
+        QTRY_COMPARE(title(), QStringLiteral("New rule"));
+        QAccessibleInterface* const heading =
+            QAccessible::queryAccessibleInterface(scene.item(QStringLiteral("breadcrumbCurrent")));
+        QVERIFY(heading != nullptr);
+        QCOMPARE(heading->text(QAccessible::Name), QStringLiteral("Rules, New rule"));
+        QTRY_VERIFY(scene.item(QStringLiteral("breadcrumbSegment:rules")) != nullptr);
+        QCOMPARE(navList->property("current").toString(), QStringLiteral("rules"));
+
+        // The link to the page.
+        scene.click(scene.item(QStringLiteral("breadcrumbSegment:rules")));
+        QVERIFY(endedOnce());
+        QCOMPARE(app.currentPageId(), QStringLiteral("rules"));
+        QVERIFY(focusInPage());
+        QTRY_COMPARE(title(), QStringLiteral("Rules"));
+
+        // The Back button, the Back key and the Back button of the mouse. None of them leaves the page.
+        QVERIFY(start());
+        scene.click(scene.item(QStringLiteral("breadcrumbBackButton")));
+        QVERIFY(endedOnce());
+        QCOMPARE(app.currentPageId(), QStringLiteral("rules"));
+        QVERIFY(start());
+        scene.key(Qt::Key_Left, Qt::AltModifier);
+        QVERIFY(endedOnce());
+        QCOMPARE(app.currentPageId(), QStringLiteral("rules"));
+
+        QVERIFY(start());
+        scene.click(page, Qt::BackButton);
+        QVERIFY(endedOnce());
+        QCOMPARE(app.currentPageId(), QStringLiteral("rules"));
+
+        // The page in the sidebar, where it is already selected, and an address or a search result. The focus stays
+        // where the user has it.
+        QQuickItem* const elsewhere = scene.item(QStringLiteral("breadcrumbBackButton"));
+        elsewhere->forceActiveFocus();
+        QVERIFY(start());
+        QVERIFY(QMetaObject::invokeMethod(navList, "picked", Q_ARG(QString, QStringLiteral("rules"))));
+        QVERIFY(endedOnce());
+        QVERIFY(start());
+        app.setCurrentPageId(QStringLiteral("rules"));
+        QVERIFY(endedOnce());
+        QVERIFY(elsewhere->hasActiveFocus());
+
+        // An address in the page shows the settings first.
+        QVERIFY(start());
+        app.setPendingAnchor(QStringLiteral("rules"), QStringLiteral("first"));
+        QTRY_COMPARE(page->property("lastAnchor").toString(), QStringLiteral("first"));
+        QVERIFY(endedOnce());
+        QCOMPARE(page->property("taskAtReveal").toString(), QString());
+
+        // Another page ends the task.
+        QVERIFY(start());
+        app.setCurrentPageId(QStringLiteral("plain"));
+        QVERIFY(endedOnce());
+        QVERIFY(elsewhere->hasActiveFocus());
+        QTRY_COMPARE(title(), QStringLiteral("Plain"));
+
+        // With no task, Back goes to the page before.
+        app.setCurrentPageId(QStringLiteral("rules"));
+        QTRY_COMPARE(title(), QStringLiteral("Rules"));
+        scene.key(Qt::Key_Left, Qt::AltModifier);
+        QTRY_COMPARE(app.currentPageId(), QStringLiteral("plain"));
     }
 
     void breadcrumbsFlattenTreeInitialAndAsyncRegistration()

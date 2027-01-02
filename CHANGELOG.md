@@ -12,6 +12,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
 
 ### Added
 
+- A page of `SettingsAppWindow` can show a task in place of its settings, such as a form for a new entry. The page gives
+  the title in `task` and shows its settings again in `endTask(takesFocus)`. The title bar shows the page as a link
+  before the task. Back, the link and the page in the sidebar end the task, and so does each way to another page.
 - `AreaEditor` shows a part of a surface as an area that the user moves and resizes, for example the part of a graphics
   tablet that covers the screen. It works with the pointer, the keyboard and a screen reader. A value outside the
   surface stays as it is until the user changes the area. (phosphorworks/workspace#408)

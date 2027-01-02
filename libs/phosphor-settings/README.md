@@ -24,8 +24,8 @@ settings pages for settings applications in the suite.
 |------|---------|
 | `SettingsAppWindow` | Top-level `ApplicationWindow` wiring `ApplicationController` to sidebar, breadcrumbs, notices, `PageHost`, `UnsavedChangesFooter`, `Toast` and `DiscardChangesDialog` |
 | `SettingsSidebar` | Scrollable sidebar wrapping `Phosphor.Design.NavList` over `SidebarRows.navModel()`, with search, compact rail and header/footer slots |
-| `SettingsBreadcrumbs` | Clickable ancestor trail and current page title with optional Back/Forward buttons and trailing slot |
-| `PageHost` | Lazy-build page cache with `passesContext` injection, `revealAnchor()`, `top`/`bottom` extension slots, loading spinner and empty states |
+| `SettingsBreadcrumbs` | Clickable ancestor trail and current page title with optional Back/Forward buttons and trailing slot. During a task of the page, the trail is the page and the task |
+| `PageHost` | Lazy-build page cache with `passesContext` injection, `revealAnchor()`, `top`/`bottom` extension slots, loading spinner and empty states. A page with `task` and `endTask(takesFocus)` shows a task in place of its settings, such as a form for a new entry |
 | `UnsavedChangesFooter` | `Theme.card` footer bar with `FlowSpring` height reveal, optional context message, and Discard/Apply actions |
 | `DiscardChangesDialog` | Modal confirmation popup hosting `DialogCard` over `Theme.shade`, supporting 2-button and 3-button flows |
 | `ModulePage` | Placeholder page for loading, crashed/stopped, failed or version-mismatched control modules |
