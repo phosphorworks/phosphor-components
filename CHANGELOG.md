@@ -334,6 +334,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
 - `SettingsFlickable` keeps an `ExpandRow` open that it opened for the address of a setting. Before, the row could close
   again with reduced motion, or when a second address for the same row came directly after the first one. The rows of an
   `ExpandRow` are visible from the moment when it opens. (phosphorworks/workspace#423)
+- `SettingsFlickable` does not scroll for the address of a setting that is in view. A setting that fits at the top of the
+  page, or the first one below the tabs, opens the page at its top. Before, the setting always went to the top edge,
+  and the tab bar went out of view. (phosphorworks/workspace#489)
 - The frame around the setting of an address stays around it in `SettingsFlickable`. Before, it stayed behind when a part
   of the page above the setting appeared or grew. (phosphorworks/workspace#426)
 - `DialogCard` shows its focus ring only when the focus came by the keyboard, as a button does. Before, each card that

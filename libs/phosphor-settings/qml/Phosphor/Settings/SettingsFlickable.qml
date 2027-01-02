@@ -235,7 +235,9 @@ Flickable {
         const pt = item.mapToItem(settingsFlickable.contentItem, 0, 0);
         const headroom = Metrics.space16;
         const maxY = Math.max(0, settingsFlickable.contentHeight - settingsFlickable.height);
-        revealScrollAnim.to = Math.max(0, Math.min(pt.y - headroom, maxY));
+        // The start of a page has its tabs, so the page leaves it only for a setting that is not in view there.
+        const places = [settingsFlickable.contentY, -settingsFlickable.topMargin];
+        revealScrollAnim.to = places.find(y => settingsFlickable._showsItemAt(item, y)) ?? Math.max(0, Math.min(pt.y - headroom, maxY));
         revealScrollAnim.restart();
         settingsFlickable._frameRevealedItem();
     }
@@ -251,12 +253,22 @@ Flickable {
         revealHighlight.height = item.height;
     }
 
+    // The page shows the item when it is at the place `y`. An item that does not fit must start at the upper edge. Only
+    // the first setting of the page can start a little lower, because the tabs are above it.
+    function _showsItemAt(item, y) {
+        const place = item.mapToItem(settingsFlickable.contentItem, 0, 0).y;
+        const top = place - y;
+        if (top < 0)
+            return false;
+        if (top + item.height <= settingsFlickable.height || top <= Metrics.space16)
+            return true;
+        const isFirst = () => Object.values(settingsFlickable._searchAnchors).every(other => !other?.visible || other.mapToItem(settingsFlickable.contentItem, 0, 0).y >= place);
+        return y === -settingsFlickable.topMargin && top <= settingsFlickable.height / 4 && isFirst();
+    }
+
     function _missesRevealedItem() {
         const item = settingsFlickable._revealedItem;
-        if (!item || !item.visible)
-            return false;
-        const top = item.mapToItem(settingsFlickable.contentItem, 0, 0).y - revealScrollAnim.to;
-        return top < 0 || (top > Metrics.space16 && top + item.height > settingsFlickable.height);
+        return item !== null && item.visible && !settingsFlickable._showsItemAt(item, revealScrollAnim.to);
     }
 
     function _clampArmedContentY() {

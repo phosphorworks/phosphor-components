@@ -388,6 +388,80 @@ private Q_SLOTS:
         }
     }
 
+    void anAddressKeepsTheTabsInView_data()
+    {
+        QTest::addColumn<QString>("address");
+        QTest::addColumn<int>("start");
+        QTest::addColumn<int>("end");
+        // The page is 300 high, and its top margin is above 0.
+        QTest::newRow("the first setting, taller than the page") << QStringLiteral("whole") << -1 << -1;
+        QTest::newRow("a setting that fits") << QStringLiteral("near") << -1 << -1;
+        QTest::newRow("a setting that fits, from below") << QStringLiteral("near") << 600 << -1;
+        QTest::newRow("a setting in view of a moved page") << QStringLiteral("far") << 500 << 500;
+        QTest::newRow("a setting below the view") << QStringLiteral("far") << -1 << 684;
+        QTest::newRow("the second setting, cut by the lower edge") << QStringLiteral("second") << -1 << 54;
+        QTest::newRow("a setting that the lower edge cuts") << QStringLiteral("cut") << -1 << 244;
+    }
+
+    // The search opens a page with tabs. The user must see them, and a setting in view must not move.
+    void anAddressKeepsTheTabsInView()
+    {
+        QFETCH(QString, address);
+        QFETCH(int, start);
+        QFETCH(int, end);
+        QTest::failOnWarning();
+        QQmlEngine engine;
+        QQmlComponent component(&engine);
+        component.setData(R"(
+            import QtQuick
+            import Phosphor.Settings
+            Window {
+                width: 400
+                height: 300
+                SettingsFlickable {
+                    objectName: "page"
+                    anchors.fill: parent
+                    naturalContentHeight: 1500
+                    component Setting: Item {
+                        required property string address
+                        width: 200
+                        height: 60
+                    }
+                    Setting { address: "whole"; y: 60; height: 1400 }
+                    Setting { address: "second"; y: 70; height: 250 }
+                    Setting { address: "near"; y: 200 }
+                    Setting { address: "cut"; y: 260 }
+                    Setting { address: "far"; y: 700 }
+                }
+            })",
+                          QUrl());
+        const std::unique_ptr<QObject> root(component.create());
+        QVERIFY2(root, qPrintable(component.errorString()));
+        auto* const window = qobject_cast<QQuickWindow*>(root.get());
+        window->show();
+        QVERIFY(QTest::qWaitForWindowExposed(window));
+        auto* const page = window->findChild<QQuickItem*>(QStringLiteral("page"));
+        const auto* const frame = window->findChild<QQuickItem*>(QStringLiteral("revealHighlight"));
+        QVERIFY(page && frame);
+        const qreal top = -page->property("topMargin").toReal();
+        const auto place = [top](int y) {
+            return y < 0 ? top : qreal(y);
+        };
+        const QList<QQuickItem*> items = page->property("contentItem").value<QQuickItem*>()->childItems();
+        for (QQuickItem* const item : items) {
+            if (const QVariant name = item->property("address"); name.isValid()) {
+                QMetaObject::invokeMethod(page, "registerSearchAnchor", Q_ARG(QVariant, name),
+                                          Q_ARG(QVariant, QVariant::fromValue(item)));
+            }
+        }
+        QVERIFY(page->setProperty("contentY", place(start)));
+
+        QVERIFY(QMetaObject::invokeMethod(page, "revealAnchor", Q_ARG(QVariant, address)));
+        QTRY_VERIFY(frame->isVisible());
+        QTRY_VERIFY(!frame->isVisible());
+        QCOMPARE(page->property("contentY").toReal(), place(end));
+    }
+
     // A part of the page above the setting can appear while the frame around the setting shows.
     void theFrameStaysAroundItsSetting()
     {
