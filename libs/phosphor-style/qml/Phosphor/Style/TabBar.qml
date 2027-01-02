@@ -10,6 +10,8 @@ import Phosphor.Design
 T.TabBar {
     id: control
 
+    readonly property ListView _list: control.contentItem as ListView
+
     implicitWidth: Math.max(implicitBackgroundWidth + leftInset + rightInset, contentWidth + leftPadding + rightPadding)
     implicitHeight: Math.max(implicitBackgroundHeight + topInset + bottomInset, contentHeight + topPadding + bottomPadding)
     opacity: Theme.disabledOpacity(control)
@@ -31,9 +33,14 @@ T.TabBar {
 
     background: Item {
         implicitHeight: 28
+        // The mark of a tab that scrolled out of the bar does not show beside the bar.
+        clip: control._list !== null && control._list.contentWidth > control._list.width
 
         StretchIndicator {
-            anchors.fill: parent
+            // The mark moves with the tabs when the bar scrolls. That is not a change of selection.
+            x: -(control._list?.contentX ?? 0)
+            width: parent.width
+            height: parent.height
             target: control.currentItem
             color: Theme.field
             radius: Metrics.radiusControl - 1

@@ -15,7 +15,7 @@ target_compile_definitions(test_style_load PRIVATE
 # What a control does, in a window on the offscreen platform. The scene helper
 # is the one of the Phosphor.Design tests.
 foreach(_test test_menu_item test_text_field test_style_plain_text test_progress_bar test_slider_group
-    test_unit_gap test_control_icon test_switch test_slider_grip test_mark_edge
+    test_unit_gap test_control_icon test_switch test_slider_grip test_mark_edge test_tab_bar
     test_control_states test_accessible_steps test_held_buttons)
     phosphorcomponents_add_test(${_test}
         PhosphorStyleQml PhosphorStyleQmlplugin PhosphorDesignQmlplugin Qt6::QuickTest)

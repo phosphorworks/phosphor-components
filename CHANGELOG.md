@@ -279,6 +279,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
 
 ### Fixed
 
+- The mark of the selected tab in `TabBar` of `Phosphor.Style` moves with its tab when the bar scrolls. Before, it
+  stayed in its place, below another tab. (phosphorworks/workspace#488)
 - `Theme` of `phosphor-design` keeps a button, a field and a list visible on a card when an app follows the color scheme
   of the system. Before, their shape was lost when the scheme gives a button almost the color of the card or of the
   page, as Breeze Light does. A button color that stands apart stays as it is. The desktop color of a light scheme is a
