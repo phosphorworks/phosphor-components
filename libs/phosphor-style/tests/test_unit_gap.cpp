@@ -114,6 +114,71 @@ private Q_SLOTS:
         QCOMPARE(spinUnit->x() - end, gap);
     }
 
+    void onlyANumberWithFiveDigitsHasASeparator_data()
+    {
+        QTest::addColumn<double>("value");
+        QTest::addColumn<int>("decimals");
+        QTest::addColumn<QString>("locale");
+        QTest::addColumn<QString>("text");
+
+        QTest::newRow("four digits") << 1000.0 << 0 << "en_US" << "1000";
+        QTest::newRow("most of four digits") << 9999.0 << 0 << "en_US" << "9999";
+        QTest::newRow("five digits") << 10000.0 << 0 << "en_US" << "10,000";
+        QTest::newRow("negative") << -1000.0 << 0 << "en_US" << "-1000";
+        QTest::newRow("negative, five digits") << -10000.0 << 0 << "en_US" << "-10,000";
+        QTest::newRow("decimals") << 1234.5 << 2 << "en_US" << "1234.50";
+        QTest::newRow("five digits after rounding") << 9999.96 << 1 << "en_US" << "10,000.0";
+        QTest::newRow("German") << 1234.5 << 1 << "de_DE" << "1234,5";
+        QTest::newRow("German, five digits") << 12345.0 << 0 << "de_DE" << "12.345";
+        QTest::newRow("no separator") << 10000.0 << 0 << "C" << "10000";
+    }
+
+    void onlyANumberWithFiveDigitsHasASeparator()
+    {
+        QFETCH(double, value);
+        QFETCH(int, decimals);
+        QFETCH(QString, locale);
+        QFETCH(QString, text);
+
+        QmlScene scene;
+        QVERIFY(scene.load(QStringLiteral(R"(
+            import QtQuick
+            import Phosphor.Style as Style
+            Window {
+                width: 400
+                height: 100
+                Style.Slider {
+                    objectName: "slider"
+                    width: 300
+                    from: -20000
+                    to: 20000
+                    value: %1
+                    decimals: %2
+                    locale: Qt.locale("%3")
+                }
+                Style.SpinBox {
+                    objectName: "spinBox"
+                    y: 40
+                    width: 200
+                    from: -20000
+                    to: 20000
+                    value: Math.round(%1)
+                    locale: Qt.locale("%3")
+                }
+            }
+        )")
+                               .arg(QString::number(value), QString::number(decimals), locale)
+                               .toUtf8()));
+        scene.settle();
+        QVariant shown;
+        QVERIFY(QMetaObject::invokeMethod(scene.item(QStringLiteral("slider")), "_text", Q_RETURN_ARG(QVariant, shown),
+                                          Q_ARG(QVariant, value)));
+        QCOMPARE(shown.toString(), text);
+        if (decimals == 0) {
+            QCOMPARE(scene.item(QStringLiteral("spinBox"))->property("displayText").toString(), text);
+        }
+    }
+
     void aNumberThatRoundsToZeroHasNoSign_data()
     {
         QTest::addColumn<double>("value");

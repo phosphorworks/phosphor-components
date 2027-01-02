@@ -54,8 +54,8 @@ T.Slider {
             return format(number);
 
         // A negative number that rounds to zero has no sign: "0.00" and not "-0.00".
-        const size = Math.abs(number).toLocaleString(locale, "f", decimals);
-        return size === Number(0).toLocaleString(locale, "f", decimals) ? size : Number(number).toLocaleString(locale, "f", decimals);
+        const size = Metrics.numberText(Math.abs(number), locale, decimals);
+        return size === Metrics.numberText(0, locale, decimals) ? size : Metrics.numberText(number, locale, decimals);
     }
 
     readonly property real _unitGap: Metrics.unitGap(suffix, locale.name)
