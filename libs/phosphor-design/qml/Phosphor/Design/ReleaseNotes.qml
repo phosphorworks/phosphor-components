@@ -29,7 +29,11 @@ import QtQuick.Templates as T
 // The kind is at the left of the first highlight of that kind, so a release reads as a short
 // list for each kind. The suite has three kinds: New, Changed and Fixed. An app cannot add a kind,
 // so the release notes of each app read the same. A change that removes something is "Changed".
-// The field searches the text and the versions, and the filter shows one kind.
+// The field searches the text and the versions, and the filter shows one kind. The filter needs a width of
+// about 340 in the language with the longest words. A narrower panel sets `filterVisible` to false.
+//
+// Up, Down, Page Up and Page Down scroll the releases, also from the field, the filter and a link.
+// An app that opens the view gives it the focus, and the keys then work at once.
 //
 // Set `failed` when the app cannot read its release file.
 Item {
@@ -58,7 +62,14 @@ Item {
 
     signal issueActivated(string number, string name)
 
-    readonly property real _kindWidth: 76
+    // The column of the kinds is as wide as the longest word of the language, in each release and with each filter. It has
+    // at most a part of the view, so that the text beside it keeps most of the width.
+    readonly property real _kindWidth: {
+        let longest = 0;
+        for (let i = 0; i < kindWords.count; ++i)
+            longest = Math.max(longest, (kindWords.itemAt(i) as Text)?.implicitWidth ?? 0);
+        return Math.max(76, Math.min(Math.ceil(longest) + Metrics.space12, Math.floor(0.3 * width)));
+    }
     readonly property string _needle: query.trim().toLowerCase()
     readonly property bool _filtered: _needle !== "" || kind !== ""
     // The releases and the highlights that the search and the filter leave.
@@ -217,19 +228,59 @@ Item {
     implicitWidth: Metrics.pageWidth
     implicitHeight: 480
 
-    Row {
+    // The words of the kinds, only to measure them. The width of a Text can differ from that of FontMetrics by a pixel, and
+    // the word is then cut.
+    Repeater {
+        id: kindWords
+
+        model: root.kinds
+
+        Text {
+            required property var modelData
+
+            visible: false
+            text: modelData.text
+            textFormat: Text.PlainText
+            font.family: Metrics.fontUi
+            font.pixelSize: Metrics.textLabel
+            font.weight: Metrics.weightStrong
+        }
+    }
+
+    Keys.onPressed: event => {
+        const page = Math.max(Metrics.controlHeight, list.height - Metrics.controlHeight);
+        const distance = {
+            [Qt.Key_Up]: -Metrics.controlHeight,
+            [Qt.Key_Down]: Metrics.controlHeight,
+            [Qt.Key_PageUp]: -page,
+            [Qt.Key_PageDown]: page
+        }[event.key];
+        event.accepted = distance !== undefined && (event.modifiers & ~Qt.KeypadModifier) === 0 && list.visible && list.contentHeight > list.height;
+        if (event.accepted)
+            list._scrollBy(distance);
+    }
+
+    // The filter goes below the field where the two do not fit side by side.
+    Grid {
         id: bar
+
+        readonly property real _besideFilter: root.width - choice.width - columnSpacing
 
         objectName: "filterBar"
         visible: root.filterVisible && !root.failed
         height: visible ? implicitHeight : 0
-        spacing: Metrics.gap
+        columns: _besideFilter >= field._narrowest ? 2 : 1
+        columnSpacing: Metrics.gap
+        rowSpacing: Metrics.gap
+        verticalItemAlignment: Grid.AlignVCenter
 
         SearchField {
             id: field
 
+            readonly property real _narrowest: 140
+
             objectName: "searchField"
-            width: Math.max(140, Math.min(240, root.width - choice.width - bar.spacing))
+            width: Math.min(240, bar.columns === 2 ? bar._besideFilter : root.width)
             placeholderText: qsTr("Search releases")
         }
 
@@ -237,7 +288,6 @@ Item {
             id: choice
 
             objectName: "kindFilter"
-            anchors.verticalCenter: parent.verticalCenter
             label: qsTr("Kind of change")
             options: [
                 {
@@ -279,9 +329,29 @@ Item {
         clip: true
         spacing: Metrics.gapLoose
         boundsBehavior: Flickable.StopAtBounds
+        // The keys scroll. They do not move a current release, because the view shows none.
+        keyNavigationEnabled: false
+        // Each release stays after the view made it. Tab goes through the releases in the order in which the view made
+        // them, so a release that it makes again is in the wrong place, and one that it did not make has no stop.
+        cacheBuffer: 1000000
         model: root._shown
         // A new search starts at the top.
         onModelChanged: positionViewAtBeginning()
+
+        function _scrollBy(distance: real): void {
+            cancelFlick();
+            contentY = Math.max(originY, Math.min(originY + contentHeight - height, contentY + distance));
+        }
+
+        // A link that gets the keyboard outside the part that shows comes into it, with its ring.
+        function _show(link: Item): void {
+            const top = link.mapToItem(contentItem, 0, 0).y - Metrics.focusOffset;
+            const bottom = top + link.height + 2 * Metrics.focusOffset;
+            if (top < contentY)
+                _scrollBy(top - contentY);
+            else if (bottom > contentY + height)
+                _scrollBy(bottom - height - contentY);
+        }
 
         Accessible.role: Accessible.List
         Accessible.name: qsTr("Release notes")
@@ -505,6 +575,7 @@ Item {
                             height: _stackRefs ? label.height + references.height : Math.max(label.height, references.visible ? references.height : 0)
 
                             Text {
+                                objectName: "kindName"
                                 width: root._kindWidth - Metrics.space12
                                 visible: row.lead
                                 text: root._kindText(row.modelData.kind)
@@ -565,6 +636,8 @@ Item {
                                             implicitHeight: Metrics.lineBody
                                             hoverEnabled: true
                                             onClicked: root.issueActivated(issueEntry.modelData, release.modelData.name)
+                                            onVisualFocusChanged: if (visualFocus)
+                                                list._show(reference)
                                             Keys.onReturnPressed: event => {
                                                 event.accepted = true;
                                                 root.issueActivated(issueEntry.modelData, release.modelData.name);

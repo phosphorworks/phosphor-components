@@ -4,16 +4,22 @@
 // ReleaseNotes parses string and object highlights and renders single or
 // multiple issue links. It groups entries by the fixed suite kinds and filters
 // by search query or kind. It also checks unseen badges, the Earlier divider,
-// error and empty states, plain-text safety, and vertical scrolling.
+// error and empty states, plain-text safety, vertical scrolling, the keys,
+// the filter bar in a narrow view and the words of each catalog.
 
 #include "QmlScene.h"
 
 #include <QFont>
 #include <QFontMetricsF>
 #include <QMetaObject>
+#include <QSet>
+#include <QTranslator>
 #include <QVariantList>
 #include <QVariantMap>
 #include <QtQml/QQmlExtensionPlugin>
+
+#include <algorithm>
+#include <cmath>
 
 Q_IMPORT_QML_PLUGIN(Phosphor_DesignPlugin)
 
@@ -56,6 +62,38 @@ QString buttonText(QQuickItem* button)
     auto* content = button->property("contentItem").value<QQuickItem*>();
     return content ? content->property("text").toString() : QString();
 }
+
+// A view with 15 releases. Each has one link, from #115 down to #101, and the
+// release in the middle is longer than the view.
+constexpr auto kLongHistory = R"(
+import QtQuick
+import Phosphor.Design
+
+Window {
+    width: 640
+    height: 340
+
+    ReleaseNotes {
+        objectName: "view"
+        width: 600
+        height: 300
+        releases: {
+            const list = [];
+            for (let i = 15; i >= 1; --i) {
+                const highlights = ['New: Feature number ' + i + ' (#' + (100 + i) + ')'];
+                for (let k = 0; k < (i === 8 ? 40 : 1); ++k)
+                    highlights.push('Fixed: Bug number ' + k);
+                list.push({
+                    version: "1.0." + i,
+                    date: "2026-10-10",
+                    highlights: highlights
+                });
+            }
+            return list;
+        }
+    }
+}
+)";
 
 } // namespace
 
@@ -880,6 +918,190 @@ Window {
         QVERIFY(list->property("contentHeight").toReal() > list->height());
         QCOMPARE(list->property("contentY").toReal(), 0.0);
         QCOMPARE(scrollBar->property("position").toReal(), 0.0);
+    }
+
+    void theKeysScrollTheReleases()
+    {
+        QmlScene s;
+        QVERIFY(s.load(kLongHistory));
+        s.settle();
+        QQuickItem* view = s.item(QStringLiteral("view"));
+        QQuickItem* list = s.item(QStringLiteral("releaseList"));
+        QVERIFY(view && list);
+        const auto position = [list] {
+            return list->property("contentY").toReal();
+        };
+
+        // The app gives the focus to the view, and the user goes to the field, the filter and a link.
+        const QList<QQuickItem*> links = findIssueLinks(view);
+        QVERIFY(!links.isEmpty());
+        const QList<QQuickItem*> places{view, s.item(QStringLiteral("searchField")),
+                                        s.item(QStringLiteral("kindFilter")), links.first()};
+        for (QQuickItem* place : places) {
+            QVERIFY(place);
+            place->forceActiveFocus();
+            QCOMPARE(position(), 0.0);
+            s.key(Qt::Key_Down);
+            const qreal line = position();
+            QVERIFY(line > 0.0);
+            s.key(Qt::Key_PageDown);
+            QVERIFY(position() > line + list->height() / 2);
+            QVERIFY(position() < line + list->height());
+            s.key(Qt::Key_PageUp);
+            QCOMPARE(position(), line);
+            s.key(Qt::Key_Up);
+            QCOMPARE(position(), 0.0);
+            // Nothing is above the newest release.
+            s.key(Qt::Key_Up);
+            QCOMPARE(position(), 0.0);
+        }
+
+        for (int i = 0; i < 60; ++i) {
+            s.key(Qt::Key_PageDown);
+        }
+        QVERIFY(list->property("atYEnd").toBool());
+        QCOMPARE(position(),
+                 list->property("originY").toReal() + list->property("contentHeight").toReal() - list->height());
+    }
+
+    // Tab and Shift+Tab stop at each link in the order of the releases, and the link shows.
+    void tabShowsEachLink()
+    {
+        QmlScene s;
+        QVERIFY(s.load(kLongHistory));
+        s.settle();
+        QQuickItem* view = s.item(QStringLiteral("view"));
+        QQuickItem* list = s.item(QStringLiteral("releaseList"));
+        QQuickItem* filter = s.item(QStringLiteral("kindFilter"));
+        QVERIFY(view && list && filter);
+        // The view makes the releases that do not show between two frames.
+        QTRY_COMPARE(findIssueLinks(view).size(), 15);
+
+        const auto stop = [&s, list]() -> QString {
+            QQuickItem* link = s.window()->activeFocusItem();
+            if (!link || link->objectName() != QLatin1String("issueLink")) {
+                return QStringLiteral("no link");
+            }
+            const QRectF place = link->mapRectToItem(list, link->boundingRect());
+            return QRectF(QPointF(), list->size()).contains(place) ? buttonText(link) : QStringLiteral("hidden");
+        };
+        filter->forceActiveFocus(Qt::TabFocusReason);
+        for (int issue = 115; issue >= 101; --issue) {
+            s.key(Qt::Key_Tab);
+            QCOMPARE(stop(), QStringLiteral("#%1").arg(issue));
+        }
+        for (int issue = 102; issue <= 115; ++issue) {
+            s.key(Qt::Key_Backtab, Qt::ShiftModifier);
+            QCOMPARE(stop(), QStringLiteral("#%1").arg(issue));
+        }
+    }
+
+    // The field and the filter are side by side where they fit. In a narrow view the filter is below the field.
+    void theFilterBarFitsInANarrowView()
+    {
+        QmlScene s;
+        QVERIFY(s.load(kLongHistory));
+        s.settle();
+        QQuickItem* view = s.item(QStringLiteral("view"));
+        QQuickItem* list = s.item(QStringLiteral("releaseList"));
+        QQuickItem* bar = s.item(QStringLiteral("filterBar"));
+        QQuickItem* field = s.item(QStringLiteral("searchField"));
+        QQuickItem* filter = s.item(QStringLiteral("kindFilter"));
+        QVERIFY(view && list && bar && field && filter);
+        QVERIFY(filter->x() >= field->x() + field->width());
+        QCOMPARE(field->width(), 240.0);
+        const qreal top = list->y();
+
+        // The field gets narrower first.
+        view->setWidth(filter->width() + 180);
+        s.settle();
+        QVERIFY(filter->x() >= field->x() + field->width());
+        QVERIFY(field->width() >= 140.0 && field->width() < 180.0);
+        QVERIFY(bar->width() <= view->width());
+        QCOMPARE(list->y(), top);
+
+        view->setWidth(filter->width() + 100);
+        s.settle();
+        QVERIFY(filter->y() >= field->y() + field->height());
+        QCOMPARE(filter->x(), 0.0);
+        QVERIFY(field->width() >= 140.0);
+        QVERIFY(bar->width() <= view->width());
+        QVERIFY(list->y() >= bar->y() + filter->y() + filter->height());
+    }
+
+    void noKindIsCut_data()
+    {
+#ifndef PHOSPHOR_DESIGN_QM_DIR
+        QSKIP("The build has no Qt Linguist tools");
+#endif
+        QTest::addColumn<QString>("language");
+        for (const char* language : {"de", "en", "ka", "nl", "pl", "pt_BR", "ru", "sv"}) {
+            QTest::newRow(language) << QString::fromLatin1(language);
+        }
+    }
+
+    // The words at the left of the highlights show in full in the smallest window, and the column is the same in each
+    // release and with each filter.
+    void noKindIsCut()
+    {
+#ifdef PHOSPHOR_DESIGN_QM_DIR
+        QFETCH(const QString, language);
+        QTranslator catalog;
+        QVERIFY(catalog.load(QStringLiteral(PHOSPHOR_DESIGN_QM_DIR "/phosphor-design_%1.qm").arg(language)));
+        QVERIFY(QCoreApplication::installTranslator(&catalog));
+
+        QmlScene s;
+        const QByteArray qml = R"(
+import QtQuick
+import Phosphor.Design
+
+Window {
+    width: 520
+    height: 420
+
+    ReleaseNotes {
+        objectName: "view"
+        width: 411
+        height: 330
+        releases: [
+            { version: "2.0.0", date: "2026-11-20", highlights: ["New: One", "Changed: Two", "Fixed: Three"] },
+            { version: "1.0.0", date: "2026-10-20", highlights: ["New: Four"] }
+        ]
+    }
+}
+)";
+        QVERIFY(s.load(qml));
+        s.settle();
+        QQuickItem* view = s.item(QStringLiteral("view"));
+        QVERIFY(view);
+        const auto kinds = [view] {
+            QList<QQuickItem*> out = visibleTexts(view);
+            out.removeIf([](const QQuickItem* text) {
+                return text->objectName() != QLatin1String("kindName");
+            });
+            return out;
+        };
+        QCOMPARE(kinds().size(), 4);
+        QSet<qreal> widths;
+        qreal longest = 0.0;
+        for (const QQuickItem* kind : kinds()) {
+            QVERIFY2(!kind->property("truncated").toBool(), qPrintable(kind->property("text").toString()));
+            QVERIFY(kind->implicitWidth() <= kind->width());
+            widths.insert(kind->width());
+            longest = std::max(longest, kind->implicitWidth());
+        }
+        QCOMPARE(widths.size(), 1);
+        const qreal column = view->property("_kindWidth").toReal();
+        // 12 is the space after the word. The width of a word depends on the font and on its hinting, so the test
+        // measures it. A word that leaves room in 76, as each one in English does, gives exactly 76.
+        QCOMPARE(column, std::max(76.0, std::ceil(longest) + 12.0));
+        QVERIFY(column <= 0.3 * view->width());
+
+        view->setProperty("kind", QStringLiteral("new"));
+        s.settle();
+        QCOMPARE(kinds().size(), 2);
+        QCOMPARE(view->property("_kindWidth").toReal(), column);
+#endif
     }
 };
 
