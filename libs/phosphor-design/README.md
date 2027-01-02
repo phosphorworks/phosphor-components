@@ -50,6 +50,7 @@ The module gives one appearance and one motion to each Phosphor app.
 | `Osd`, `LayoutCard`, `ZoneFrame`, `WindowThumb` | The surfaces of window placement: the on-screen display, one layout in a list, a zone on the screen and a window that the user selects |
 | `NavList`, `ListRow`, `SettingGroup`, `SettingRow`, `Segmented`, `SwatchPicker` | The sidebar list with its headings and lists below a parent, a list row, the settings rows and the small choice controls |
 | `SettingSection`, `SettingColumnsRow`, `ExpandRow`, `ReorderList`, `SearchField`, `ShortcutField`, `ShortcutTable`, `ConfigFilesList`, `ColorButton`, `ColorPicker` | A named part of a settings page, a multi-mode setting row, a row that opens, a list that the user orders, a shortcut table and a configuration files list. Three fields, and the picker that the color button opens |
+| `StableRepeater` | A `Repeater` for an array of objects that keeps its items, and so the focus, while only the values of the objects change |
 | `InlineMessage`, `EmptyState`, `DropZone`, `Stepper` | A message about the state of a page, a list with no items, an area that takes files and the steps of a task |
 | `CurveEditor` | The curve of an animation as a graph, with two handles for a bezier curve |
 | `AreaEditor` | The part of a surface that the user selects, such as the part of a graphics tablet, as an area with four corners |

@@ -7,6 +7,7 @@
 
 #include "QmlScene.h"
 
+#include <QtCore/QPointer>
 #include <QtGui/QAccessible>
 #include <QtQml/QQmlExtensionPlugin>
 
@@ -285,6 +286,53 @@ private Q_SLOTS:
         // Programmatic update re-expands ExpandRow without losing binding.
         QVERIFY(row->setProperty("expanded", true));
         QTRY_COMPARE(stacked->property("expanded").toBool(), true);
+    }
+
+    // A controller gives a new list for each change of a value.
+    void aNewListKeepsTheFocus_data()
+    {
+        QTest::addColumn<qreal>("width");
+        QTest::addColumn<QString>("mode");
+        QTest::addColumn<QString>("marker");
+        QTest::newRow("columns") << 600.0 << QStringLiteral("columnsMode") << QStringLiteral("resetButton_snap");
+        QTest::newRow("stacked") << 200.0 << QStringLiteral("stackedMode") << QStringLiteral("stackedRow_snap");
+    }
+
+    void aNewListKeepsTheFocus()
+    {
+        QFETCH(const qreal, width);
+        QFETCH(const QString, mode);
+        QFETCH(const QString, marker);
+        QmlScene s;
+        QVERIFY(s.load(kScene));
+        QVERIFY(s.root()->setProperty("rowWidth", width));
+        s.settle();
+        QVERIFY(s.item(mode));
+        const QPointer<QQuickItem> control = s.item(QStringLiteral("delegate_snap"));
+        QVERIFY(control);
+        control->forceActiveFocus(Qt::TabFocusReason);
+        QVERIFY(control->hasActiveFocus());
+
+        QVariantList columns = s.value("columns").toList();
+        QVariantMap first = columns[0].toMap();
+        first[QStringLiteral("value")] = QStringLiteral("C");
+        first[QStringLiteral("modified")] = true;
+        columns[0] = first;
+        QVERIFY(s.root()->setProperty("columns", columns));
+        s.settle();
+        QVERIFY(control);
+        QCOMPARE(s.item(QStringLiteral("delegate_snap")), control.data());
+        QVERIFY(control->hasActiveFocus());
+        QCOMPARE(control->property("text").toString(), QStringLiteral("C"));
+        QQuickItem* const changed = s.item(marker);
+        QVERIFY(changed && changed->property("modified").toBool());
+
+        // A list with other columns makes its columns again.
+        columns.swapItemsAt(0, 1);
+        QVERIFY(s.root()->setProperty("columns", columns));
+        s.settle();
+        QCOMPARE(s.item(QStringLiteral("delegate_snap"))->property("text").toString(), QStringLiteral("C"));
+        QCOMPARE(s.item(QStringLiteral("delegate_tile"))->property("text").toString(), QStringLiteral("B"));
     }
 };
 

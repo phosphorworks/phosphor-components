@@ -776,6 +776,80 @@ private Q_SLOTS:
         QTRY_VERIFY(colCtrl->property("cellWidth").toReal() > 0.0);
     }
 
+    // A retry of a module, or its failure, changes its column. The other one keeps its control and the focus.
+    void aColumnFailsAndLoadsAgain()
+    {
+        QTest::failOnWarning();
+        QTemporaryDir dir;
+        const QUrl control = writeTempQml(dir, QStringLiteral("Control.qml"),
+                                          "import QtQuick\n"
+                                          "Item { required property QtObject domain; objectName: \"control:\" + "
+                                          "domain.objectName; implicitWidth: 40; implicitHeight: 20 }\n");
+        QVERIFY(control.isValid());
+        PhosphorControl::ApplicationController app;
+        auto* const first = new TestDomain(&app);
+        first->setObjectName(QStringLiteral("first"));
+        auto* second = new TestDomain(&app);
+        second->setObjectName(QStringLiteral("second"));
+        bool failed = true;
+        const auto column = [&](const QString& name, TestDomain* domain, bool broken) {
+            QVariantMap entry{{QStringLiteral("id"), name}, {QStringLiteral("name"), name}};
+            if (broken) {
+                entry.insert(
+                    {{QStringLiteral("error"), QStringLiteral("Crashed")}, {QStringLiteral("moduleFailed"), true}});
+            } else {
+                entry.insert({{QStringLiteral("qmlSource"), control},
+                              {QStringLiteral("domain"), QVariant::fromValue<QObject*>(domain)}});
+            }
+            return entry;
+        };
+        QVERIFY(app.setExtensionProvider(&app, [&](const QString&, const QString&) -> QVariantList {
+            return {column(QStringLiteral("a"), first, false), column(QStringLiteral("b"), second, failed)};
+        }));
+        QmlScene scene;
+        scene.engine().rootContext()->setContextProperty(QStringLiteral("testApp"), &app);
+        QVERIFY(
+            scene.load("import QtQuick\n"
+                       "import Phosphor.Settings\n"
+                       "Window {\n"
+                       "    width: 800\n"
+                       "    height: 400\n"
+                       "    ColumnExtensionSlot {\n"
+                       "        settingsApp: testApp\n"
+                       "        pageId: \"mod-a:main\"\n"
+                       "        slot: \"columns\"\n"
+                       "        text: \"Gap\"\n"
+                       "    }\n"
+                       "}\n"));
+        QTRY_VERIFY(scene.item(QStringLiteral("control:first")));
+        const QPointer<QQuickItem> kept = scene.item(QStringLiteral("control:first"));
+        kept->forceActiveFocus();
+        QVERIFY(kept->hasActiveFocus());
+        const auto chipShows = [&] {
+            QQuickItem* const chip = scene.item(QStringLiteral("column-extension-error:b"));
+            return chip && chip->isVisible();
+        };
+        QVERIFY(chipShows());
+
+        for (const bool fails : {false, true, false}) {
+            failed = fails;
+            Q_EMIT app.extensionsChanged(QStringLiteral("mod-a:main"));
+            QTRY_COMPARE(chipShows(), fails);
+            QTRY_COMPARE(scene.item(QStringLiteral("control:second")) != nullptr, !fails);
+            QVERIFY(kept);
+            QCOMPARE(scene.item(QStringLiteral("control:first")), kept.data());
+            QVERIFY(kept->hasActiveFocus());
+        }
+        QVERIFY(scene.item(QStringLiteral("control:second"))->isVisible());
+
+        // The module can also come back with another domain at once.
+        second = new TestDomain(&app);
+        second->setObjectName(QStringLiteral("third"));
+        Q_EMIT app.extensionsChanged(QStringLiteral("mod-a:main"));
+        QTRY_VERIFY(scene.item(QStringLiteral("control:third")));
+        QVERIFY(kept && kept->hasActiveFocus());
+    }
+
     // A slot takes the anchor of a section out of its page when the section goes. When the page closes with the slot,
     // the slot calls nothing: the functions of the page do not work any more.
     void aSlotClosesWithItsPage_data()

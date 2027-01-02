@@ -310,6 +310,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
   ([workspace#454](https://github.com/phosphorworks/workspace/issues/454))
 - `NavList`: the badge with a number keeps its size after the compact list. Before, it became a tall pill.
   ([workspace#433](https://github.com/phosphorworks/workspace/issues/433))
+- `ShortcutTable` and `SettingColumnsRow` keep the focus of the keyboard when a value of their list changes. Before, each
+  change made all rows again, and the keyboard started again at the top of the page. A row of `ShortcutTable` that the
+  user opened also stays open. `Phosphor.Design` has the new type `StableRepeater` for this.
+  ([workspace#473](https://github.com/phosphorworks/workspace/issues/473))
 - `SettingColumnsRow` keeps its height and the places of its controls when the reset button of a column comes or goes.
   ([workspace#416](https://github.com/phosphorworks/workspace/issues/416))
 - `Slider` of `Phosphor.Style`: a negative number that rounds to zero shows with no sign. Before, -0.004 with two decimals
