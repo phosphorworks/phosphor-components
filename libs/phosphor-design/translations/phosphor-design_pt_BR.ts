@@ -555,67 +555,67 @@
 <context>
     <name>ReleaseNotes</name>
     <message>
-        <location filename="../qml/Phosphor/Design/ReleaseNotes.qml" line="42"/>
+        <location filename="../qml/Phosphor/Design/ReleaseNotes.qml" line="46"/>
         <source>New</source>
         <translation>Novo</translation>
     </message>
     <message>
-        <location filename="../qml/Phosphor/Design/ReleaseNotes.qml" line="46"/>
+        <location filename="../qml/Phosphor/Design/ReleaseNotes.qml" line="50"/>
         <source>Changed</source>
         <translation>Alterado</translation>
     </message>
     <message>
-        <location filename="../qml/Phosphor/Design/ReleaseNotes.qml" line="50"/>
+        <location filename="../qml/Phosphor/Design/ReleaseNotes.qml" line="54"/>
         <source>Fixed</source>
         <translation>Corrigido</translation>
     </message>
     <message>
-        <location filename="../qml/Phosphor/Design/ReleaseNotes.qml" line="233"/>
+        <location filename="../qml/Phosphor/Design/ReleaseNotes.qml" line="284"/>
         <source>Search releases</source>
         <translation>Pesquisar versões</translation>
     </message>
     <message>
-        <location filename="../qml/Phosphor/Design/ReleaseNotes.qml" line="241"/>
+        <location filename="../qml/Phosphor/Design/ReleaseNotes.qml" line="291"/>
         <source>Kind of change</source>
         <translation>Tipo de alteração</translation>
     </message>
     <message>
-        <location filename="../qml/Phosphor/Design/ReleaseNotes.qml" line="245"/>
+        <location filename="../qml/Phosphor/Design/ReleaseNotes.qml" line="295"/>
         <source>All</source>
         <translation>Todas</translation>
     </message>
     <message>
-        <location filename="../qml/Phosphor/Design/ReleaseNotes.qml" line="267"/>
+        <location filename="../qml/Phosphor/Design/ReleaseNotes.qml" line="317"/>
         <source>The release notes did not load.</source>
         <translation>As notas de versão não foram carregadas.</translation>
     </message>
     <message>
-        <location filename="../qml/Phosphor/Design/ReleaseNotes.qml" line="287"/>
+        <location filename="../qml/Phosphor/Design/ReleaseNotes.qml" line="357"/>
         <source>Release notes</source>
         <translation>Notas de versão</translation>
     </message>
     <message>
-        <location filename="../qml/Phosphor/Design/ReleaseNotes.qml" line="331"/>
+        <location filename="../qml/Phosphor/Design/ReleaseNotes.qml" line="401"/>
         <source>Earlier</source>
         <translation>Anteriores</translation>
     </message>
     <message>
-        <location filename="../qml/Phosphor/Design/ReleaseNotes.qml" line="395"/>
+        <location filename="../qml/Phosphor/Design/ReleaseNotes.qml" line="465"/>
         <source>New for you</source>
         <translation>Novo para você</translation>
     </message>
     <message>
-        <location filename="../qml/Phosphor/Design/ReleaseNotes.qml" line="578"/>
+        <location filename="../qml/Phosphor/Design/ReleaseNotes.qml" line="651"/>
         <source>Issue %1</source>
         <translation>Issue %1</translation>
     </message>
     <message>
-        <location filename="../qml/Phosphor/Design/ReleaseNotes.qml" line="638"/>
+        <location filename="../qml/Phosphor/Design/ReleaseNotes.qml" line="711"/>
         <source>No matching entries</source>
         <translation>Nenhuma entrada correspondente</translation>
     </message>
     <message>
-        <location filename="../qml/Phosphor/Design/ReleaseNotes.qml" line="638"/>
+        <location filename="../qml/Phosphor/Design/ReleaseNotes.qml" line="711"/>
         <source>No release notes</source>
         <translation>Nenhuma nota de versão</translation>
     </message>

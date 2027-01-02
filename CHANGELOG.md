@@ -279,6 +279,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
 
 ### Fixed
 
+- `ReleaseNotes`: Up, Down, Page Up and Page Down scroll the releases. Tab and Shift+Tab stop at the links of all releases
+  in their order, and the view scrolls to the link. Before, only the pointer scrolled the releases, and a link could have
+  the focus out of view. The filter goes below the search field where the two do not fit side by side.
+  The column of the kinds is as wide as the longest word of the language. Before, it cut the Russian word for "Fixed".
+  ([workspace#448](https://github.com/phosphorworks/workspace/issues/448))
 - `NavList`: the badge with a number keeps its size after the compact list. Before, it became a tall pill.
   ([workspace#433](https://github.com/phosphorworks/workspace/issues/433))
 - `SettingColumnsRow` keeps its height and the places of its controls when the reset button of a column comes or goes.

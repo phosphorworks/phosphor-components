@@ -68,6 +68,13 @@ endforeach()
 # test_held_keys reads the QML files of the four modules.
 target_compile_definitions(test_held_keys PRIVATE PHOSPHOR_LIBS_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../..")
 
+# The words of each catalog that test_release_notes measures. Without the Qt Linguist tools it skips them.
+if(TARGET phosphor_design_translations)
+    cmake_path(GET CMAKE_CURRENT_BINARY_DIR PARENT_PATH _phosphor_design_qm_dir)
+    target_compile_definitions(test_release_notes PRIVATE PHOSPHOR_DESIGN_QM_DIR="${_phosphor_design_qm_dir}")
+    add_dependencies(test_release_notes phosphor_design_translations)
+endif()
+
 # The real matugen palettes that test_theme checks the roles with.
 target_compile_definitions(test_theme PRIVATE PHOSPHOR_DESIGN_TEST_DATA="${CMAKE_CURRENT_SOURCE_DIR}/data")
 
