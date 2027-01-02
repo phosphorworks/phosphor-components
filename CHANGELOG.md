@@ -12,6 +12,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
 
 ### Added
 
+- `SettingsFlickable.coveredTop` is the height of an item that stays in view at the upper edge of the page, for example
+  a preview. A control that gets the focus from a key and the setting of an address then go below that item, and not
+  behind it. The default 0 changes nothing. (phosphorworks/workspace#493)
 - `phosphor-design` has catalogs for English, German, Dutch, Polish, Brazilian Portuguese, Russian and Swedish, and a
   Georgian one with the texts that the suite already translates. An application gets them when it loads the catalog
   `phosphor-design`. The English catalog gives the plural forms, such as "1 file". (phosphorworks/workspace#422)

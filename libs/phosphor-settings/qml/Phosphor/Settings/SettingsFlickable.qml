@@ -30,6 +30,10 @@ Flickable {
         }
     }
 
+    // The height of an item of the page that stays in view at the upper edge, for example a preview. The page keeps
+    // a control that gets the focus and the setting of an address clear of it. So the item itself has neither.
+    property real coveredTop: 0
+
     property real naturalContentHeight: 0
     property real _contentHeightFloor: 0
 
@@ -87,14 +91,14 @@ Flickable {
         const viewBottom = settingsFlickable.contentY + settingsFlickable.height;
         // A press of the pointer must not move the page. An item that does not tell the reason can only have a press
         // when a part of it is in view.
-        let isFromKey = control.visualFocus ?? (bottom <= settingsFlickable.contentY || top >= viewBottom);
+        let isFromKey = control.visualFocus ?? (bottom <= settingsFlickable.contentY + settingsFlickable.coveredTop || top >= viewBottom);
         if (control.focusReason !== undefined)
             isFromKey = [Qt.TabFocusReason, Qt.BacktabFocusReason, Qt.OtherFocusReason].includes(control.focusReason);
         if (!isFromKey)
             return;
         const highest = Math.max(0, settingsFlickable.contentHeight - settingsFlickable.height);
         // Qt 6.12 compiles Math.min() with three numbers wrong: 0, 9 and -0 give 9. `contentY` can be -0.
-        settingsFlickable.contentY = Math.max(-settingsFlickable.topMargin, Math.min(Math.min(highest, top), Math.max(settingsFlickable.contentY, bottom - settingsFlickable.height)));
+        settingsFlickable.contentY = Math.max(-settingsFlickable.topMargin, Math.min(Math.min(highest, top - settingsFlickable.coveredTop), Math.max(settingsFlickable.contentY, bottom - settingsFlickable.height)));
     }
 
     Connections {
@@ -233,7 +237,7 @@ Flickable {
     function _aimAtRevealedItem() {
         const item = settingsFlickable._revealedItem;
         const pt = item.mapToItem(settingsFlickable.contentItem, 0, 0);
-        const headroom = Metrics.space16;
+        const headroom = settingsFlickable.coveredTop + Metrics.space16;
         const maxY = Math.max(0, settingsFlickable.contentHeight - settingsFlickable.height);
         // The start of a page has its tabs, so the page leaves it only for a setting that is not in view there.
         const places = [settingsFlickable.contentY, -settingsFlickable.topMargin];
@@ -257,13 +261,14 @@ Flickable {
     // the first setting of the page can start a little lower, because the tabs are above it.
     function _showsItemAt(item, y) {
         const place = item.mapToItem(settingsFlickable.contentItem, 0, 0).y;
-        const top = place - y;
+        const top = place - y - settingsFlickable.coveredTop;
+        const height = settingsFlickable.height - settingsFlickable.coveredTop;
         if (top < 0)
             return false;
-        if (top + item.height <= settingsFlickable.height || top <= Metrics.space16)
+        if (top + item.height <= height || top <= Metrics.space16)
             return true;
         const isFirst = () => Object.values(settingsFlickable._searchAnchors).every(other => !other?.visible || other.mapToItem(settingsFlickable.contentItem, 0, 0).y >= place);
-        return y === -settingsFlickable.topMargin && top <= settingsFlickable.height / 4 && isFirst();
+        return y === -settingsFlickable.topMargin && top <= Math.min(height, settingsFlickable.height / 4) && isFirst();
     }
 
     function _missesRevealedItem() {

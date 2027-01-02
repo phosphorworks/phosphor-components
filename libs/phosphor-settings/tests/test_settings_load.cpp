@@ -462,6 +462,96 @@ private Q_SLOTS:
         QCOMPARE(page->property("contentY").toReal(), place(end));
     }
 
+    // An item that stays in view covers a part of the page. A setting behind it is not in view.
+    void aPageKeepsItsSettingsClearOfAnItemThatStaysInView()
+    {
+        QTest::failOnWarning();
+        QQmlEngine engine;
+        QQmlComponent component(&engine);
+        component.setData(R"(
+            import QtQuick
+            import Phosphor.Settings
+            import Phosphor.Style as Style
+            Window {
+                width: 400
+                height: 300
+                Item {
+                    objectName: "outside"
+                }
+                SettingsFlickable {
+                    id: page
+                    objectName: "page"
+                    anchors.fill: parent
+                    naturalContentHeight: 1500
+                    coveredTop: cover.height
+                    component Setting: Style.Button {
+                        id: setting
+                        width: 200
+                        height: 60
+                        Component.onCompleted: page.registerSearchAnchor(text, setting)
+                    }
+                    Setting { objectName: "tall"; text: "tall"; y: 160; height: 400 }
+                    Setting { objectName: "near"; text: "near"; y: 200 }
+                    // This one does not tell why it gets the focus.
+                    Item {
+                        id: plain
+                        objectName: "plain"
+                        y: 540
+                        width: 20
+                        height: 20
+                        Component.onCompleted: page.registerSearchAnchor("plain", plain)
+                    }
+                    Setting { objectName: "far"; text: "far"; y: 700 }
+                    Item {
+                        id: cover
+                        y: Math.max(30, page.contentY)
+                        width: 400
+                        height: 100
+                    }
+                }
+            })",
+                          QUrl());
+        const std::unique_ptr<QObject> root(component.create());
+        QVERIFY2(root, qPrintable(component.errorString()));
+        auto* const window = qobject_cast<QQuickWindow*>(root.get());
+        window->show();
+        QVERIFY(QTest::qWaitForWindowActive(window));
+        auto* const page = window->findChild<QQuickItem*>(QStringLiteral("page"));
+        const auto* const frame = window->findChild<QQuickItem*>(QStringLiteral("revealHighlight"));
+        auto* const outside = window->findChild<QQuickItem*>(QStringLiteral("outside"));
+        QVERIFY(page && frame && outside);
+        const qreal start = -page->property("topMargin").toReal();
+
+        struct Case
+        {
+            const char* setting;
+            qreal from;
+            qreal byAddress;
+            qreal byFocus;
+        };
+        // The focus leaves 8 above a control and below it, and an address leaves 16 above its setting.
+        for (const Case& c :
+             {Case{"far", 640, 584, 592}, Case{"far", 500, 500, 500}, Case{"far", 400, 584, 468},
+              Case{"far", start, 584, 468}, Case{"near", 600, start, 92}, Case{"near", start, start, start},
+              Case{"tall", 600, start, 52}, Case{"plain", 500, 424, 432}}) {
+            const QByteArray name = QByteArray(c.setting) + " from " + QByteArray::number(c.from);
+            QVERIFY(page->setProperty("contentY", c.from));
+            window->findChild<QQuickItem*>(QLatin1String(c.setting))->forceActiveFocus(Qt::BacktabFocusReason);
+            QCOMPARE(window->activeFocusItem()->objectName(), QLatin1String(c.setting));
+            QTRY_COMPARE_WITH_TIMEOUT(page->property("contentY").toReal(), c.byFocus, 1000);
+            QTest::qWait(20);
+            QVERIFY2(page->property("contentY").toReal() == c.byFocus, name.constData());
+            outside->forceActiveFocus();
+            QCOMPARE(window->activeFocusItem(), outside);
+
+            QVERIFY(page->setProperty("contentY", c.from));
+            QVERIFY(QMetaObject::invokeMethod(page, "revealAnchor", Q_ARG(QVariant, QLatin1String(c.setting))));
+            QTRY_VERIFY(frame->isVisible());
+            QTRY_VERIFY(!frame->isVisible());
+            QVERIFY2(page->property("contentY").toReal() == c.byAddress, name.constData());
+        }
+    }
+
     // A part of the page above the setting can appear while the frame around the setting shows.
     void theFrameStaysAroundItsSetting()
     {
