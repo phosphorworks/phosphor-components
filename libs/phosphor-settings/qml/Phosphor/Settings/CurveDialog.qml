@@ -26,6 +26,8 @@ import Phosphor.Style as Style
 //   canSpring     false for an app whose curves are no springs
 //   hasDuration   true for an app that has no row for the duration of its own. Apply then also sends
 //                 `durationApplied`, when the user changed it.
+//   unset         true while the setting has no curve of its own, and the dialog shows an inherited or a default one.
+//                 Apply then sends this curve also with no change.
 //   animations    an object with `addUserPreset(name, profile)`, which gives "Save as preset". It can also have
 //                 springOmegaMin, springOmegaMax, springZetaMin and springZetaMax, the limits of the sliders.
 //   userPresets   the curves of the user, a list of { name, curve, duration }. `curve` is a text as `applied` sends it.
@@ -37,6 +39,7 @@ T.Popup {
     property QtObject animations: null
     property bool canSpring: true
     property bool hasDuration: false
+    property bool unset: false
     property var userPresets: []
 
     property string eventLabel: ""
@@ -135,7 +138,8 @@ T.Popup {
         _zeta = springZeta;
         _duration = duration;
         _curve = Curves.isEasing(easingCurve) ? easingCurve : Curves.defaultEasingCurve;
-        _loaded = _key();
+        // A text that Curves cannot read shows as the default curve, which is not the value of the setting.
+        _loaded = unset || (!_spring && !Curves.isEasing(easingCurve)) ? "" : _key();
         _showCurve();
         bodyFlickable.contentY = 0;
     }
