@@ -20,7 +20,7 @@ fit each prompt.
 
 ## Overview
 
-The QML that the Phosphor apps share, as three modules. There is no C++ library. `Phosphor.Design` has two C++ types
+The QML that the Phosphor apps share, as four modules. There is no C++ library. `Phosphor.Design` has three C++ types
 that QML registers, and one public header for the fonts. An app links a module as a static module, or uses the installed
 plugin. The tree builds on phosphor-libs.
 
@@ -29,22 +29,25 @@ plugin. The tree builds on phosphor-libs.
 | `Phosphor.Design` | The tokens (`Theme`, `Metrics`, `Motion`, `Icons`), the motion types and the components of the design language |
 | `Phosphor.Style` | A Qt Quick Controls style on `Phosphor.Design`. An app calls `QQuickStyle::setStyle("Phosphor.Style")` to use it |
 | `Phosphor.Components` | The components that came from an app: layout cards and zone previews, badges, popup frames and the shader parameter editor. They use `Phosphor.Design` |
+| `Phosphor.Settings` | The window, the navigation, the page host and the shared pages of a settings application |
 
 The storybook of these modules is the design-language repository. It shows each component in each state. Downstream
 apps and shell libraries use `Phosphor.Design` and `Phosphor.Style`.
 
 ## Layout
 
-- Each module is one library in `libs/`: `phosphor-design`, `phosphor-style` and `phosphor-components`. A library
+- Each module is one library in `libs/`: `phosphor-design`, `phosphor-style`, `phosphor-components` and
+  `phosphor-settings`. The build adds the last one only when it has `PhosphorControl` of phosphor-libs. A library
   has its QML in `qml/Phosphor/<Module>/`, its tests in `tests/` and its own `README.md` with the type table and
-  the host instructions. `phosphor-components` also has its catalogs in `translations/`.
+  the host instructions. `phosphor-design`, `phosphor-components` and `phosphor-settings` also have
+  their catalogs in `translations/`.
 - `qml/Phosphor/Design/` and `qml/Phosphor/Style/` each hold a `qmldir` that a person writes. The storybook loads
   the two modules from those directories, so that a saved file shows without a build. The build does not read it.
 - `cmake/PhosphorComponentsQmlModule.cmake` makes the targets of `phosphor-design` and `phosphor-style`.
   `cmake/PhosphorDesignFonts.cmake` compiles the fonts into a target. `cmake/PhosphorComponentsTesting.cmake` adds a
   test.
 - The root CMakeLists.txt adds phosphor-libs, includes phosphor-libs' `PhosphorSuite.cmake` (for
-  `PHOSPHOR_SUITE_DIRECTORY_NAME`), then the three libraries.
+  `PHOSPHOR_SUITE_DIRECTORY_NAME`), then the four libraries.
 - `cmake/PhosphorComponentsDependencies.cmake` pins phosphor-libs. `nix/package.nix` repeats that pin.
 - The Nix package builds the pinned phosphor-libs as a derivation of its own (`nix/phosphor-libs.nix`), links it
   with `-DPHOSPHOR_LIBS_INSTALLED=ON` and propagates it. The tree is then only unpacked, for its CMake modules. A
@@ -61,8 +64,9 @@ apps and shell libraries use `Phosphor.Design` and `Phosphor.Style`.
 | `PhosphorDesignQml` (alias `PhosphorDesign::PhosphorDesignQml`) and `PhosphorDesignQmlplugin` | The STATIC module `Phosphor.Design` and its plugin, installed and exported as `PhosphorDesignConfig.cmake`. A host calls `Q_IMPORT_QML_PLUGIN(Phosphor_DesignPlugin)` |
 | `PhosphorStyleQml` (alias `PhosphorStyle::PhosphorStyleQml`) and `PhosphorStyleQmlplugin` | The STATIC module `Phosphor.Style` and its plugin (`Phosphor_StylePlugin`), installed and exported as `PhosphorStyleConfig.cmake`. It links `PhosphorDesignQml`. A host also links `PhosphorDesignQmlplugin` |
 | `PhosphorDesignQmlShared`, `PhosphorStyleQmlShared` and their `plugin` targets | The two modules as plugins that install the same way, to `${KDE_INSTALL_QMLDIR}/Phosphor/Design` and `.../Style`, built when `PHOSPHOR_COMPONENTS_QML_INSTALL` is ON |
-| `phosphor_components_translations` | The compiled catalogs, installed to `share/phosphor-works/translations` |
-| `phosphor-components-update-ts` | Runs `lupdate -no-obsolete` over the module's QML into every `.ts` |
+| `PhosphorSettingsQml` (alias `PhosphorSettings::PhosphorSettingsQml`), `PhosphorSettingsQmlplugin` and `PhosphorSettingsQmlShared` | The module `Phosphor.Settings`: the STATIC module, its plugin and the plugin that a program loads from an import directory |
+| `phosphor_components_translations`, `phosphor_settings_translations`, `phosphor_design_translations` | The compiled catalogs, installed to `share/phosphor-works/translations`. Those of `phosphor-design` install only with the library, so an app that embeds it installs them itself |
+| `phosphor-components-update-ts`, `phosphor-settings-update-ts`, `phosphor-design-update-ts` | Each runs `lupdate -no-obsolete` over the QML of its module into every `.ts` |
 
 The only public header is `<PhosphorDesign/Fonts.h>` of `Phosphor.Design`. Its functions have the export macro
 `PHOSPHORDESIGN_EXPORT`, which that header defines.
@@ -103,6 +107,8 @@ repository (`cpp-ci.yml`): the `dev` preset on Arch and on Fedora 44, with `QT_Q
   check with `libs/phosphor-design/tests/HoverTest.cmake`.
 - `test_components_translations` checks that the catalogs resolve, the English plural forms included. It exists only
   when the Qt Linguist tools are found.
+- `test_components_catalogs`, `test_settings_catalogs` and `test_design_catalogs` check every catalog of their library
+  against its QML. They have one source, `cmake/PhosphorComponentsCatalogTest.cpp`, and need the Qt Linguist tools too.
 
 ## Rules
 
