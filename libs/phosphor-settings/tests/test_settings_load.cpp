@@ -21,12 +21,14 @@
 #include <QRegularExpression>
 #include <QSet>
 #include <QTest>
+#include <QThread>
 #include <QtQml/QQmlExtensionPlugin>
 #include <QtQuickTest/quicktest.h>
 
 #include <algorithm>
 #include <cmath>
 #include <memory>
+#include <utility>
 
 Q_IMPORT_QML_PLUGIN(Phosphor_SettingsPlugin)
 Q_IMPORT_QML_PLUGIN(Phosphor_DesignPlugin)
@@ -259,6 +261,123 @@ private Q_SLOTS:
         QTest::qWait(20);
         QCOMPARE(page->property("_pendingRevealAnchor"), QVariant(QStringLiteral("late")));
         QCOMPARE(page->property("contentY").toReal(), 0.0);
+    }
+
+    void anAddressOpensItsRow_data()
+    {
+        QTest::addColumn<bool>("isReduced");
+        QTest::addColumn<QStringList>("addresses");
+        QTest::addColumn<bool>("staysOpen");
+        QTest::addColumn<bool>("isSlow");
+        for (const bool isReduced : {false, true}) {
+            const auto row = [isReduced](const char* name, const QStringList& addresses, bool staysOpen,
+                                         bool isSlow = false) {
+                QTest::addRow("%s, %s motion", name, isReduced ? "reduced" : "normal")
+                    << isReduced << addresses << staysOpen << isSlow;
+            };
+            row("one address", {QStringLiteral("second")}, true);
+            row("one address on a slow computer", {QStringLiteral("second")}, true, true);
+            row("two addresses at once", {QStringLiteral("first"), QStringLiteral("second")}, true);
+            row("a setting that stays hidden", {QStringLiteral("hidden")}, false);
+            row("a hidden setting after another", {QStringLiteral("first"), QStringLiteral("hidden")}, false);
+        }
+    }
+
+    // The search goes to a setting in a closed row. The rows of it have no height yet when the row opens.
+    void anAddressOpensItsRow()
+    {
+        QFETCH(bool, isReduced);
+        QFETCH(QStringList, addresses);
+        QFETCH(bool, staysOpen);
+        QFETCH(bool, isSlow);
+        QTest::failOnWarning();
+        QQmlEngine engine;
+        QQmlComponent component(&engine);
+        component.setData(R"(
+            import QtQuick
+            import Phosphor.Design
+            import Phosphor.Settings
+            Window {
+                id: root
+                required property bool isReduced
+                width: 400
+                height: 300
+                Component.onCompleted: Motion.reduced = root.isReduced
+                SettingsFlickable {
+                    id: page
+                    objectName: "page"
+                    anchors.fill: parent
+                    naturalContentHeight: rows.height
+                    Column {
+                        id: rows
+                        width: page.width
+                        Item {
+                            width: 1
+                            height: 400
+                        }
+                        ExpandRow {
+                            objectName: "row"
+                            text: "Limits"
+                            Repeater {
+                                model: ["first", "second", "hidden"]
+                                Item {
+                                    id: setting
+                                    required property string modelData
+                                    objectName: modelData
+                                    visible: modelData !== "hidden"
+                                    width: 100
+                                    height: 60
+                                    Component.onCompleted: page.registerSearchAnchor(modelData, setting)
+                                }
+                            }
+                        }
+                        Item {
+                            objectName: "below"
+                            width: 1
+                            height: 40
+                        }
+                    }
+                }
+            })",
+                          QUrl());
+        const std::unique_ptr<QObject> root(
+            component.createWithInitialProperties({{QStringLiteral("isReduced"), isReduced}}));
+        QVERIFY2(root, qPrintable(component.errorString()));
+        auto* const window = qobject_cast<QQuickWindow*>(root.get());
+        window->show();
+        QVERIFY(QTest::qWaitForWindowExposed(window));
+        auto* const page = window->findChild<QQuickItem*>(QStringLiteral("page"));
+        QVERIFY(QQuickTest::qWaitForPolish(window));
+        const auto* const row = window->findChild<QQuickItem*>(QStringLiteral("row"));
+        QVERIFY(!row->property("expanded").toBool());
+
+        for (const QString& address : std::as_const(addresses)) {
+            QVERIFY(QMetaObject::invokeMethod(page, "revealAnchor", Q_ARG(QVariant, address)));
+            QVERIFY(row->property("expanded").toBool());
+        }
+        const auto items = page->property("_searchAnchors").toMap();
+        const auto* const target = items.value(addresses.last()).value<QQuickItem*>();
+        QVERIFY(target);
+        QCOMPARE(target->isVisible(), staysOpen);
+        if (isSlow) {
+            // The wait for the row ends while nothing moves.
+            QTest::qWait(20);
+            QThread::msleep(300);
+        }
+
+        QTRY_VERIFY(!page->property("_revealPendingItem").value<QQuickItem*>());
+        QCOMPARE(row->property("expanded").toBool(), staysOpen);
+        if (staysOpen) {
+            const auto placeInPage = [target, page] {
+                return target->mapRectToItem(page, QRectF(0, 0, target->width(), target->height()));
+            };
+            QTRY_VERIFY(placeInPage().top() >= 0 && placeInPage().bottom() <= page->height());
+            // The setting is in view, so the page does not move when something below it grows.
+            window->findChild<QQuickItem*>(QStringLiteral("below"))->setHeight(400);
+            QTest::qWait(400);
+            QVERIFY2(placeInPage().top() > 100, qPrintable(QString::number(placeInPage().top())));
+            QVERIFY(placeInPage().bottom() <= page->height());
+        }
     }
 
     void noKirigamiOrLegacyControlQml()

@@ -161,7 +161,8 @@ Item {
         height: root.expanded ? body.implicitHeight : 0
         // Only while the row moves: the focus ring of a control is outside the control.
         clip: !root.expanded || spring.running
-        visible: height > 0.5
+        // An open row shows its rows from the start, so a page can find them before the height moves.
+        visible: root.expanded || height > 0.5
 
         Behavior on height {
             FlowSpring {

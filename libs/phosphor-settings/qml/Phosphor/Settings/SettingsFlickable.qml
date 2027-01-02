@@ -39,6 +39,7 @@ Flickable {
     property var _searchAnchors: ({})
     property Item _revealPendingItem: null
     property var _revealPendingCards: []
+    property Item _revealedItem: null
     property string _pendingRevealAnchor: ""
     property int _revealToken: 0
     property real _armedContentY: 0
@@ -159,21 +160,22 @@ Flickable {
         SearchAnchors.activateTabsFor(target);
 
         const collapsedChain = collapsibleChain.filter(c => SearchAnchors.isCardCollapsed(c));
-        if (collapsedChain.length > 0) {
+        // The cards that the last address opened can still move.
+        const openingCards = collapsedChain.concat(carried);
+        if (openingCards.length > 0) {
             settingsFlickable._revealPendingItem = target;
             settingsFlickable._armedContentY = settingsFlickable.contentY;
-            settingsFlickable._revealPendingCards = collapsedChain.concat(carried);
+            settingsFlickable._revealPendingCards = openingCards;
             let longest = Motion.fade;
-            for (let di = 0; di < collapsedChain.length; ++di) {
-                if (collapsedChain[di] && collapsedChain[di].expandDurationMs > longest)
-                    longest = collapsedChain[di].expandDurationMs;
+            for (let di = 0; di < openingCards.length; ++di) {
+                if (openingCards[di] && openingCards[di].expandDurationMs > longest)
+                    longest = openingCards[di].expandDurationMs;
             }
             settingsFlickable._pendingExpandDurationMs = longest;
             for (let ci = 0; ci < collapsedChain.length; ++ci)
                 SearchAnchors.setCardCollapsed(collapsedChain[ci], false);
             revealSettleTimer.restart();
         } else if (!target.visible) {
-            settingsFlickable._revertRevealCards(carried);
             if (chain.length > 0) {
                 settingsFlickable._scrollToReveal(chain[0]);
             } else {
@@ -222,18 +224,32 @@ Flickable {
             if (!item || token !== settingsFlickable._revealToken)
                 return;
 
-            const pt = item.mapToItem(settingsFlickable.contentItem, 0, 0);
-            const headroom = Metrics.space16;
-            const maxY = Math.max(0, settingsFlickable.contentHeight - settingsFlickable.height);
-            revealScrollAnim.to = Math.max(0, Math.min(pt.y - headroom, maxY));
-            revealScrollAnim.restart();
-
-            revealHighlight.x = pt.x;
-            revealHighlight.y = pt.y;
-            revealHighlight.width = item.width;
-            revealHighlight.height = item.height;
+            settingsFlickable._revealedItem = item;
+            settingsFlickable._aimAtRevealedItem();
             revealPulse.restart();
         });
+    }
+
+    function _aimAtRevealedItem() {
+        const item = settingsFlickable._revealedItem;
+        const pt = item.mapToItem(settingsFlickable.contentItem, 0, 0);
+        const headroom = Metrics.space16;
+        const maxY = Math.max(0, settingsFlickable.contentHeight - settingsFlickable.height);
+        revealScrollAnim.to = Math.max(0, Math.min(pt.y - headroom, maxY));
+        revealScrollAnim.restart();
+
+        revealHighlight.x = pt.x;
+        revealHighlight.y = pt.y;
+        revealHighlight.width = item.width;
+        revealHighlight.height = item.height;
+    }
+
+    function _missesRevealedItem() {
+        const item = settingsFlickable._revealedItem;
+        if (!item || !item.visible)
+            return false;
+        const top = item.mapToItem(settingsFlickable.contentItem, 0, 0).y - revealScrollAnim.to;
+        return top < 0 || (top > Metrics.space16 && top + item.height > settingsFlickable.height);
     }
 
     function _clampArmedContentY() {
@@ -255,7 +271,8 @@ Flickable {
     Timer {
         id: revealSettleTimer
 
-        interval: Motion.reduced ? 0 : settingsFlickable._pendingExpandDurationMs + Motion.fadeFast
+        // With reduced motion a card still needs some frames to open.
+        interval: (Motion.reduced ? 0 : settingsFlickable._pendingExpandDurationMs) + Motion.fadeFast
         onTriggered: {
             const pending = settingsFlickable._revealPendingItem;
             const pendingCards = settingsFlickable._revealPendingCards;
@@ -288,6 +305,10 @@ Flickable {
 
         function onContentHeightChanged() {
             settingsFlickable._clampArmedContentY();
+            // On a slow computer, a card can still grow after the scroll started. A page that the user moved stays.
+            const isOnItsWay = revealScrollAnim.running || settingsFlickable.contentY === revealScrollAnim.to;
+            if (revealPulse.running && isOnItsWay && settingsFlickable._missesRevealedItem())
+                settingsFlickable._aimAtRevealedItem();
         }
 
         function onContentYChanged() {
