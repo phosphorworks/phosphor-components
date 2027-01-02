@@ -51,3 +51,11 @@ if(TARGET phosphor_components_translations)
         PHOSPHOR_COMPONENTS_QM_DIR="${CMAKE_CURRENT_BINARY_DIR}/..")
     add_dependencies(test_components_translations phosphor_components_translations)
 endif()
+
+if(TARGET phosphor_components_translations AND TARGET Qt6::lupdate)
+    phosphorcomponents_add_catalog_test(test_components_catalogs
+        CATALOG phosphor-components
+        TARGET phosphor_components_translations
+        SOURCES ${_phosphor_components_qml} ${_phosphor_components_js}
+    )
+endif()

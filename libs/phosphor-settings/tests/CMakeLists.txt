@@ -80,3 +80,11 @@ phosphorcomponents_add_test(test_value_parts
 target_include_directories(test_value_parts PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}/../../phosphor-design/tests
 )
+
+if(TARGET phosphor_settings_translations AND TARGET Qt6::lupdate)
+    phosphorcomponents_add_catalog_test(test_settings_catalogs
+        CATALOG phosphor-settings
+        TARGET phosphor_settings_translations
+        SOURCES ${_phosphor_settings_qml} ${_phosphor_settings_js}
+    )
+endif()

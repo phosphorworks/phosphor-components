@@ -17,6 +17,8 @@ settings pages for settings applications in the suite.
   `module-extension-section` and `module-extension-error` object names. `PageHost` keeps lazy-build caching,
   `passesContext` injection and `revealAnchor()` dispatch.
 - **Translated by its own catalog.** Strings use `qsTr()` and live in `translations/phosphor-settings_<lang>.ts`.
+  After a change of a text, build the target `phosphor-settings-update-ts`. `test_settings_catalogs` fails when a
+  catalog misses a text.
 
 ## Key types
 
